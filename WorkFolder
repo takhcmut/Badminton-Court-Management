@@ -1,0 +1,89 @@
+badminton-club/
+├── README.md
+├── docs/
+│   └── backend-guidelines.md
+├── scripts/
+│   └── db/
+│       ├── init.sql      # DB và Schema          
+│       ├── seed.sql // # Dữ liệu                
+│       └── notes.md     #  Ghi chú thay đổi db vì cái gì -> nhớ phải được review         
+├── backend/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/
+│       │   ├── java/
+│       │   │   └── com/badmintonclub/
+│       │   │       ├── BadmintonClubApplication.java
+│       │   │       ├── common/
+│       │   │       │   ├── config/
+│       │   │       │   │   ├── SecurityConfig.java
+│       │   │       │   │   └── WebConfig.java
+│       │   │       │   ├── exception/
+│       │   │       │   │   ├── ApiException.java
+│       │   │       │   │   ├── ErrorCode.java
+│       │   │       │   │   ├── ErrorResponse.java
+│       │   │       │   │   └── GlobalExceptionHandler.java
+│       │   │       │   ├── response/
+│       │   │       │   │   ├── ApiResponse.java
+│       │   │       │   │   └── PageResponse.java
+│       │   │       │   ├── rule/
+│       │   │       │   │   ├── Rule.java
+│       │   │       │   │   ├── RuleEngine.java
+│       │   │       │   │   ├── ValidationError.java
+│       │   │       │   │   └── ValidationResult.java
+│       │   │       │   ├── validation/
+│       │   │       │   │   ├── annotations/
+│       │   │       │   │   └── validators/
+│       │   │       │   └── util/
+│       │   │       └── modules/
+│       │   │           ├── auth/
+│       │   │           │   ├── api/
+│       │   │           │   │   ├── AuthController.java
+│       │   │           │   │   └── dto/
+│       │   │           │   │       ├── request/
+│       │   │           │   │       └── response/
+│       │   │           │   ├── application/
+│       │   │           │   │   ├── AuthService.java
+│       │   │           │   │   └── usecase/
+│       │   │           │   ├── domain/
+│       │   │           │   │   ├── model/
+│       │   │           │   │   └── port/
+│       │   │           │   └── infrastructure/
+│       │   │           │       └── persistence/
+│       │   │           │           ├── entity/
+│       │   │           │           ├── jpa/
+│       │   │           │           ├── mapper/
+│       │   │           │           └── adapter/
+│       │   │           ├── club/
+│       │   │           ├── court/
+│       │   │           ├── booking/
+│       │   │           ├── membership/
+│       │   │           └── maintenance/
+│       │   └── resources/
+│       │       └── application.properties
+│       └── test/
+│           └── java/
+│               └── com/badmintonclub/
+│                   └── modules/
+│                       └── ...
+└── frontend/
+    ├── package.json
+    ├── vite.config.ts
+    └── src/
+        ├── main.tsx
+        ├── app/
+        │   ├── routes/
+        │   └── providers/
+        ├── shared/
+        │   ├── api/
+        │   ├── components/
+        │   ├── hooks/
+        │   ├── types/
+        │   └── utils/
+        └── features/
+            ├── auth/
+            ├── club/
+            ├── court/
+            ├── booking/
+            ├── membership/
+            └── maintenance/

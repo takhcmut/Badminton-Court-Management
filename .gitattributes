@@ -1,0 +1,5 @@
+# Mặc định: luôn lưu trong repo là LF
+* text=auto eol=lf
+# Windows script
+*.bat text eol=crlf
+*.cmd text eol=crlf
