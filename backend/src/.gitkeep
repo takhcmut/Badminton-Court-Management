@@ -1,0 +1,21 @@
+$src = "backend\src"
+
+# 1) .gitkeep cho các folder rỗng trong $src
+Get-ChildItem -Path $src -Directory -Recurse | Where-Object {
+    @(Get-ChildItem -Path $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0
+} | ForEach-Object {
+    New-Item -ItemType File -Path (Join-Path $_.FullName ".gitkeep") -Force | Out-Null
+}
+
+# 2) Add chỉ các .gitkeep vừa tạo
+$keepFiles = Get-ChildItem -Path $src -Filter ".gitkeep" -Recurse | ForEach-Object {
+    ($_.FullName.Substring((Resolve-Path .).Path.Length + 1)) -replace '\\','/'
+}
+
+if ($keepFiles.Count -gt 0) {
+    git add -- $keepFiles
+    git commit -m "Keep empty directories under src"
+    git push
+} else {
+    Write-Host "Không có thư mục rỗng trong $src"
+}
