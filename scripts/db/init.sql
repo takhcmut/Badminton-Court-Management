@@ -331,22 +331,6 @@ BEGIN
   END IF;
 END $$;
 
-CREATE INDEX IF NOT EXISTS idx_courts_owner   ON courts(owner_user_id);
-CREATE INDEX IF NOT EXISTS idx_courts_club    ON courts(club_id);
-CREATE INDEX IF NOT EXISTS idx_courts_public  ON courts(is_public);
-CREATE INDEX IF NOT EXISTS idx_courts_status  ON courts(status);
-CREATE INDEX IF NOT EXISTS idx_courts_location ON courts(city, district);
-CREATE INDEX IF NOT EXISTS idx_courts_deleted ON courts(deleted_at);
-
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_courts_updated_at') THEN
-    CREATE TRIGGER tg_courts_updated_at
-      BEFORE UPDATE ON courts
-      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-  END IF;
-END $$;
-
 CREATE TABLE IF NOT EXISTS court_photos (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   court_id    UUID NOT NULL REFERENCES courts(id) ON DELETE CASCADE,
