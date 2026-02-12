@@ -2,51 +2,14 @@
 
 Tài liệu này là quy ước làm việc chung cho repo **badminton-club**: branch naming, commit convention, PR/MR review, Definition of Done và quy định DB changes.
 
----
-
-## 1) Branch Strategy (BẮT BUỘC)
-
-### 1.1 Nhánh chính
-- `main`: luôn ở trạng thái **deployable / chạy được**.
-- `develop`: nhánh tích hợp tính năng trong sprint.
-
-**Không push trực tiếp vào `main` và `develop`.**  
-Mọi thay đổi phải đi qua Pull Request (PR).
-
-### 1.2 Nhánh theo ticket (chuẩn Sprint)
-Mỗi task/ticket trong Sprint Backlog = 1 branch.
-
-**Format**  
-`<type>/<ticketId>-<short-title>`
-
-**type hợp lệ**
-- `feature/` : chức năng mới
-- `fix/`     : sửa lỗi
-- `refactor/`: tái cấu trúc (không đổi hành vi)
-- `test/`    : thêm/sửa test
-- `docs/`    : tài liệu
-- `chore/`   : tooling/config/formatting
-
-**Ví dụ**
-- `feature/BC-12-book-court`
-- `feature/BC-18-membership-renew`
-- `fix/BC-22-auth-refresh-token`
-- `docs/BC-05-backend-guidelines`
-- `chore/BC-30-update-scripts`
-
-### 1.3 Quy tắc tạo branch
-- Branch phải xuất phát từ `develop`.
-- Tên branch phải có `ticketId` (VD: `BC-12`).
-- Một branch chỉ giải quyết **một ticket**.
-
----
+--- Cho đơn giản thì ta đẩy lên main nhưng tuyệt đối **KHÔNG ĐƯỢC CÓ LỖI TRƯỚC KHI ĐẨY!**
 
 ## 2) Commit Convention (BẮT BUỘC)
 
 Dùng chuẩn **Conventional Commits** để trace theo ticket và review dễ.
 
 ### 2.1 Format commit
-`<type>(<scope>): <message> [BC-xx]`
+`<type>(<scope>): <message> [BC-xxx]`
 
 **type hợp lệ**
 - `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`
@@ -56,11 +19,11 @@ Dùng chuẩn **Conventional Commits** để trace theo ticket và review dễ.
 - hoặc module: `auth`, `booking`, `court`, `club`, `membership`, `maintenance`
 
 ### 2.2 Ví dụ commit đúng chuẩn
-- `feat(backend-booking): create booking usecase [BC-12]`
-- `feat(frontend-booking): add booking form + validation [BC-12]`
-- `fix(auth): handle expired refresh token [BC-22]`
-- `chore(db): add seed data for courts [BC-07]`
-- `docs(backend): update error response spec [BC-05]`
+- `feat(backend-booking): create booking usecase [BC-012]`
+- `feat(frontend-booking): add booking form + validation [BC-012]`
+- `fix(auth): handle expired refresh token [BC-022]`
+- `chore(db): add seed data for courts [BC-007]`
+- `docs(backend): update error response spec [BC-005]`
 
 ### 2.3 Quy tắc commit
 - Commit message **không được** dùng các từ mơ hồ: `update`, `done`, `fix bug`, `final`.
