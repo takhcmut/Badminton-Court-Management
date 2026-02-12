@@ -1,10 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App.jsx";
-import "./index.css";
+import { AppProviders } from "./app/providers/AppProviders";
+import { AppRoutes } from "./app/routes/AppRoutes";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <AppProviders>
+      <AppRoutes />
+    </AppProviders>
   </React.StrictMode>
 );

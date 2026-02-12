@@ -11,7 +11,7 @@ public abstract class ApiException extends RuntimeException {
     protected ApiException(String code, String message, HttpStatus status) {
         this(code, message, status, Map.of());
     }
-
+    // chuyển sang template
     protected ApiException(String code, String message, HttpStatus status, Map<String, Object> details) {
         super(message);
         this.code = code;

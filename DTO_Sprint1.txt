@@ -1,0 +1,30 @@
+CourtSummary
+{
+  "id": "uuid",
+  "name": "Sân ABC",
+  "addressLine": "…",
+  "ward": "…",
+  "district": "…",
+  "city": "…",
+  "hourlyRate": 120000,
+  "isPublic": true,
+  "status": "ACTIVE",
+  "photoUrl": "..." 
+}
+
+CourtDetail
+{
+  "id": "uuid",
+  "name": "...",
+  "addressLine": "...",
+  "ward": "...",
+  "district": "...",
+  "city": "...",
+  "latitude": 10.1234567,
+  "longitude": 106.1234567,
+  "hourlyRate": 120000,
+  "amenities": { "parking": true, "shower": false },
+  "isPublic": true,
+  "status": "ACTIVE",
+  "photos": [{ "id": "uuid", "url": "...", "sortOrder": 0 }]
+}
