@@ -29,13 +29,6 @@
   margin: 18px auto 40px;
 }
 
-.topbar{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding: 10px 0 18px;
-}
-
 .brand{
   display:flex;
   align-items:center;
@@ -56,21 +49,6 @@
 }
 
 .brandSvg{ width: 18px; height: 18px; fill:#fff; }
-
-.role{
-  border:0;
-  background: transparent;
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor:pointer;
-  font-weight: 600;
-  color: #6b7280;
-}
-
-.role:disabled{
-  opacity: .55;
-  cursor: not-allowed;
-}
 
 .active{
   background: #eaf2ff;

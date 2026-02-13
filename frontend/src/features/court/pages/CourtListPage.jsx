@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FaFilter, FaMagnifyingGlass, FaMagnifyingGlassLocation } from "react-icons/fa6";
+import { FaFilter, FaMagnifyingGlass } from "react-icons/fa6";
 import { Container } from "../../../shared/components/Container";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
 import { getCourts } from "../api/courtApi";
-import { RoleSwitch } from "../components/RoleSwitch";
+import { CourtHeader } from "../components/CourtHeader";
 import { CourtCard } from "../components/CourtCard";
 import styles from "./CourtListPage.module.css";
 
 export function CourtListPage() {
-  const [role, setRole] = useState("PLAYER");
+  const role = "PLAYER"; 
+
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
@@ -31,7 +32,6 @@ export function CourtListPage() {
       try {
         const res = await getCourts(queryParams);
         if (!res.success) throw new Error(res.message || "Request failed");
-
         if (!cancelled) setPageData(res.data);
       } catch (e) {
         if (!cancelled) setError(e.message || "Có lỗi xảy ra");
@@ -41,30 +41,14 @@ export function CourtListPage() {
     }
 
     run();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [queryParams]);
-
-  const onBook = (court) => {
-    // demo action (sau này điều hướng sang booking feature)
-    alert(`Booking: ${court.name}`);
-  };
 
   return (
     <div className={styles.page}>
+      <CourtHeader />
+
       <Container className={styles.container}>
-        <header className={styles.header}>
-          <div className={styles.logo}>
-            <div className={styles.logoIcon}>
-              <FaMagnifyingGlassLocation />
-            </div>
-            <span>Court Booking</span>
-          </div>
-
-          <RoleSwitch value={role} onChange={setRole} />
-        </header>
-
         <section className={styles.searchSection}>
           <h1 className={styles.h1}>Tìm sân</h1>
           <p className={styles.subtitle}>Book badminton courts across Ho Chi Minh City</p>
@@ -95,11 +79,12 @@ export function CourtListPage() {
             </div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
-            <div className={styles.courtGrid}>
+
+          <div className={styles.courtGrid}>
             {pageData.items.map((c) => (
-                <CourtCard key={c.id} court={c} onBook={onBook} />
+              <CourtCard key={c.id} court={c} onBook={() => alert(`Booking: ${c.name}`)} />
             ))}
-            </div>
+          </div>
         </section>
       </Container>
     </div>

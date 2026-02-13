@@ -8,8 +8,9 @@ import { IconStar } from "../components/icons/IconStar";
 import { IconTrash } from "../components/icons/IconTrash";
 import { BrandIcon } from "../components/icons/BrandIcon";
 import { useOwnerCourts } from "../../../shared/hooks/useOwnerCourts";
-import { RoleSwitch } from "../components/RoleSwitch";
+import { CourtHeader } from "../components/CourtHeader";
 export function OwnerListPage() {
+  const navigate = useNavigate();
   const { loading, error, items } = useOwnerCourts({ page: 1, limit: 50 });
 
   const stats = useMemo(() => {
@@ -20,8 +21,7 @@ export function OwnerListPage() {
   }, [items]);
 
   const onAddCourt = () => {
-    // navigate("/owner/courts/new");
-    alert("TODO: Add Court");
+    navigate("/owner/courts/new");
   };
 
   const onEdit = (court) => alert(`TODO: Edit ${court.name}`);
@@ -31,20 +31,8 @@ export function OwnerListPage() {
 
   return (
     <div className={styles.wrap}>
+      <CourtHeader value="OWNER" />
       <div className={styles.page}>
-        <div className={styles.topbar}>
-          <div className={styles.brand}>
-            <div className={styles.brandLogo} aria-hidden="true">
-              <BrandIcon className={styles.brandSvg} />
-            </div>
-            Court Booking
-          </div>
-
-          <div className={styles.roleSwitch}>
-            <RoleSwitch value="OWNER" />
-        </div>
-        </div>
-
         <div className={styles.headRow}>
           <div className={styles.headLeft}>
             <h1>My Courts</h1>

@@ -1,0 +1,75 @@
+/* Header trắng + role tabs giống mock */
+
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid rgba(230, 234, 240, 0.9);
+}
+
+.topbarInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #2563eb;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+}
+
+.brandText {
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  color: #0f172a;
+}
+
+.roleTabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #475467;
+}
+
+.roleTab {
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.roleTabActive {
+  background: #eaf2ff;
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.12);
+}
+
+.roleTab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .topbarInner {
+    flex-wrap: wrap;
+  }
+}
