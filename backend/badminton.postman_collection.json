@@ -1,0 +1,141 @@
+{
+  "info": {
+    "_postman_id": "848e5cbe-9009-4e7a-9b9f-726d9f0dacdc",
+    "name": "badminton",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "39757495"
+  },
+  "item": [
+    {
+      "name": "court",
+      "item": [
+        {
+          "name": "creaate court",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân cầu lông Quận 1\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": true\r\n  },\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update courts",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân cầu lông Quận 1 - Updated\",\r\n  \"addressLine\": \"456 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 200000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": false\r\n  },\r\n  \"isPublic\": false,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts/75796914-61b2-4e5c-8413-f2f2b10b04fc",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts",
+                "75796914-61b2-4e5c-8413-f2f2b10b04fc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete court",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts/75796914-61b2-4e5c-8413-f2f2b10b04fc",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts",
+                "75796914-61b2-4e5c-8413-f2f2b10b04fc"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "",
+      "disabled": true
+    }
+  ]
+}
