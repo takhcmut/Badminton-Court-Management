@@ -1,4 +1,4 @@
-import { courts, courtStaffAssignments, mockCurrentUser } from "./mockDb";
+import { mockDb } from "./mockDb";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -12,80 +12,70 @@ function includesText(haystack, needle) {
   return String(haystack || "").toLowerCase().includes(String(needle).toLowerCase());
 }
 
-function filterByRole(inputCourts, role, userId) {
-  if (role === "OWNER") return inputCourts.filter((c) => c.owner_user_id === userId);
-
-  if (role === "STAFF") {
-    const allowedCourtIds = new Set(
-      courtStaffAssignments
-        .filter((a) => a.user_id === userId && a.is_active)
-        .map((a) => a.court_id)
-    );
-    return inputCourts.filter((c) => allowedCourtIds.has(c.id));
-  }
-
-  // PLAYER: public + active + not deleted
-  return inputCourts.filter((c) => c.is_public && c.status === "ACTIVE" && !c.deleted_at);
+function safeInt(v, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 }
 
-function listCourts(params = {}) {
-  const { q = "", role = "PLAYER", page = 1, limit = 12, city, district } = params;
-
-  const roleFiltered = filterByRole(courts, role, mockCurrentUser.id);
-
-  const textFiltered = roleFiltered.filter((c) => {
-    const addr = `${c.address_line} ${c.ward || ""} ${c.district || ""} ${c.city || ""}`;
-    return includesText(c.name, q) || includesText(addr, q);
-  });
-
-  const locationFiltered = textFiltered.filter((c) => {
-    const okCity = city ? includesText(c.city, city) : true;
-    const okDistrict = district ? includesText(c.district, district) : true;
-    return okCity && okDistrict;
-  });
-
-  const total = locationFiltered.length;
-  const p = Number(page) || 1;
-  const l = Number(limit) || 12;
+function paginate(list, params = {}) {
+  const { page = 1, limit = 12 } = params;
+  const p = safeInt(page, 1);
+  const l = safeInt(limit, 12);
   const start = (p - 1) * l;
-  const items = locationFiltered.slice(start, start + l);
-
-  return {
-    success: true,
-    data: { items, total, page: p, limit: l },
-  };
+  const items = list.slice(start, start + l);
+  return { items, total: list.length, page: p, limit: l };
 }
 
-const routes = {
-  "get /courts": ({ params }) => listCourts(params),
-};
+function ok(data) {
+  return Promise.resolve({
+    data,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: {},
+  });
+}
 
-export function createMockAdapter({ delayMs = 450 } = {}) {
-  return async function mockAdapter(config) {
-    const method = (config.method || "get").toLowerCase();
-    const path = normalizePath(config.url || "");
-    const key = `${method} ${path}`;
+function notFound(method, url) {
+  return Promise.reject({
+    response: {
+      status: 404,
+      statusText: "Not Found",
+      data: { success: false, message: `No mock route for ${method.toUpperCase()} ${url}` },
+    },
+  });
+}
 
+export function createMockAdapter({ delayMs = 250 } = {}) {
+  return async (config) => {
+    const { method = "get", url = "", params = {} } = config;
     await sleep(delayMs);
 
-    const handler = routes[key];
-    if (!handler) {
-      throw new Error(`Mock route not found: ${key}`);
+    const path = normalizePath(url);
+    const m = method.toLowerCase();
+
+    // Guest/Player: /courts (hoặc bạn có thể dùng /courts/browse)
+    if (m === "get" && path === "/courts") {
+      const q = params.q || "";
+      const list = mockDb.courts.filter(
+        (c) => includesText(c.name, q) || includesText(c.address, q)
+      );
+      return ok({ success: true, data: paginate(list, params) });
     }
 
-    const data = handler({
-      params: config.params || {},
-      body: config.data,
-      headers: config.headers,
-    });
+    // Owner: /owner/courts
+    if (m === "get" && path === "/owner/courts") {
+      const q = params.q || "";
+      const list = mockDb.ownerCourts.filter(
+        (c) => includesText(c.name, q) || includesText(c.address, q)
+      );
+      return ok({ success: true, data: paginate(list, params) });
+    }
 
-    return {
-      data,
-      status: 200,
-      statusText: "OK",
-      headers: { "x-mock": "true" },
-      config,
-      request: {},
-    };
+    return notFound(method, url);
   };
+}
+
+export function setupMockServer(http) {
+  http.defaults.adapter = createMockAdapter();
 }

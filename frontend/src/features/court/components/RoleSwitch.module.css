@@ -1,0 +1,47 @@
+.roleSwitch{
+  display:flex;
+  align-items:center;
+  gap: 18px;
+  padding-right: 6px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.roleBtn{
+  border:0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor:pointer;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.roleBtnActive{
+  background: #eaf2ff;
+  color: #1d63f3;
+}
+
+@media (max-width: 640px){
+  .roleSwitch{
+    width: 100%;
+    gap: 10px;
+    padding-right: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .roleSwitch::-webkit-scrollbar{ display:none; }
+
+  .roleBtn{
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    border-radius: 999px;
+    border: 1px solid #e6ebf3;
+    background: #fff;
+  }
+  .roleBtnActive{
+    border-color: transparent;
+    background: #eaf2ff;
+  }
+}

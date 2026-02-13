@@ -42,13 +42,6 @@
   font-size: 0.9rem;
 }
 
-.roleSwitch {
-  background-color: #f3f4f6;
-  padding: 4px;
-  border-radius: 20px;
-  display: flex;
-  gap: 4px;
-}
 
 .roleBtn {
   padding: 6px 16px;
@@ -157,6 +150,7 @@
   border: 1px solid var(--border-color);
   border-radius: 16px;
   overflow: hidden;
+  background-color: #fff !important;
   display: flex;
   flex-direction: column;
   transition: box-shadow 0.2s;
@@ -330,11 +324,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-  }
-
-  .roleSwitch {
-    width: 100%;
-    justify-content: space-between;
   }
 
   .searchBarWrapper {
