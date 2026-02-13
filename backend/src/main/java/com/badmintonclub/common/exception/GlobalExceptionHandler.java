@@ -36,6 +36,7 @@ public class GlobalExceptionHandler {
         return (incoming != null && !incoming.isBlank()) ? incoming : UUID.randomUUID().toString();
     }
 
+    @SuppressWarnings("null")
     private ResponseEntity<ErrorResponse> build(HttpServletRequest req, ApiException ex, List<FieldViolation> fields) {
         var body = new ErrorResponse(
                 Instant.now(),
@@ -81,6 +82,7 @@ public class GlobalExceptionHandler {
     // ===== Fallback 500 =====
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleOther(Exception ex, HttpServletRequest req) {
+        System.out.println(ex.getMessage());
         return build(req, new InternalServerException("INTERNAL_ERROR", "Lỗi hệ thống"), null);
     }
 }
