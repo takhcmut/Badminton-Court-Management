@@ -1,0 +1,23 @@
+package com.badmintonclub.common.response;
+
+import lombok.*;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CourtUserViewResponse {
+
+    private UUID id;
+    private String name;
+    private String addressLine;
+    private BigDecimal hourlyRate;
+    private Map<String, Object> amenities;
+
+    private Double rating;
+    private Long totalReviews;
+}

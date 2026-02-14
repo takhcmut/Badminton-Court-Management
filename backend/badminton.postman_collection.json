@@ -10,7 +10,7 @@
       "name": "court",
       "item": [
         {
-          "name": "creaate court",
+          "name": "create court",
           "request": {
             "auth": {
               "type": "noauth"
@@ -99,6 +99,52 @@
                 "api",
                 "courts",
                 "75796914-61b2-4e5c-8413-f2f2b10b04fc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get all courts",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "localhost:8080/api/courts",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get courts by owner",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "localhost:8080/api/courts/owner/11111111-1111-1111-1111-111111111111",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "11111111-1111-1111-1111-111111111111"
               ]
             }
           },
