@@ -1,16 +1,350 @@
 package com.badmintonclub.modules.court.api;
 
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-// import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest; // Uncomment when controller exists
+import com.badmintonclub.common.request.CourtRequest;
+import com.badmintonclub.common.response.CourtOwnerViewResponse;
+import com.badmintonclub.common.response.CourtUserViewResponse;
+import com.badmintonclub.modules.court.domain.CourtService;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-// @WebMvcTest(CourtController.class) // Uncomment when controller exists
-@Disabled("Placeholder test - enable when CourtController is added")
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
+import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+
+@WebMvcTest(controllers = CourtController.class)
+@AutoConfigureMockMvc(addFilters = false)
+@ContextConfiguration(classes = {
+    CourtController.class,
+    JacksonAutoConfiguration.class,
+    HttpMessageConvertersAutoConfiguration.class,
+    WebMvcAutoConfiguration.class,
+    ValidationAutoConfiguration.class
+})
 class CourtControllerTest {
 
-    @Test
-    void placeholderTest() {
-        // TODO: Add real tests when controller is implemented
-        // Example: test GET /courts returns list of courts
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockBean
+    private CourtService courtService;
+
+    private UUID testCourtId;
+    private UUID testOwnerId;
+    private Court testCourt;
+    private CourtRequest testCourtRequest;
+
+    @BeforeEach
+    void setUp() {
+        testCourtId = UUID.randomUUID();
+        testOwnerId = UUID.randomUUID();
+
+        // Setup test court entity
+        testCourt = new Court();
+        testCourt.setId(testCourtId);
+        testCourt.setOwnerUserId(testOwnerId);
+        testCourt.setName("Test Badminton Court");
+        testCourt.setAddressLine("123 Test Street");
+        testCourt.setWard("Ward 1");
+        testCourt.setDistrict("District 1");
+        testCourt.setCity("Ho Chi Minh City");
+        testCourt.setLatitude(new BigDecimal("10.7769"));
+        testCourt.setLongitude(new BigDecimal("106.7009"));
+        testCourt.setHourlyRate(new BigDecimal("100000.00"));
+        testCourt.setAmenities(Map.of("parking", true, "wifi", true));
+        testCourt.setIsPublic(true);
+        testCourt.setStatus(CourtStatus.ACTIVE);
+        testCourt.setCreatedAt(OffsetDateTime.now());
+        testCourt.setUpdatedAt(OffsetDateTime.now());
+
+        // Setup test court request
+        testCourtRequest = new CourtRequest();
+        testCourtRequest.setOwnerUserId(testOwnerId);
+        testCourtRequest.setName("Test Badminton Court");
+        testCourtRequest.setAddressLine("123 Test Street");
+        testCourtRequest.setWard("Ward 1");
+        testCourtRequest.setDistrict("District 1");
+        testCourtRequest.setCity("Ho Chi Minh City");
+        testCourtRequest.setLatitude(new BigDecimal("10.7769"));
+        testCourtRequest.setLongitude(new BigDecimal("106.7009"));
+        testCourtRequest.setHourlyRate(new BigDecimal("100000.00"));
+        testCourtRequest.setAmenities(Map.of("parking", true, "wifi", true));
+        testCourtRequest.setIsPublic(true);
+        testCourtRequest.setStatus(CourtStatus.ACTIVE);
+    }
+
+    @Nested
+    @DisplayName("POST /api/courts - Create Court")
+    class CreateCourtTests {
+
+        @Test
+        @DisplayName("Should create court successfully with valid request")
+        void createCourt_WithValidRequest_ReturnsCreated() throws Exception {
+            when(courtService.createCourt(any(Court.class))).thenReturn(testCourt);
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.status").value("CREATED"))
+                    .andExpect(jsonPath("$.details.id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details.addressLine").value("123 Test Street"));
+
+            verify(courtService, times(1)).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when court name is missing")
+        void createCourt_WithMissingName_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setName(null);
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when address line is missing")
+        void createCourt_WithMissingAddressLine_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setAddressLine(null);
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when owner user id is missing")
+        void createCourt_WithMissingOwnerId_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setOwnerUserId(null);
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when hourly rate is negative")
+        void createCourt_WithNegativeHourlyRate_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setHourlyRate(new BigDecimal("-100.00"));
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when latitude is out of range")
+        void createCourt_WithInvalidLatitude_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setLatitude(new BigDecimal("100.0")); // Invalid: > 90
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when longitude is out of range")
+        void createCourt_WithInvalidLongitude_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setLongitude(new BigDecimal("200.0")); // Invalid: > 180
+
+            mockMvc.perform(post("/api/courts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).createCourt(any(Court.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("PUT /api/courts/{id} - Update Court")
+    class UpdateCourtTests {
+
+        @Test
+        @DisplayName("Should update court successfully with valid request")
+        void updateCourt_WithValidRequest_ReturnsUpdatedCourt() throws Exception {
+            testCourt.setName("Updated Court Name");
+            when(courtService.updateCourt(any(Court.class))).thenReturn(testCourt);
+
+            testCourtRequest.setName("Updated Court Name");
+
+            mockMvc.perform(put("/api/courts/{id}", testCourtId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.details.name").value("Updated Court Name"));
+
+            verify(courtService, times(1)).updateCourt(any(Court.class));
+        }
+
+        @Test
+        @DisplayName("Should return bad request when updating with invalid data")
+        void updateCourt_WithInvalidData_ReturnsBadRequest() throws Exception {
+            testCourtRequest.setName(null);
+
+            mockMvc.perform(put("/api/courts/{id}", testCourtId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(testCourtRequest)))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtService, never()).updateCourt(any(Court.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("DELETE /api/courts/{id} - Delete Court")
+    class DeleteCourtTests {
+
+        @Test
+        @DisplayName("Should delete court successfully")
+        void deleteCourt_WithValidId_ReturnsAccepted() throws Exception {
+            doNothing().when(courtService).deleteCourt(testCourtId);
+
+            mockMvc.perform(delete("/api/courts/{id}", testCourtId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("NO_CONTENT"))
+                    .andExpect(jsonPath("$.details").value("no content"));
+
+            verify(courtService, times(1)).deleteCourt(testCourtId);
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts - Get Courts for User")
+    class GetCourtsForUserTests {
+
+        @Test
+        @DisplayName("Should return list of courts for user")
+        void getCourtsForUser_ReturnsCourtList() throws Exception {
+            CourtUserViewResponse courtView = CourtUserViewResponse.builder()
+                    .id(testCourtId)
+                    .name("Test Badminton Court")
+                    .addressLine("123 Test Street")
+                    .hourlyRate(new BigDecimal("100000.00"))
+                    .amenities(Map.of("parking", true))
+                    .rating(4.5)
+                    .totalReviews(10L)
+                    .build();
+
+            when(courtService.getAllCourtsForUser()).thenReturn(List.of(courtView));
+
+            mockMvc.perform(get("/api/courts"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details").isArray())
+                    .andExpect(jsonPath("$.details[0].id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details[0].name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details[0].rating").value(4.5))
+                    .andExpect(jsonPath("$.details[0].totalReviews").value(10));
+
+            verify(courtService, times(1)).getAllCourtsForUser();
+        }
+
+        @Test
+        @DisplayName("Should return empty list when no courts exist")
+        void getCourtsForUser_WhenNoCourts_ReturnsEmptyList() throws Exception {
+            when(courtService.getAllCourtsForUser()).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/courts"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details").isArray())
+                    .andExpect(jsonPath("$.details").isEmpty());
+
+            verify(courtService, times(1)).getAllCourtsForUser();
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts/owner/{ownerId} - Get Courts for Owner")
+    class GetCourtsForOwnerTests {
+
+        @Test
+        @DisplayName("Should return list of courts for owner")
+        void getCourtsForOwner_ReturnsCourtList() throws Exception {
+            CourtOwnerViewResponse courtView = CourtOwnerViewResponse.builder()
+                    .id(testCourtId)
+                    .name("Test Badminton Court")
+                    .addressLine("123 Test Street")
+                    .hourlyRate(new BigDecimal("100000.00"))
+                    .openTime("06:00")
+                    .closeTime("22:00")
+                    .amenitiesCount(2)
+                    .rating(4.5)
+                    .totalReviews(10L)
+                    .build();
+
+            when(courtService.getAllCourtsForOwner(testOwnerId)).thenReturn(List.of(courtView));
+
+            mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details").isArray())
+                    .andExpect(jsonPath("$.details[0].id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details[0].name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details[0].openTime").value("06:00"))
+                    .andExpect(jsonPath("$.details[0].closeTime").value("22:00"))
+                    .andExpect(jsonPath("$.details[0].amenitiesCount").value(2));
+
+            verify(courtService, times(1)).getAllCourtsForOwner(testOwnerId);
+        }
+
+        @Test
+        @DisplayName("Should return empty list when owner has no courts")
+        void getCourtsForOwner_WhenNoCourts_ReturnsEmptyList() throws Exception {
+            when(courtService.getAllCourtsForOwner(testOwnerId)).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details").isArray())
+                    .andExpect(jsonPath("$.details").isEmpty());
+
+            verify(courtService, times(1)).getAllCourtsForOwner(testOwnerId);
+        }
     }
 }

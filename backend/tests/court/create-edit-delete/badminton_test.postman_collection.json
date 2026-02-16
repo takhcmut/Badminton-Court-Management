@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "848e5cbe-9009-4e7a-9b9f-726d9f0dacdc",
-    "name": "badminton_test",
+    "name": "Court API - Create/Edit/Delete Tests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "39757495"
   },
@@ -82,7 +82,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân cầu lông Quận 1\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": true\r\n  },\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": true\r\n  },\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -142,7 +142,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân cầu lông Quận 1 - Updated\",\r\n  \"addressLine\": \"456 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 200000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": false\r\n  },\r\n  \"isPublic\": false,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1 - Updated\",\r\n  \"addressLine\": \"456 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 200000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": false\r\n  },\r\n  \"isPublic\": false,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -225,7 +225,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -311,7 +311,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -352,7 +352,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": -50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": -50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -392,7 +392,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 999.0,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 999.0,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -432,7 +432,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 999.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 999.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -591,7 +591,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Ghost Court\",\r\n  \"addressLine\": \"Nowhere\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Ghost Court\",\r\n  \"addressLine\": \"Nowhere\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -636,7 +636,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Minimal Court\",\r\n  \"addressLine\": \"456 Minimal St\",\r\n  \"hourlyRate\": 0,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Minimal Court\",\r\n  \"addressLine\": \"456 Minimal St\",\r\n  \"hourlyRate\": 0,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -708,7 +708,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"11111111-1111-1111-1111-111111111111\",\r\n  \"name\": \"Boundary Court\",\r\n  \"addressLine\": \"Edge of the world\",\r\n  \"latitude\": 90.0,\r\n  \"longitude\": -180.0,\r\n  \"hourlyRate\": 50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Boundary Court\",\r\n  \"addressLine\": \"Edge of the world\",\r\n  \"latitude\": 90.0,\r\n  \"longitude\": -180.0,\r\n  \"hourlyRate\": 50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {

@@ -1,0 +1,535 @@
+{
+	"id": "d3611930-464e-4bbb-b0b0-f00d27b52442",
+	"name": "Court API - Error Handling Tests",
+	"timestamp": "2026-02-15T05:13:01.572Z",
+	"collection_id": "44210768-adb5f0ff-67ff-4358-ad1a-24303c82c330",
+	"folder_id": 0,
+	"environment_id": "0",
+	"totalPass": 19,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2026-02-15T05:12:54.410Z",
+	"totalFail": 6,
+	"results": [
+		{
+			"id": "a30c28d9-a27b-4969-902b-63d2fd0d8b4d",
+			"name": "TC01 - Update non-existent court returns 404",
+			"url": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
+			"time": 186,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 404": false,
+				"Response time < 2s": true,
+				"Error response has correct structure": true,
+				"Status is 404": false,
+				"Error code is NOT_FOUND": false
+			},
+			"testPassFailCounts": {
+				"Status code is 404": {
+					"pass": 0,
+					"fail": 1
+				},
+				"Response time < 2s": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Error response has correct structure": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Status is 404": {
+					"pass": 0,
+					"fail": 1
+				},
+				"Error code is NOT_FOUND": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				186
+			],
+			"allTests": [
+				{
+					"Status code is 404": false,
+					"Response time < 2s": true,
+					"Error response has correct structure": true,
+					"Status is 404": false,
+					"Error code is NOT_FOUND": false
+				}
+			]
+		},
+		{
+			"id": "3a08c310-c741-418d-a2a1-e440dd8b1b31",
+			"name": "TC02 - Delete non-existent court returns 404",
+			"url": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
+			"time": 764,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 404": false,
+				"Error code is NOT_FOUND": false
+			},
+			"testPassFailCounts": {
+				"Status code is 404": {
+					"pass": 0,
+					"fail": 1
+				},
+				"Error code is NOT_FOUND": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				764
+			],
+			"allTests": [
+				{
+					"Status code is 404": false,
+					"Error code is NOT_FOUND": false
+				}
+			]
+		},
+		{
+			"id": "fe7a843f-8752-4681-9c42-0823a4835a25",
+			"name": "TC03 - Invalid UUID in path returns 400",
+			"url": "localhost:8080/api/courts/not-a-valid-uuid",
+			"time": 23,
+			"responseCode": {
+				"code": 500,
+				"name": "Internal Server Error"
+			},
+			"tests": {
+				"Status code is 400": false,
+				"Response time < 2s": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400": {
+					"pass": 0,
+					"fail": 1
+				},
+				"Response time < 2s": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				23
+			],
+			"allTests": [
+				{
+					"Status code is 400": false,
+					"Response time < 2s": true
+				}
+			]
+		},
+		{
+			"id": "a67a7985-007c-4cb4-95cb-bc0842e5fba4",
+			"name": "TC04 - Invalid JSON body returns 400",
+			"url": "localhost:8080/api/courts",
+			"time": 17,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400": true,
+				"Error code is BAD_REQUEST": true,
+				"Message indicates JSON error": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Error code is BAD_REQUEST": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Message indicates JSON error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				17
+			],
+			"allTests": [
+				{
+					"Status code is 400": true,
+					"Error code is BAD_REQUEST": true,
+					"Message indicates JSON error": true
+				}
+			]
+		},
+		{
+			"id": "d021778c-247b-4d7a-9779-db4caa4f1dd6",
+			"name": "TC05 - Empty request body returns 400",
+			"url": "localhost:8080/api/courts",
+			"time": 14,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				14
+			],
+			"allTests": [
+				{
+					"Status code is 400": true
+				}
+			]
+		},
+		{
+			"id": "fb793c65-1b0d-4b27-aece-2163f9f9b558",
+			"name": "TC06 - Invalid ownerUserId format returns 400",
+			"url": "localhost:8080/api/courts",
+			"time": 19,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				19
+			],
+			"allTests": [
+				{
+					"Status code is 400": true
+				}
+			]
+		},
+		{
+			"id": "bfe7ae4b-0a31-4484-bc4b-1eaaf57ffbb8",
+			"name": "TC07 - Multiple validation errors",
+			"url": "localhost:8080/api/courts",
+			"time": 39,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400": true,
+				"Error code is VALIDATION_ERROR": true,
+				"Multiple field errors returned": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Error code is VALIDATION_ERROR": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Multiple field errors returned": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				39
+			],
+			"allTests": [
+				{
+					"Status code is 400": true,
+					"Error code is VALIDATION_ERROR": true,
+					"Multiple field errors returned": true
+				}
+			]
+		},
+		{
+			"id": "1f9ba189-64f8-4d16-ab14-a9c862b834e5",
+			"name": "TC08 - Name at max length (200 chars)",
+			"url": "localhost:8080/api/courts",
+			"time": 333,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201": true,
+				"Court created with 200-char name": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Court created with 200-char name": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				333
+			],
+			"allTests": [
+				{
+					"Status code is 201": true,
+					"Court created with 200-char name": true
+				}
+			]
+		},
+		{
+			"id": "19188b48-27a9-48a1-827e-c4fbca756f4d",
+			"name": "TC09 - Boundary latitude values (90, -90)",
+			"url": "localhost:8080/api/courts",
+			"time": 219,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201": true,
+				"Latitude accepted at boundary": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Latitude accepted at boundary": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				219
+			],
+			"allTests": [
+				{
+					"Status code is 201": true,
+					"Latitude accepted at boundary": true
+				}
+			]
+		},
+		{
+			"id": "cbc1c61a-4229-48a7-bfc7-bfba04da0f0a",
+			"name": "TC10 - Zero hourly rate (valid)",
+			"url": "localhost:8080/api/courts",
+			"time": 177,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201": true,
+				"Zero hourly rate accepted": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Zero hourly rate accepted": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				177
+			],
+			"allTests": [
+				{
+					"Status code is 201": true,
+					"Zero hourly rate accepted": true
+				}
+			]
+		},
+		{
+			"id": "d0d525a6-ee06-4e7c-8880-d3b96836bdd2",
+			"name": "TC11 - Complex amenities JSON",
+			"url": "localhost:8080/api/courts",
+			"time": 1330,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201": true,
+				"Complex amenities stored correctly": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Complex amenities stored correctly": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				1330
+			],
+			"allTests": [
+				{
+					"Status code is 201": true,
+					"Complex amenities stored correctly": true
+				}
+			]
+		},
+		{
+			"id": "5315b3b6-6d78-4999-ad59-8b895a215578",
+			"name": "Cleanup - Long name court",
+			"url": "localhost:8080/api/courts/4fce6bff-5843-45b4-8a38-10419512f22e",
+			"time": 310,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {},
+			"testPassFailCounts": {},
+			"times": [
+				310
+			],
+			"allTests": [
+				{}
+			]
+		},
+		{
+			"id": "6b9c286f-cb6d-4ced-b9b3-573219e11d01",
+			"name": "Cleanup - Boundary court",
+			"url": "localhost:8080/api/courts/1b0a9401-03ae-4c04-b74b-01d39dea53ae",
+			"time": 576,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {},
+			"testPassFailCounts": {},
+			"times": [
+				576
+			],
+			"allTests": [
+				{}
+			]
+		},
+		{
+			"id": "7fe8c26f-f6cd-462e-9aa9-b25621ac83d2",
+			"name": "Cleanup - Free court",
+			"url": "localhost:8080/api/courts/a0ad9616-d60b-4630-82a2-d89791e8589b",
+			"time": 333,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {},
+			"testPassFailCounts": {},
+			"times": [
+				333
+			],
+			"allTests": [
+				{}
+			]
+		},
+		{
+			"id": "26edb159-77bd-4a2f-b1c6-cd6d6e9ae4f5",
+			"name": "Cleanup - Complex court",
+			"url": "localhost:8080/api/courts/4ed8fb8e-79aa-4864-a155-a2c9b6d33e4e",
+			"time": 666,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {},
+			"testPassFailCounts": {},
+			"times": [
+				666
+			],
+			"allTests": [
+				{}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 5006,
+	"collection": {
+		"requests": [
+			{
+				"id": "a30c28d9-a27b-4969-902b-63d2fd0d8b4d",
+				"method": "PUT"
+			},
+			{
+				"id": "3a08c310-c741-418d-a2a1-e440dd8b1b31",
+				"method": "DELETE"
+			},
+			{
+				"id": "fe7a843f-8752-4681-9c42-0823a4835a25",
+				"method": "PUT"
+			},
+			{
+				"id": "a67a7985-007c-4cb4-95cb-bc0842e5fba4",
+				"method": "POST"
+			},
+			{
+				"id": "d021778c-247b-4d7a-9779-db4caa4f1dd6",
+				"method": "POST"
+			},
+			{
+				"id": "fb793c65-1b0d-4b27-aece-2163f9f9b558",
+				"method": "POST"
+			},
+			{
+				"id": "bfe7ae4b-0a31-4484-bc4b-1eaaf57ffbb8",
+				"method": "POST"
+			},
+			{
+				"id": "1f9ba189-64f8-4d16-ab14-a9c862b834e5",
+				"method": "POST"
+			},
+			{
+				"id": "19188b48-27a9-48a1-827e-c4fbca756f4d",
+				"method": "POST"
+			},
+			{
+				"id": "cbc1c61a-4229-48a7-bfc7-bfba04da0f0a",
+				"method": "POST"
+			},
+			{
+				"id": "d0d525a6-ee06-4e7c-8880-d3b96836bdd2",
+				"method": "POST"
+			},
+			{
+				"id": "5315b3b6-6d78-4999-ad59-8b895a215578",
+				"method": "DELETE"
+			},
+			{
+				"id": "6b9c286f-cb6d-4ced-b9b3-573219e11d01",
+				"method": "DELETE"
+			},
+			{
+				"id": "7fe8c26f-f6cd-462e-9aa9-b25621ac83d2",
+				"method": "DELETE"
+			},
+			{
+				"id": "26edb159-77bd-4a2f-b1c6-cd6d6e9ae4f5",
+				"method": "DELETE"
+			}
+		]
+	}
+}

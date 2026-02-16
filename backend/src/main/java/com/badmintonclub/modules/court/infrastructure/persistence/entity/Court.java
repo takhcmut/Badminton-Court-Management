@@ -65,6 +65,7 @@ public class Court {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @org.hibernate.annotations.ColumnTransformer(write = "?::app.court_status")
     private CourtStatus status = CourtStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false, updatable = false)
