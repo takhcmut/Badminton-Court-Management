@@ -1,4 +1,4 @@
-import {useMemo} from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./OwnerListPage.module.css";
 import { formatVndCompact, formatPricePerHour } from "../../../shared/utils/formatters";
@@ -6,12 +6,73 @@ import { IconLocation } from "../components/icons/IconLocation";
 import { IconEdit } from "../components/icons/IconEdit";
 import { IconStar } from "../components/icons/IconStar";
 import { IconTrash } from "../components/icons/IconTrash";
-import { BrandIcon } from "../components/icons/BrandIcon";
-import { useOwnerCourts } from "../../../shared/hooks/useOwnerCourts";
 import { CourtHeader } from "../components/CourtHeader";
+import { deleteCourt, getCourtsForOwner } from "../api/courtApi";
+
+function buildAddress(c) {
+  return (
+    c?.addressLine ||
+    [c?.addressLine, c?.ward, c?.district, c?.city].filter(Boolean).join(", ") ||
+    ""
+  );
+}
+
+function toOwnerRow(c) {
+  return {
+    id: c?.id,
+    name: c?.name,
+    address: buildAddress(c),
+
+    rating: c?.rating ?? c?.ratingAvg ?? c?.rating_avg ?? 0,
+    reviews: c?.reviews ?? c?.reviewCount ?? c?.review_count ?? 0,
+
+    operatingHours: c?.operatingHours ?? c?.operating_hours ?? "-",
+    basePriceVndPerHour: c?.basePriceVndPerHour ?? c?.hourlyRate ?? c?.hourly_rate ?? 0,
+    amenitiesCount: c?.amenitiesCount ?? c?.amenities_count ?? 0,
+
+    activeBookings: c?.activeBookings ?? c?.active_bookings ?? 0,
+    revenueVnd: c?.revenueVnd ?? c?.revenue_vnd ?? 0,
+
+    raw: c,
+  };
+}
+
 export function OwnerListPage() {
   const navigate = useNavigate();
-  const { loading, error, items } = useOwnerCourts({ page: 1, limit: 50 });
+  const ownerId = localStorage.getItem("userId") || "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f";
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [items, setItems] = useState([]);
+
+  async function load() {
+    if (!ownerId) {
+      setError("Thiếu ownerId (chưa đăng nhập hoặc chưa lưu userId).");
+      setItems([]);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await getCourtsForOwner(ownerId, { page: 1, limit: 50 });
+      if (!res.success) throw new Error(res.message || "Request failed");
+
+      // res.data là {items,total,page,limit} do courtApi paginate client-side
+      const mapped = (res.data?.items || []).map(toOwnerRow);
+      setItems(mapped);
+    } catch (e) {
+      setError(e?.message || "Có lỗi xảy ra");
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [ownerId]);
 
   const stats = useMemo(() => {
     const totalCourts = items.length;
@@ -24,8 +85,29 @@ export function OwnerListPage() {
     navigate("/owner/courts/new");
   };
 
-  const onEdit = (court) => alert(`TODO: Edit ${court.name}`);
-  const onDelete = (court) => alert(`TODO: Delete ${court.name}`);
+  const onEdit = (court) => {
+    navigate(`/owner/courts/${court.id}/edit`, {
+      state: { initialValues: court.raw ?? court }
+    });
+  };
+  const onDelete = async (court) => {
+    const ok = window.confirm(`Xoá sân "${court.name}"?`);
+    if (!ok) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await deleteCourt(court.id);
+      if (!res.success) throw new Error(res.message || "Delete failed");
+      await load(); // reload list
+    } catch (e) {
+      setError(e?.message || "Có lỗi xảy ra khi xoá");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const onManageSlots = (court) => alert(`TODO: Manage slots & pricing: ${court.name}`);
   const onViewBookings = (court) => alert(`TODO: View bookings: ${court.name}`);
 

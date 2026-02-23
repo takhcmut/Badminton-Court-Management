@@ -64,7 +64,8 @@ public class Court {
     private Boolean isPublic = true;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "status", columnDefinition = "app.court_status", nullable = false)
     private CourtStatus status = CourtStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false, updatable = false)

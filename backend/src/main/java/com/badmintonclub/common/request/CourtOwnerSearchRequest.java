@@ -1,0 +1,26 @@
+package com.badmintonclub.common.request;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class CourtOwnerSearchRequest {
+
+    @Size(max = 100, message = "keyword tối đa 100 ký tự")
+    private String keyword;
+
+    @Pattern(regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$", message = "status chỉ nhận: ACTIVE, INACTIVE, MAINTENANCE")
+    private String status;
+
+    @Min(value = 0, message = "page phải >= 0")
+    private Integer page = 0;
+
+    @Min(value = 1, message = "size phải >= 1")
+    @Max(value = 100, message = "size tối đa 100")
+    private Integer size = 10;
+}

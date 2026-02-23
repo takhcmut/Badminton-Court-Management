@@ -8,18 +8,36 @@ import { CourtCard } from "../components/CourtCard";
 import styles from "./CourtListPage.module.css";
 
 export function CourtListPage() {
-  const role = "PLAYER"; 
-
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [status, setStatus] = useState(""); // "", "ACTIVE", "INACTIVE", ...
+
+  const [showFilters, setShowFilters] = useState(false);
+
+  const [page, setPage] = useState(1);
+  const limit = 12;
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit: 12 });
+  const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQ, city, district, status]);
 
   const queryParams = useMemo(
-    () => ({ q: debouncedQ, role, page: 1, limit: 12 }),
-    [debouncedQ, role]
+    () => ({
+      q: debouncedQ,
+      city: city || undefined,
+      district: district || undefined,
+      status: status || undefined,
+      page,
+      limit,
+    }),
+    [debouncedQ, city, district, status, page]
   );
 
   useEffect(() => {
@@ -34,15 +52,27 @@ export function CourtListPage() {
         if (!res.success) throw new Error(res.message || "Request failed");
         if (!cancelled) setPageData(res.data);
       } catch (e) {
-        if (!cancelled) setError(e.message || "Có lỗi xảy ra");
+        if (!cancelled) setError(e?.message || "Có lỗi xảy ra");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
     run();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [queryParams]);
+
+  const onClearFilters = () => {
+    setCity("");
+    setDistrict("");
+    setStatus("");
+    setPage(1);
+  };
+
+  const canPrev = page > 1;
+  const canNext = pageData.items.length === limit;
 
   return (
     <div className={styles.page}>
@@ -67,11 +97,60 @@ export function CourtListPage() {
             <button
               type="button"
               className={styles.filterBtn}
-              onClick={() => alert("Demo: mở bộ lọc")}
+              onClick={() => setShowFilters((v) => !v)}
             >
               <FaFilter /> Bộ lọc
             </button>
           </div>
+
+          {showFilters && (
+            <div className={styles.filterPanel}>
+              <div className={styles.filterRow}>
+                <div className={styles.filterItem}>
+                  <label className={styles.filterLabel}>City</label>
+                  <input
+                    className={styles.filterInput}
+                    placeholder="VD: Hồ Chí Minh"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                </div>
+
+                <div className={styles.filterItem}>
+                  <label className={styles.filterLabel}>District</label>
+                  <input
+                    className={styles.filterInput}
+                    placeholder="VD: Quận 7"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                  />
+                </div>
+
+                <div className={styles.filterItem}>
+                  <label className={styles.filterLabel}>Status</label>
+                  <select
+                    className={styles.filterSelect}
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="">All</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="INACTIVE">INACTIVE</option>
+                    <option value="MAINTENANCE">MAINTENANCE</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className={styles.filterActions}>
+                <button type="button" className={`${styles.btnOutline} ${styles.btnSoftPrimary}`} onClick={onClearFilters}>
+                  Clear
+                </button>
+                <button type="button" className={styles.btnOutline} onClick={() => setShowFilters(false)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className={styles.resultRow}>
             <div className={styles.resultCount}>
@@ -85,6 +164,30 @@ export function CourtListPage() {
               <CourtCard key={c.id} court={c} onBook={() => alert(`Booking: ${c.name}`)} />
             ))}
           </div>
+          {/* Vẫn chưa bổ sung vào figma */}
+          {/* {!loading && !error && pageData.total > 0 && (
+            <div className={styles.pagination}>
+              <button
+                type="button"
+                className={styles.btnOutline}
+                disabled={!canPrev}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Prev
+              </button>
+              <span className={styles.pageText}>
+                Page {pageData.page}
+              </span>
+              <button
+                type="button"
+                className={styles.btnOutline}
+                disabled={!canNext}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )} */}
         </section>
       </Container>
     </div>
