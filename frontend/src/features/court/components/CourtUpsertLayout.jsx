@@ -19,7 +19,7 @@ function uniqKeepOrder(list) {
   const seen = new Set();
   const out = [];
   for (const item of list) {
-    const key = String(item).trim();
+    const key = String(item ?? "").trim();
     if (!key) continue;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -28,42 +28,66 @@ function uniqKeepOrder(list) {
   return out;
 }
 
+// backend Map<String,Object> -> string[]
+function amenitiesMapToSelectedList(map) {
+  if (!map || typeof map !== "object") return [];
+  return Object.entries(map)
+    .filter(([, v]) => v === true || v === "true" || v === 1)
+    .map(([k]) => String(k));
+}
+// string[] -> backend Map<String,Object>
+function selectedListToAmenitiesMap(list) {
+  const out = {};
+  for (const label of list || []) {
+    const k = String(label ?? "").trim();
+    if (k) out[k] = true;
+  }
+  return out;
+}
+
 export default function CourtUpsertLayout({
   title = "Edit Court",
   subtitle = "Update court information and settings",
   submitText = "Update Court",
-  initialValues = {},
-  onSubmit,
+  initialValues = null, // { id, name, addressLine, hourlyRate, amenities, ... } from backend
+  onSubmit, // async (backendPayload) => {success,...}
 }) {
   const navigate = useNavigate();
 
-  const initialAmenities = useMemo(() => {
-    const fromInitial = Array.isArray(initialValues.amenities)
-      ? initialValues.amenities
-      : [];
-    return uniqKeepOrder([...DEFAULT_AMENITIES, ...fromInitial]);
-  }, [initialValues.amenities]);
-
   const initialSelected = useMemo(() => {
-    const fromInitial = Array.isArray(initialValues.amenities)
-      ? initialValues.amenities
-      : [];
-    return uniqKeepOrder(fromInitial);
-  }, [initialValues.amenities]);
+    return uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
+  }, [initialValues?.amenities]);
+
+  const initialAmenities = useMemo(() => {
+    return uniqKeepOrder([...DEFAULT_AMENITIES, ...initialSelected]);
+  }, [initialSelected]);
 
   const [form, setForm] = useState(() => ({
-    courtName: initialValues.courtName ?? "",
-    location: initialValues.location ?? "",
-    district: initialValues.district ?? "",
-    description: initialValues.description ?? "",
-    basePrice: initialValues.basePrice ?? "100000",
-    openTime: initialValues.openTime ?? "",
-    closeTime: initialValues.closeTime ?? "",
+    courtName: initialValues?.name ?? "",
+    location: initialValues?.addressLine ?? "",
+    district: initialValues?.district ?? "", 
+    description: initialValues?.description ?? "", 
+    basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "100000",
+    openTime: initialValues?.openTime ?? "",   
+    closeTime: initialValues?.closeTime ?? "", 
   }));
 
   const [amenities, setAmenities] = useState(() => initialAmenities);
   const [selectedAmenities, setSelectedAmenities] = useState(() => initialSelected);
   const [customAmenity, setCustomAmenity] = useState("");
+
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      courtName: initialValues?.name ?? "",
+      location: initialValues?.addressLine ?? "",
+      basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "100000",
+    }));
+
+    const selected = uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
+    setSelectedAmenities(selected);
+    setAmenities(uniqKeepOrder([...DEFAULT_AMENITIES, ...selected]));
+  }, [initialValues]);
 
   useEffect(() => {
     document.title = `Court Booking - ${title}`;
@@ -89,30 +113,48 @@ export default function CourtUpsertLayout({
 
     setAmenities((prev) => (prev.includes(val) ? prev : [...prev, val]));
     setSelectedAmenities((prev) => (prev.includes(val) ? prev : [...prev, val]));
-
     setCustomAmenity("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const payload = {
-      ...form,
-      amenities: selectedAmenities,
-      basePrice: String(form.basePrice ?? "").trim(),
+    const toNumber = (v) => {
+      const s = String(v ?? "").replace(/[^\d.]/g, "");
+      return s ? Number(s) : null;
+    };
+
+    const backendPayload = {
+      ownerUserId : "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
+      name: String(form.courtName || "").trim(),
+      addressLine: String(form.location || "").trim(),
+
+      district: String(form.district || "").trim(),
+      ward: "",   
+      city: "",   
+
+      latitude: 0,  
+      longitude: 0,   
+
+      hourlyRate: toNumber(form.basePrice),
+
+      amenities: selectedListToAmenitiesMap(selectedAmenities),
+      isPublic: true,
+      status: "ACTIVE",
     };
 
     try {
-      if (typeof onSubmit === "function") {
-        await onSubmit(payload);
-      } else {
-        // eslint-disable-next-line no-console
-        console.log("[CourtUpsert] submit payload:", payload);
-        navigate(-1);
+      const result = await onSubmit?.(backendPayload);
+
+      if (result && result.success === false) {
+        alert(result.message || "Có lỗi xảy ra");
+        return;
       }
+
+      navigate(-1);
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error(err);
+      alert("Có lỗi xảy ra");
     }
   };
 
@@ -158,7 +200,7 @@ export default function CourtUpsertLayout({
               <div className={styles.grid2}>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="location">
-                    Location *
+                    Address Line *
                   </label>
                   <input
                     id="location"
@@ -171,7 +213,7 @@ export default function CourtUpsertLayout({
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="district">
-                    District *
+                    District
                   </label>
                   <input
                     id="district"
@@ -185,7 +227,7 @@ export default function CourtUpsertLayout({
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="desc">
-                  Description *
+                  Description
                 </label>
                 <textarea
                   id="desc"
@@ -204,7 +246,7 @@ export default function CourtUpsertLayout({
             <div className={styles.stack}>
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="basePrice">
-                  Base Price per Hour (VND) *
+                  Hourly Rate (VND) *
                 </label>
                 <input
                   id="basePrice"
@@ -213,15 +255,12 @@ export default function CourtUpsertLayout({
                   value={form.basePrice}
                   onChange={setField("basePrice")}
                 />
-                <div className={styles.helper}>
-                  This is the base rate. You can set peak hour pricing separately.
-                </div>
               </div>
 
               <div className={styles.grid2}>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="openTime">
-                    Opening Time *
+                    Opening Time
                   </label>
                   <input
                     id="openTime"
@@ -233,7 +272,7 @@ export default function CourtUpsertLayout({
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="closeTime">
-                    Closing Time *
+                    Closing Time
                   </label>
                   <input
                     id="closeTime"
@@ -310,11 +349,7 @@ export default function CourtUpsertLayout({
                 <button className={styles.btnPrimary} type="submit">
                   {submitText}
                 </button>
-                <button
-                  className={styles.btnSecondary}
-                  type="button"
-                  onClick={() => navigate(-1)}
-                >
+                <button className={styles.btnSecondary} type="button" onClick={() => navigate(-1)}>
                   Cancel
                 </button>
               </div>

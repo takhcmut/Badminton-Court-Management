@@ -16,7 +16,12 @@ public class CourtUserViewResponse {
     private String name;
     private String addressLine;
     private BigDecimal hourlyRate;
-    private Map<String, Object> amenities;
+
+    private String openTime;
+    private String closeTime;
+
+    private Map<String, Object> amenities;   
+    private Integer amenitiesCount;
 
     private Double rating;
     private Long totalReviews;

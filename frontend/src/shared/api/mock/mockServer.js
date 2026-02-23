@@ -7,35 +7,6 @@ function normalizePath(url = "") {
   return pure.startsWith("/") ? pure : `/${pure}`;
 }
 
-function includesText(haystack, needle) {
-  if (!needle) return true;
-  return String(haystack || "").toLowerCase().includes(String(needle).toLowerCase());
-}
-
-function safeInt(v, fallback) {
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
-}
-
-function paginate(list, params = {}) {
-  const { page = 1, limit = 12 } = params;
-  const p = safeInt(page, 1);
-  const l = safeInt(limit, 12);
-  const start = (p - 1) * l;
-  const items = list.slice(start, start + l);
-  return { items, total: list.length, page: p, limit: l };
-}
-
-function ok(data) {
-  return Promise.resolve({
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config: {},
-  });
-}
-
 function notFound(method, url) {
   return Promise.reject({
     response: {
@@ -43,6 +14,21 @@ function notFound(method, url) {
       statusText: "Not Found",
       data: { success: false, message: `No mock route for ${method.toUpperCase()} ${url}` },
     },
+  });
+}
+
+function apiResponse(details, status = 200) {
+  const statusText = status === 201 ? "CREATED" : status === 204 ? "NO_CONTENT" : "OK";
+  return { code: `${status} ${statusText}`, status: statusText, details };
+}
+
+function ok(data, status = 200) {
+  return Promise.resolve({
+    data,
+    status,
+    statusText: status === 201 ? "Created" : status === 204 ? "No Content" : "OK",
+    headers: {},
+    config: {},
   });
 }
 
@@ -54,27 +40,22 @@ export function createMockAdapter({ delayMs = 250 } = {}) {
     const path = normalizePath(url);
     const m = method.toLowerCase();
 
-    // Guest/Player: /courts (hoặc bạn có thể dùng /courts/browse)
-    if (m === "get" && path === "/courts") {
-      const q = params.q || "";
-      const list = mockDb.courts.filter(
-        (c) => includesText(c.name, q) || includesText(c.address, q)
-      );
-      return ok({ success: true, data: paginate(list, params) });
+    // GET /api/courts
+    if (m === "get" && path === "/api/courts") {
+      return ok(apiResponse(mockDb.courts, 200), 200);
     }
 
-    // Owner: /owner/courts
-    if (m === "get" && path === "/owner/courts") {
-      const q = params.q || "";
-      const list = mockDb.ownerCourts.filter(
-        (c) => includesText(c.name, q) || includesText(c.address, q)
-      );
-      return ok({ success: true, data: paginate(list, params) });
+    // GET /api/courts/owner/{ownerId}
+    if (m === "get" && path.startsWith("/api/courts/owner/")) {
+      const ownerId = path.split("/").pop();
+      const list = mockDb.courts.filter((c) => c.owner_user_id === ownerId);
+      return ok(apiResponse(list, 200), 200);
     }
 
     return notFound(method, url);
   };
 }
+
 
 export function setupMockServer(http) {
   http.defaults.adapter = createMockAdapter();

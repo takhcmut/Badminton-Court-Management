@@ -1,13 +1,14 @@
 package com.badmintonclub.modules.court.api;
 
 import java.util.UUID;
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -15,11 +16,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.badmintonclub.common.request.CourtOwnerSearchRequest;
 import com.badmintonclub.common.request.CourtRequest;
+import com.badmintonclub.common.request.CourtUserSearchRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.CourtOwnerViewResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.CourtUserViewResponse;
+import com.badmintonclub.common.response.PagedResponse;
 import com.badmintonclub.modules.court.domain.CourtService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.mapper.CourtMapper;
@@ -70,24 +74,42 @@ public class CourtController {
 				.details("no content").build();
 	}
 
-	@GetMapping
-	public ApiResponse<List<CourtUserViewResponse>> getCourtsForUser() {
+    @GetMapping
+    public ApiResponse<PagedResponse<CourtUserViewResponse>> getCourtsForUser(
+            @Valid @ModelAttribute CourtUserSearchRequest req
+    ) {
+        Pageable pageable = PageRequest.of(req.getPage(), req.getSize());
 
-		return ApiResponse.<List<CourtUserViewResponse>>builder()
-				.code(HttpStatus.OK.toString())
-				.status(HttpStatus.OK)
-				.details(courtService.getAllCourtsForUser())
-				.build();
-	}
+        return ApiResponse.<PagedResponse<CourtUserViewResponse>>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtService.getCourtsForUser(
+                        req.getKeyword(),
+                        req.getCity(),
+                        req.getDistrict(),
+                        req.getStatus(),
+                        pageable
+                ))
+                .build();
+    }
 
-	@GetMapping("/owner/{ownerId}")
-	public ApiResponse<List<CourtOwnerViewResponse>> getCourtsForOwner(
-			@PathVariable UUID ownerId) {
+    @GetMapping("/owner/{ownerId}")
+    public ApiResponse<PagedResponse<CourtOwnerViewResponse>> getCourtsForOwner(
+            @PathVariable UUID ownerId,
+            @Valid @ModelAttribute CourtOwnerSearchRequest req
+    ) {
+        Pageable pageable;
+            pageable = PageRequest.of(req.getPage(), req.getSize());
 
-		return ApiResponse.<List<CourtOwnerViewResponse>>builder()
-				.code(HttpStatus.OK.toString())
-				.status(HttpStatus.OK)
-				.details(courtService.getAllCourtsForOwner(ownerId))
-				.build();
-	}
+        return ApiResponse.<PagedResponse<CourtOwnerViewResponse>>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtService.getCourtsForOwner(
+                        ownerId,
+                        req.getKeyword(),
+                        req.getStatus(),
+                        pageable
+                ))
+                .build();
+    }
 }

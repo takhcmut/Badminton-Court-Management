@@ -1,28 +1,39 @@
 package com.badmintonclub.modules.court.domain;
 
+import java.util.Map;
 import java.util.UUID;
-import java.util.List;
-
-import java.util.stream.Collectors;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collections;
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.response.CourtOwnerViewResponse;
 import com.badmintonclub.common.response.CourtUserViewResponse;
+import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
+import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 
 @Service
 public class CourtService {
+
 	@Autowired
 	private CourtRepository courtRepository;
+
+	@Autowired
+	private ObjectMapper objectMapper;
 
 	@SuppressWarnings("null")
 	public Court createCourt(Court court) {
 		return courtRepository.save(court);
 	}
+
+	private static final TypeReference<Map<String, Object>> MAP_TYPE =
+			new TypeReference<Map<String, Object>>() {};
 
 	@SuppressWarnings("null")
 	public Court updateCourt(Court court) {
@@ -38,50 +49,85 @@ public class CourtService {
 		courtRepository.deleteById(id);
 	}
 
-	public List<CourtOwnerViewResponse> getAllCourtsForOwner(UUID ownerId) {
-		List<Object[]> results = courtRepository.findOwnerCourtDetails(ownerId);
+	@SuppressWarnings("unchecked")
+	private Map<String, Object> parseAmenities(Object raw, ObjectMapper om) {
+		if (raw == null) return Collections.emptyMap();
 
-		return results.stream().map(row -> {
+		if (raw instanceof Map<?, ?> m) {
+			return (Map<String, Object>) m;
+		}
+		try {
+			Map<String, Object> converted = om.convertValue(raw, MAP_TYPE);
+			if (converted != null && !converted.isEmpty()) return converted;
+		} catch (IllegalArgumentException ignore) {
+		}
+		String json = String.valueOf(raw);
+		if (json.isBlank() || "{}".equals(json.trim())) return Collections.emptyMap();
 
-			Court court = (Court) row[0];
-			Double rating = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
-			Long totalReviews = row[2] != null ? ((Number) row[2]).longValue() : 0L;
-			String openTime = row[3] != null ? row[3].toString() : null;
-			String closeTime = row[4] != null ? row[4].toString() : null;
-			return CourtOwnerViewResponse.builder()
-					.id(court.getId())
-					.name(court.getName())
-					.addressLine(court.getAddressLine())
-					.hourlyRate(court.getHourlyRate())
-					.openTime(openTime)
-					.closeTime(closeTime)
-					.amenitiesCount(
-							court.getAmenities() != null
-									? court.getAmenities().size()
-									: 0)
-					.rating(rating)
-					.totalReviews(totalReviews)
-					.build();
-
-		}).collect(Collectors.toList());
+		try {
+			return om.readValue(json, MAP_TYPE);
+		} catch (Exception e) {
+			return Collections.emptyMap();
+		}
 	}
 
-	public List<CourtUserViewResponse> getAllCourtsForUser() {
-		List<Object[]> results = courtRepository.findUserCourtDetails();
-		return results.stream().map(row -> {
-			Court court = (Court) row[0];
-			Double rating = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
-			Long totalReviews = row[2] != null ? ((Number) row[2]).longValue() : 0L;
-			return CourtUserViewResponse.builder()
-					.id(court.getId())
-					.name(court.getName())
-					.addressLine(court.getAddressLine())
-					.hourlyRate(court.getHourlyRate())
-					.amenities(court.getAmenities())
-					.rating(rating)
-					.totalReviews(totalReviews)
-					.build();
-		}).collect(Collectors.toList());
+	public PagedResponse<CourtOwnerViewResponse> getCourtsForOwner(
+			UUID ownerId,
+			String keyword,
+			String status,
+			Pageable pageable
+	) {
+		Page<OwnerCourtDetailDto> page = courtRepository.findOwnerCourtDetailsPaged(
+				ownerId, keyword, status, pageable
+		);
+
+		Page<CourtOwnerViewResponse> mapped = page.map(dto -> CourtOwnerViewResponse.builder()
+			.id(dto.getId())
+			.name(dto.getName())
+			.addressLine(dto.getAddressLine())
+			.hourlyRate(dto.getHourlyRate())
+			.openTime(dto.getOpenTime() != null ? dto.getOpenTime().toString() : null)
+			.closeTime(dto.getCloseTime() != null ? dto.getCloseTime().toString() : null)
+
+			.amenities(parseAmenities(dto.getAmenities(), objectMapper))
+			.amenitiesCount(dto.getAmenitiesCount() != null ? dto.getAmenitiesCount() : 0)
+
+			.rating(dto.getAvgRating() != null ? dto.getAvgRating() : 0.0)
+			.totalReviews(dto.getReviewCount() != null ? dto.getReviewCount() : 0L)
+			.build()
+		);
+
+		return PagedResponse.from(mapped);
+	}
+
+    public PagedResponse<CourtUserViewResponse> getCourtsForUser(
+			String keyword,
+			String city,
+			String district,
+			String status,
+			Pageable pageable
+	) {
+		Page<PublicCourtDetailDto> page = courtRepository.findPublicCourtDetailsPaged(
+				keyword, city, district, status,
+				null, null,
+				pageable
+		);
+
+		Page<CourtUserViewResponse> mapped = page.map(dto -> CourtUserViewResponse.builder()
+			.id(dto.getId())
+			.name(dto.getName())
+			.addressLine(dto.getAddressLine())
+			.hourlyRate(dto.getHourlyRate())
+
+			.amenities(parseAmenities(dto.getAmenities(), objectMapper))
+			.amenitiesCount(dto.getAmenitiesCount() != null ? dto.getAmenitiesCount() : 0)
+
+			.rating(dto.getAvgRating() != null ? dto.getAvgRating() : 0.0)
+			.totalReviews(dto.getReviewCount() != null ? dto.getReviewCount() : 0L)
+			.build()
+		);
+
+		return PagedResponse.from(mapped);
 	}
 
 }

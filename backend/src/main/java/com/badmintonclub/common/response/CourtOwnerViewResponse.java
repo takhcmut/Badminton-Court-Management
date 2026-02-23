@@ -1,7 +1,9 @@
 package com.badmintonclub.common.response;
 
 import lombok.*;
+
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 
 @Getter
@@ -19,6 +21,7 @@ public class CourtOwnerViewResponse {
     private String openTime;
     private String closeTime;
 
+    private Map<String, Object> amenities;   
     private Integer amenitiesCount;
 
     private Double rating;
