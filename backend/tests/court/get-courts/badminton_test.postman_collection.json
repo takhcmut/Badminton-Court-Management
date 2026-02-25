@@ -134,15 +134,17 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
-                  "pm.test('Response has correct structure', function () {",
+                  "pm.test('Response has correct structure (PagedResponse)', function () {",
                   "    pm.expect(jsonData).to.have.property('code');",
                   "    pm.expect(jsonData).to.have.property('status');",
                   "    pm.expect(jsonData).to.have.property('details');",
-                  "    pm.expect(jsonData.details).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
                   "});",
                   "",
                   "pm.test('Returns at least 3 courts (all created)', function () {",
-                  "    pm.expect(jsonData.details.length).to.be.at.least(3);",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(3);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -173,14 +175,14 @@
                   "var jsonData = pm.response.json();",
                   "",
                   "pm.test('Contains courts from Owner A', function () {",
-                  "    var ownerACourt = jsonData.details.find(function(c) {",
+                  "    var ownerACourt = jsonData.details.data.find(function(c) {",
                   "        return c.id === pm.collectionVariables.get('owner_a_court_1_id');",
                   "    });",
                   "    pm.expect(ownerACourt).to.not.be.undefined;",
                   "});",
                   "",
                   "pm.test('Contains courts from Owner B', function () {",
-                  "    var ownerBCourt = jsonData.details.find(function(c) {",
+                  "    var ownerBCourt = jsonData.details.data.find(function(c) {",
                   "        return c.id === pm.collectionVariables.get('owner_b_court_id');",
                   "    });",
                   "    pm.expect(ownerBCourt).to.not.be.undefined;",
@@ -222,13 +224,15 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
-                  "pm.test('Response has correct structure', function () {",
+                  "pm.test('Response has correct PagedResponse structure', function () {",
                   "    pm.expect(jsonData).to.have.property('details');",
-                  "    pm.expect(jsonData.details).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
                   "});",
                   "",
                   "pm.test('Returns exactly 2 courts for Owner A', function () {",
-                  "    pm.expect(jsonData.details.length).to.eql(2);",
+                  "    pm.expect(jsonData.details.data.length).to.eql(2);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -259,7 +263,7 @@
                   "var jsonData = pm.response.json();",
                   "",
                   "pm.test('Returns exactly 1 court for Owner B', function () {",
-                  "    pm.expect(jsonData.details.length).to.eql(1);",
+                  "    pm.expect(jsonData.details.data.length).to.eql(1);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -277,7 +281,7 @@
           }
         },
         {
-          "name": "TC05 - Non-existent owner returns empty list",
+          "name": "TC05 - Filter by Status (ACTIVE)",
           "event": [
             {
               "listen": "test",
@@ -289,9 +293,122 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
-                  "pm.test('Returns empty array for non-existent owner', function () {",
-                  "    pm.expect(jsonData.details).to.be.an('array');",
-                  "    pm.expect(jsonData.details.length).to.eql(0);",
+                  "pm.test('Filtered response returns data array', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=ACTIVE",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "query": [
+                { "key": "status", "value": "ACTIVE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Filter by Keyword",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns court matching keyword', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.name.includes('Public'); });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?keyword=Public",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "query": [
+                { "key": "keyword", "value": "Public" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns PagedResponse with data and meta', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('page');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('size');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('totalElements');",
+                  "    pm.expect(jsonData.details.meta.size).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?page=0&size=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "query": [
+                 { "key": "page", "value": "0" },
+                 { "key": "size", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Non-existent owner returns empty list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns empty data array for non-existent owner', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details.data.length).to.eql(0);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -309,7 +426,7 @@
           }
         },
         {
-          "name": "TC06 - Invalid owner UUID returns 400",
+          "name": "TC09 - Invalid owner UUID returns 400",
           "event": [
             {
               "listen": "test",

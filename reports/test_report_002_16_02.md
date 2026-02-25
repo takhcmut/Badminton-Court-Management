@@ -297,6 +297,7 @@ mvn clean test
 ```bash
 # Cho test data vào cơ sở dữ liệu
 psql -U postgres -d badminton_club -f scripts/db/test_data.sql
+```
 
 ```bash
 # Sử dụng Newman (CLI)

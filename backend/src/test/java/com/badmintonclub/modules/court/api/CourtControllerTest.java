@@ -8,6 +8,9 @@ import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.badmintonclub.common.response.PagedResponse;
+import org.springframework.data.domain.Pageable;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -253,6 +256,7 @@ class CourtControllerTest {
         }
     }
 
+
     @Nested
     @DisplayName("GET /api/courts - Get Courts for User")
     class GetCourtsForUserTests {
@@ -269,33 +273,71 @@ class CourtControllerTest {
                     .rating(4.5)
                     .totalReviews(10L)
                     .build();
+            
+            PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of(courtView))
+            );
 
-            when(courtService.getAllCourtsForUser()).thenReturn(List.of(courtView));
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
-            mockMvc.perform(get("/api/courts"))
+            mockMvc.perform(get("/api/courts")
+                        .param("page", "0")
+                        .param("size", "10"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"))
-                    .andExpect(jsonPath("$.details").isArray())
-                    .andExpect(jsonPath("$.details[0].id").value(testCourtId.toString()))
-                    .andExpect(jsonPath("$.details[0].name").value("Test Badminton Court"))
-                    .andExpect(jsonPath("$.details[0].rating").value(4.5))
-                    .andExpect(jsonPath("$.details[0].totalReviews").value(10));
+                    .andExpect(jsonPath("$.details.data").isArray())
+                    .andExpect(jsonPath("$.details.data[0].id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.data[0].name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details.data[0].rating").value(4.5))
+                    .andExpect(jsonPath("$.details.data[0].totalReviews").value(10));
 
-            verify(courtService, times(1)).getAllCourtsForUser();
+            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Should pass filters to service")
+        void getCourtsForUser_WithFilters_PassesFiltersToService() throws Exception {
+            PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of())
+            );
+
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
+
+            mockMvc.perform(get("/api/courts")
+                        .param("keyword", "Badminton")
+                        .param("city", "HCM")
+                        .param("district", "D1")
+                        .param("status", "ACTIVE")
+                        .param("page", "1")
+                        .param("size", "20"))
+                    .andExpect(status().isOk());
+
+            // Verify that the service was called with the correct arguments
+            verify(courtService).getCourtsForUser(
+                eq("Badminton"), 
+                eq("HCM"), 
+                eq("D1"), 
+                eq("ACTIVE"), 
+                any(Pageable.class)
+            );
         }
 
         @Test
         @DisplayName("Should return empty list when no courts exist")
         void getCourtsForUser_WhenNoCourts_ReturnsEmptyList() throws Exception {
-            when(courtService.getAllCourtsForUser()).thenReturn(List.of());
+             PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of())
+            );
+
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"))
-                    .andExpect(jsonPath("$.details").isArray())
-                    .andExpect(jsonPath("$.details").isEmpty());
+                    .andExpect(jsonPath("$.details.data").isArray())
+                    .andExpect(jsonPath("$.details.data").isEmpty());
 
-            verify(courtService, times(1)).getAllCourtsForUser();
+            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any());
         }
     }
 
@@ -318,33 +360,65 @@ class CourtControllerTest {
                     .totalReviews(10L)
                     .build();
 
-            when(courtService.getAllCourtsForOwner(testOwnerId)).thenReturn(List.of(courtView));
+            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of(courtView))
+            );
+
+            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"))
-                    .andExpect(jsonPath("$.details").isArray())
-                    .andExpect(jsonPath("$.details[0].id").value(testCourtId.toString()))
-                    .andExpect(jsonPath("$.details[0].name").value("Test Badminton Court"))
-                    .andExpect(jsonPath("$.details[0].openTime").value("06:00"))
-                    .andExpect(jsonPath("$.details[0].closeTime").value("22:00"))
-                    .andExpect(jsonPath("$.details[0].amenitiesCount").value(2));
+                    .andExpect(jsonPath("$.details.data").isArray())
+                    .andExpect(jsonPath("$.details.data[0].id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.data[0].name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details.data[0].openTime").value("06:00"))
+                    .andExpect(jsonPath("$.details.data[0].closeTime").value("22:00"))
+                    .andExpect(jsonPath("$.details.data[0].amenitiesCount").value(2));
 
-            verify(courtService, times(1)).getAllCourtsForOwner(testOwnerId);
+            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Should pass filters to service")
+        void getCourtsForOwner_WithFilters_PassesFiltersToService() throws Exception {
+            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of())
+            );
+
+            when(courtService.getCourtsForOwner(any(), any(), any(), any())).thenReturn(pagedResponse);
+
+            mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId)
+                        .param("keyword", "Tennis")
+                        .param("status", "INACTIVE")
+                        .param("page", "0")
+                        .param("size", "5"))
+                    .andExpect(status().isOk());
+
+            verify(courtService).getCourtsForOwner(
+                eq(testOwnerId),
+                eq("Tennis"), 
+                eq("INACTIVE"),
+                any(Pageable.class)
+            );
         }
 
         @Test
         @DisplayName("Should return empty list when owner has no courts")
         void getCourtsForOwner_WhenNoCourts_ReturnsEmptyList() throws Exception {
-            when(courtService.getAllCourtsForOwner(testOwnerId)).thenReturn(List.of());
+            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+                new org.springframework.data.domain.PageImpl<>(List.of())
+            );
+
+            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("OK"))
-                    .andExpect(jsonPath("$.details").isArray())
-                    .andExpect(jsonPath("$.details").isEmpty());
+                    .andExpect(jsonPath("$.details.data").isArray())
+                    .andExpect(jsonPath("$.details.data").isEmpty());
 
-            verify(courtService, times(1)).getAllCourtsForOwner(testOwnerId);
+            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any());
         }
     }
 }
