@@ -3,6 +3,7 @@ package com.badmintonclub.modules.court.domain;
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,9 @@ class CourtServiceTest {
 
     @Mock
     private CourtRepository courtRepository;
+
+    @Mock
+    private ObjectMapper objectMapper;
 
     @InjectMocks
     private CourtService courtService;

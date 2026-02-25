@@ -1,9 +1,10 @@
 {
   "info": {
-    "_postman_id": "848e5cbe-9009-4e7a-9b9f-726d9f0dacdc",
+    "_postman_id": "fc68d8a6-6eb5-47cb-99ac-3796bb62d404",
     "name": "Court API - Create/Edit/Delete Tests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "39757495"
+    "_exporter_id": "44210768",
+    "_collection_link": "https://go.postman.co/collection/44210768-fc68d8a6-6eb5-47cb-99ac-3796bb62d404?source=collection_link"
   },
   "item": [
     {
@@ -77,19 +78,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": true\r\n  },\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -137,19 +149,31 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "PUT",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1 - Updated\",\r\n  \"addressLine\": \"456 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 200000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": false\r\n  },\r\n  \"isPublic\": false,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id}}"
+              ]
             }
           },
           "response": []
@@ -174,15 +198,31 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "DELETE",
             "header": [],
-            "body": { "mode": "raw", "raw": "", "options": { "raw": { "language": "json" } } },
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id}}"
+              ]
             }
           },
           "response": []
@@ -205,6 +245,12 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
                   "pm.test('Error code is VALIDATION_ERROR', function () {",
                   "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
                   "});",
@@ -220,19 +266,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -250,6 +307,12 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
                   "pm.test('Error code is VALIDATION_ERROR', function () {",
                   "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
                   "});",
@@ -265,19 +328,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -295,6 +369,15 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
+                  "pm.test('Error code is VALIDATION_ERROR', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
                   "pm.test('Field errors contain addressLine violation', function () {",
                   "    var err = jsonData.fieldErrors.find(function(e) { return e.field === 'addressLine'; });",
                   "    pm.expect(err).to.not.be.undefined;",
@@ -306,19 +389,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -336,6 +430,16 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
+                  "pm.test('Error code is VALIDATION_ERROR', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
                   "pm.test('Field errors contain hourlyRate violation', function () {",
                   "    var err = jsonData.fieldErrors.find(function(e) { return e.field === 'hourlyRate'; });",
                   "    pm.expect(err).to.not.be.undefined;",
@@ -347,19 +451,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": -50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -377,6 +492,16 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
+                  "pm.test('Error code is VALIDATION_ERROR', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
                   "pm.test('Field errors contain latitude violation', function () {",
                   "    var err = jsonData.fieldErrors.find(function(e) { return e.field === 'latitude'; });",
                   "    pm.expect(err).to.not.be.undefined;",
@@ -387,19 +512,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 999.0,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -417,6 +553,16 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
+                  "pm.test('Error code is VALIDATION_ERROR', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
                   "pm.test('Field errors contain longitude violation', function () {",
                   "    var err = jsonData.fieldErrors.find(function(e) { return e.field === 'longitude'; });",
                   "    pm.expect(err).to.not.be.undefined;",
@@ -427,19 +573,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 999.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -457,6 +614,12 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
                   "pm.test('Error code is VALIDATION_ERROR', function () {",
                   "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
                   "});",
@@ -470,28 +633,34 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"name\": \"\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": -1\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "court - invalid JSON / edge cases",
-      "item": [
+        },
         {
           "name": "TC11 - create court with invalid JSON body",
           "event": [
@@ -505,6 +674,12 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
                   "pm.test('Error code is BAD_REQUEST for malformed JSON', function () {",
                   "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
                   "});"
@@ -514,19 +689,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{ this is not valid json }",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -540,6 +726,15 @@
                 "exec": [
                   "pm.test('Status code is 400', function () {",
                   "    pm.response.to.have.status(400);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "pm.test('Error code is BAD_REQUEST for empty body', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -547,22 +742,88 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "court - invalid JSON / edge cases",
+      "item": [
+        {
+          "name": "TC23 - Cleanup Extra Courts",
+          "item": [
+            {
+              "name": "Cleanup - Long name court",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "localhost:8080/api/courts/{{long_name_court_id}}",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "api",
+                    "courts",
+                    "{{long_name_court_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cleanup - Complex court",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "localhost:8080/api/courts/{{complex_court_id}}",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "api",
+                    "courts",
+                    "{{complex_court_id}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         },
         {
           "name": "TC13 - update court with non-existent ID",
@@ -571,11 +832,25 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
                   "});",
                   "",
                   "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Error response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "});",
+                  "",
+                  "pm.test('Response status is 404', function () {",
+                  "    pm.expect(jsonData.status).to.eql(404);",
+                  "});",
+                  "",
+                  "pm.test('Error code is NOT_FOUND for non-existent court', function () {",
+                  "    pm.expect(jsonData.code).to.eql('NOT_FOUND');",
+                  "});",
                   "",
                   "pm.test('Error message indicates court not found', function () {",
                   "    pm.expect(jsonData.message).to.include('Court not found');",
@@ -586,19 +861,31 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "PUT",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Ghost Court\",\r\n  \"addressLine\": \"Nowhere\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "00000000-0000-0000-0000-000000000000"]
+              "path": [
+                "api",
+                "courts",
+                "00000000-0000-0000-0000-000000000000"
+              ]
             }
           },
           "response": []
@@ -616,6 +903,11 @@
                   "",
                   "var jsonData = pm.response.json();",
                   "",
+                  "pm.test('Response has correct structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "});",
                   "pm.test('Court created with defaults', function () {",
                   "    var d = jsonData.details;",
                   "    pm.expect(d).to.have.property('id');",
@@ -631,19 +923,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Minimal Court\",\r\n  \"addressLine\": \"456 Minimal St\",\r\n  \"hourlyRate\": 0,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -664,15 +967,31 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "DELETE",
             "header": [],
-            "body": { "mode": "raw", "raw": "", "options": { "raw": { "language": "json" } } },
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "localhost:8080/api/courts/{{minimal_court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{minimal_court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{minimal_court_id}}"
+              ]
             }
           },
           "response": []
@@ -703,19 +1022,30 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Boundary Court\",\r\n  \"addressLine\": \"Edge of the world\",\r\n  \"latitude\": 90.0,\r\n  \"longitude\": -180.0,\r\n  \"hourlyRate\": 50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "localhost:8080/api/courts",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts"]
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -736,15 +1066,251 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "DELETE",
             "header": [],
-            "body": { "mode": "raw", "raw": "", "options": { "raw": { "language": "json" } } },
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "localhost:8080/api/courts/{{boundary_court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{boundary_court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{boundary_court_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC18 - Delete non-existent court returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC19 - Invalid UUID in path returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Error code is BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Test Court\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts/not-a-valid-uuid",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts",
+                "not-a-valid-uuid"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC20 - Invalid ownerUserId format returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Error code is BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"not-a-uuid\",\n  \"name\": \"Test Court\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC21 - Name at max length (200 chars)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Court created with 200-char name', function () {",
+                  "    pm.expect(jsonData.details.name.length).to.eql(200);",
+                  "});",
+                  "pm.collectionVariables.set('long_name_court_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC22 - Complex amenities JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Complex amenities stored correctly', function () {",
+                  "    var a = jsonData.details.amenities;",
+                  "    pm.expect(a.parking).to.eql(true);",
+                  "    pm.expect(a.courts).to.eql(5);",
+                  "    pm.expect(a.equipment).to.include('rackets');",
+                  "    pm.expect(a.equipment).to.include('shoes');",
+                  "});",
+                  "pm.collectionVariables.set('complex_court_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Complex Amenities Court\",\n  \"addressLine\": \"123 Complex Street\",\n  \"hourlyRate\": 150000,\n  \"amenities\": {\n    \"parking\": true,\n    \"shower\": true,\n    \"locker\": true,\n    \"courts\": 5,\n    \"equipment\": [\"rackets\", \"shoes\", \"shuttlecock\"],\n    \"openHours\": \"06:00-22:00\"\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/courts",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           },
           "response": []
@@ -753,6 +1319,14 @@
     }
   ],
   "variable": [
+    {
+      "key": "long_name_court_id",
+      "value": ""
+    },
+    {
+      "key": "complex_court_id",
+      "value": ""
+    },
     {
       "key": "court_id",
       "value": ""
