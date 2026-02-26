@@ -290,57 +290,117 @@
 }
 
 .filterPanel {
-  margin-top: 12px;
-  padding: 14px;
-  border: 1px solid var(--border-color);
+  margin-top: 14px;
+  padding: 16px;
   border-radius: 14px;
+  border: 1px solid rgba(0,0,0,.08);
   background: #fff;
-
-  box-shadow: 0 10px 18px -18px rgba(0, 0, 0, 0.35);
 }
 
 .filterRow {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 18px;
+  align-items: end;
 }
 
 .filterItem {
-  flex: 1;
-  min-width: 200px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .filterLabel {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-weight: 600;
+  font-size: 13px;
+  color: rgba(0,0,0,.65);
 }
 
-.filterInput,
 .filterSelect {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
+  height: 44px;
   border-radius: 10px;
+  border: 1px solid rgba(0,0,0,.12);
+  padding: 0 12px;
   outline: none;
   background: #fff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.filterInput:focus,
-.filterSelect:focus {
-  border-color: var(--primary-blue);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+.filterSelect:disabled {
+  opacity: .6;
+  cursor: not-allowed;
 }
 
 .filterActions {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
-  gap: 10px;
   justify-content: flex-end;
+  gap: 12px;
+}
+
+.btnPrimary {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #1d4ed8; 
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===== Paging (added - no conflicts) ===== */
+.pg_pagination{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin: 14px 0 24px;
+}
+
+.pg_pageNav{
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  border:1px solid #dbe3f0;
+  background:#fff;
+  cursor:pointer;
+  font-weight:900;
+  color:#334155;
+}
+
+.pg_pageNav:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+
+.pg_pageNums{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.pg_pageBtn{
+  width:30px;
+  height:30px;
+  border-radius:999px;
+  border:1px solid #dbe3f0;
+  background:#fff;
+  cursor:pointer;
+  font-weight:900;
+  color:#334155;
+}
+
+.pg_pageBtn:hover{ background:#f8fafc; }
+
+.pg_pageActive{
+  background:#1d63f3;
+  border-color:transparent;
+  color:#fff;
+}
+
+.pg_ellipsis{
+  color:#94a3b8;
+  font-weight:900;
+  padding:0 4px;
 }
 
 /* ===== Responsive add-on ===== */
@@ -384,6 +444,13 @@
     height: 180px;
   }
 }
+
+@media (max-width: 900px) {
+  .filterRow {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 /* ===== Mobile (<= 768px) ===== */
 @media (max-width: 768px) {

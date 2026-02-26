@@ -1,0 +1,82 @@
+import { Link } from "react-router-dom";
+import styles from "./CourtFooter.module.css";
+
+export function CourtFooter() {
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.inner}>
+        {/* Left: Brand + description */}
+        <div className={styles.brandCol}>
+          <div className={styles.brand}>
+            <div className={styles.logo} aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M8 7.5h8M9 3h6a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 1-1.5 1.5H8.5A1.5 1.5 0 0 1 7 19.5V5a2 2 0 0 1 2-2Z"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M12 10v8"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <span className={styles.brandText}>Court Booking</span>
+          </div>
+
+          <p className={styles.desc}>
+            Book badminton courts across Ho Chi Minh City with ease.
+          </p>
+        </div>
+
+        {/* Middle columns */}
+        <div className={styles.cols}>
+          <div className={styles.col}>
+            <h4 className={styles.title}>For Players</h4>
+            <ul className={styles.list}>
+              <li><Link className={styles.link} to="/courts">Courts</Link></li>
+              <li><Link className={styles.link} to="/bookings">My Bookings</Link></li>
+              <li><Link className={styles.link} to="/clubs">Clubs</Link></li>
+            </ul>
+          </div>
+
+          <div className={styles.col}>
+            <h4 className={styles.title}>For Business</h4>
+            <ul className={styles.list}>
+              <li><Link className={styles.link} to="/owner/courts">Admin Courts</Link></li>
+              <li><Link className={styles.link} to="/owner/schedule">Schedule</Link></li>
+              <li><Link className={styles.link} to="/owner/finance">Finance</Link></li>
+              <li><Link className={styles.link} to="/owner/staff">Staff Today</Link></li>
+            </ul>
+          </div>
+
+          <div className={styles.col}>
+            <h4 className={styles.title}>Contact</h4>
+            <ul className={styles.list}>
+              <li className={styles.contactItem}>
+                <span className={styles.icon} aria-hidden="true">📞</span>
+                <a className={styles.link} href="tel:02812345678">(028) 1234 5678</a>
+              </li>
+              <li className={styles.contactItem}>
+                <span className={styles.icon} aria-hidden="true">✉️</span>
+                <a className={styles.link} href="mailto:info@courtbooking.vn">
+                  info@courtbooking.vn
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom copyright */}
+      <div className={styles.bottom}>
+        <div className={styles.bottomInner}>
+          © 2026 Court Booking. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  );
+}
