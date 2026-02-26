@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collections;
-import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtOwnerViewResponse;
 import com.badmintonclub.common.response.CourtUserViewResponse;
 import com.badmintonclub.common.response.PagedResponse;
@@ -38,7 +38,7 @@ public class CourtService {
 	@SuppressWarnings("null")
 	public Court updateCourt(Court court) {
 		Court existingCourt = courtRepository.findById(court.getId())
-				.orElseThrow(() -> new BadRequestException("404", "Court not found with id: " + court.getId()));
+				.orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + court.getId()));
 		System.out.println("court old: " + existingCourt);
 		System.out.println("court updated: " + court);
 		return courtRepository.save(court);
