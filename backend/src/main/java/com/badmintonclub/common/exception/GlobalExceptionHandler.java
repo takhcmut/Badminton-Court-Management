@@ -1,4 +1,5 @@
 package com.badmintonclub.common.exception;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -8,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 import java.util.Map;
@@ -18,7 +20,8 @@ import java.util.UUID;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    public record FieldViolation(String field, String message) {}
+    public record FieldViolation(String field, String message) {
+    }
 
     public record ErrorResponse(
             Instant timestamp,
@@ -28,8 +31,8 @@ public class GlobalExceptionHandler {
             String path,
             String traceId,
             List<FieldViolation> fieldErrors,
-            Map<String, Object> details
-    ) {}
+            Map<String, Object> details) {
+    }
 
     private String traceId(HttpServletRequest req) {
         String incoming = req.getHeader("X-Trace-Id");
@@ -46,8 +49,7 @@ public class GlobalExceptionHandler {
                 req.getRequestURI(),
                 traceId(req),
                 fields == null ? List.of() : fields,
-                ex.getDetails() == null ? Map.of() : ex.getDetails()
-        );
+                ex.getDetails() == null ? Map.of() : ex.getDetails());
         return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
@@ -84,5 +86,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleOther(Exception ex, HttpServletRequest req) {
         System.out.println(ex.getMessage());
         return build(req, new InternalServerException("INTERNAL_ERROR", "Lỗi hệ thống"), null);
+    }
+
+    // ===== PathVariable / RequestParam sai kiểu dữ liệu (ví dụ: UUID không hợp lệ) => 400 =====
+    // Xử lý các trường hợp Spring không convert được tham số đầu vào
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex,HttpServletRequest req) {
+        if (ex.getRequiredType() == UUID.class) {
+            return build(req, new BadRequestException("INVALID_UUID", "UUID không hợp lệ"), null);
+        }
+        // Các trường hợp sai kiểu dữ liệu khác
+        return build(req, new BadRequestException("INVALID_PARAMETER","Tham số không hợp lệ"),null);
     }
 }
