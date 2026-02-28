@@ -53,6 +53,23 @@ function normalizePaged(details, fallbackLimit) {
 
   return { items, total, page0, size };
 }
+const STATUS_META = {
+  ACTIVE: { label: "Active", cls: "statusActive" },
+  INACTIVE: { label: "Inactive", cls: "statusInactive" },
+  MAINTENANCE: { label: "Maintenance", cls: "statusMaintenance" },
+};
+
+export function getStatusMeta(status) {
+  const key = String(status || "").toUpperCase();
+  return STATUS_META[key] || { label: key || "Unknown", cls: "statusUnknown" };
+}
+
+export const statusOptions = [
+  { value: "", label: "All" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "MAINTENANCE", label: "Maintenance" },
+];
 
 /**
  * role:
@@ -230,7 +247,7 @@ export function CourtListPage({ role = "GUEST" }) {
 
       <Container className={styles.container}>
         <section className={styles.searchSection}>
-          <h1 className={styles.h1}>Tìm sân</h1>
+          <h1 className={styles.h1}>Find courts</h1>
           <p className={styles.subtitle}>Book badminton courts across Ho Chi Minh City</p>
 
           <div className={styles.searchBarWrapper}>
@@ -238,14 +255,14 @@ export function CourtListPage({ role = "GUEST" }) {
               <FaMagnifyingGlass className={styles.searchIcon} />
               <input
                 className={styles.searchInput}
-                placeholder="Tìm sân..."
+                placeholder="Search courts..."
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
             </div>
 
             <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-              <FaFilter /> Bộ lọc
+              <FaFilter /> Filters
             </button>
           </div>
 
@@ -278,9 +295,9 @@ export function CourtListPage({ role = "GUEST" }) {
                     className={styles.filterSelect}
                     value={draftWard}
                     onChange={(e) => setDraftWard(e.target.value)}
-                    disabled={!draftCity} 
+                    disabled={!draftCity}
                   >
-                    <option value="">{draftCity ? "All" : "Province First"}</option>
+                    <option value="">{draftCity ? "All" : "Select province first"}</option>
                     {wardOptions.map((w) => (
                       <option key={w} value={w}>
                         {w}
@@ -292,7 +309,15 @@ export function CourtListPage({ role = "GUEST" }) {
                 <div className={styles.filterItem}>
                   <label className={styles.filterLabel}>Status</label>
                   <select className={styles.filterSelect} value={draftStatus} onChange={(e) => setDraftStatus(e.target.value)}>
-                    {statusOptions.map((o) => (
+                    {(statusOptions?.length
+                      ? statusOptions
+                      : [
+                          { value: "", label: "All" },
+                          { value: "ACTIVE", label: "Active" },
+                          { value: "INACTIVE", label: "Inactive" },
+                          { value: "MAINTENANCE", label: "Maintenance" },
+                        ]
+                    ).map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
                       </option>
@@ -313,24 +338,26 @@ export function CourtListPage({ role = "GUEST" }) {
           )}
 
           <div className={styles.resultRow}>
-            <div className={styles.resultCount}>{loading ? "Đang tải..." : `Đã tìm thấy ${pageData.total} sân`}</div>
+            <div className={styles.resultCount}>{loading ? "Loading..." : `Found ${pageData.total} courts`}</div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
 
-          {loading && <div style={{ padding: "10px 0" }}>Đang tải dữ liệu...</div>}
-          {!loading && !error && (pageData.items?.length || 0) === 0 && <div style={{ padding: "10px 0" }}>Không có sân phù hợp.</div>}
+          {loading && <div style={{ padding: "10px 0" }}>Loading data...</div>}
+          {!loading && !error && (pageData.items?.length || 0) === 0 && (
+            <div style={{ padding: "10px 0" }}>No courts found.</div>
+          )}
 
           <div className={styles.courtGrid}>
             {(pageData.items || []).map((c) => {
               const st = String(c?.status || "").toUpperCase();
-              const canBook = st === "ACTIVE"; 
+              const canBook = st === "ACTIVE";
               return (
                 <CourtCard
                   key={c.id}
                   court={c}
                   canBook={canBook}
                   onBook={() => {
-                    if (!canBook) return; 
+                    if (!canBook) return;
                     alert(`Booking: ${c.name}`);
                   }}
                 />
