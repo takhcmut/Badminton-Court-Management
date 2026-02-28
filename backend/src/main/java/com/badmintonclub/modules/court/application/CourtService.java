@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 
 import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.common.exception.InternalServerException;
+import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
@@ -64,7 +66,7 @@ public class CourtService {
         photoRepo.replace(id, court.getPhotos());
 
         return courtRepository.findById(id)
-            .orElseThrow(() -> new BadRequestException("500", "Created court not found: " + id));
+            .orElseThrow(() -> new InternalServerException("500", "Created court not found: " + id));
     }
 
     @Transactional
@@ -72,7 +74,7 @@ public class CourtService {
         if (court.getId() == null) throw new BadRequestException("400", "Court id is required");
 
         int updated = courtRepository.updateCourt(court);
-        if (updated == 0) throw new BadRequestException("404", "Court not found with id: " + court.getId());
+        if (updated == 0) throw new NotFoundException("404", "Court not found with id: " + court.getId());
 
         if (court.getOpenTime() != null || court.getCloseTime() != null) {
             LocalTime open = timePolicy.resolveOpen(court.getOpenTime());
@@ -86,13 +88,13 @@ public class CourtService {
         }
 
         return courtRepository.findById(court.getId())
-            .orElseThrow(() -> new BadRequestException("404", "Court not found with id: " + court.getId()));
+            .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + court.getId()));
     }
 
     @Transactional
     public void deleteCourt(UUID id) {
         Court court = courtRepository.findById(id)
-            .orElseThrow(() -> new BadRequestException("404", "Court not found with id: " + id));
+            .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + id));
         if (court.getDeletedAt() != null) return;
         court.setStatus(CourtStatus.INACTIVE);
         court.setDeletedAt(OffsetDateTime.now());
