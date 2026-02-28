@@ -47,7 +47,10 @@ export function CourtCard({ court, onBook }) {
   const totalReviews = Number(court?.totalReviews ?? 0);
 
   const fromPrice = pickFromPrice(court);
-
+  const addressText = [
+    court?.addressLine,
+    court?.district,
+  ].filter(Boolean).join(", ");
   const st = getStatusMeta(court?.status);
   const canBook = String(court?.status || "").toUpperCase() === "ACTIVE";
 
@@ -71,8 +74,8 @@ export function CourtCard({ court, onBook }) {
         <h3 className={styles.cardTitle}>{court?.name}</h3>
 
         <div className={styles.cardAddress}>
-          <FaLocationDot />
-          <span>{court?.addressLine || "—"}</span>
+          <FaLocationDot className={styles.addrIcon} />
+          <span className={styles.addrText}>{addressText || "—"}</span>
         </div>
 
         <div className={styles.cardRating}>
