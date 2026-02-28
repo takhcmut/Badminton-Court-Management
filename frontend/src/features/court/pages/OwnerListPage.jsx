@@ -212,7 +212,7 @@ export function OwnerListPage() {
         if (!cancelled) setPageData(nextPageData);
       } catch (e) {
         if (!cancelled) {
-          setError(e?.message || "Có lỗi xảy ra");
+          setError(e?.message || "Something went wrong");
           setPageData({ items: [], total: 0, page: 1, limit });
         }
       } finally {
@@ -346,7 +346,7 @@ export function OwnerListPage() {
         limit: reload.data?.limit ?? limit,
       });
     } catch (e) {
-      setError(e?.message || "Có lỗi xảy ra khi xoá");
+      setError(e?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }

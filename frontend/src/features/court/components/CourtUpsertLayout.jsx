@@ -177,7 +177,7 @@ export default function CourtUpsertLayout({
         setProvinces(mapped);
       } catch (e) {
         if (!mounted) return;
-        setVnError("Không tải được danh sách Tỉnh/Phường. Vui lòng thử lại.");
+        setVnError("Unable to load the Province/Ward list. Please try again.");
       } finally {
         if (mounted) setVnLoading(false);
       }
@@ -275,7 +275,7 @@ export default function CourtUpsertLayout({
     const files = Array.from(fileList || []).filter(Boolean);
     const onlyImages = files.filter((f) => f.type?.startsWith("image/"));
     if (onlyImages.length !== files.length) {
-      alert("Có file không phải ảnh. Vui lòng chỉ chọn ảnh (jpg/png/webp).");
+      alert("Some selected files are not images. Please choose only image files (jpg/png/webp).");
     }
 
     // limit total 50 (previewUrls + newFiles)
@@ -337,30 +337,32 @@ export default function CourtUpsertLayout({
   const validate = () => {
     const e = {};
 
-    if (!String(form.courtName || "").trim()) e.courtName = "Vui lòng nhập Court Name.";
-    if (!String(form.provinceCode || "").trim()) e.provinceCode = "Vui lòng chọn Province.";
-    if (!String(form.wardCode || "").trim()) e.wardCode = "Vui lòng chọn Ward.";
-    if (!String(form.addressLine || "").trim()) e.addressLine = "Vui lòng nhập Address.";
+    if (!String(form.courtName || "").trim()) e.courtName = "Please enter a court name.";
+    if (!String(form.provinceCode || "").trim()) e.provinceCode = "Please select a province.";
+    if (!String(form.wardCode || "").trim()) e.wardCode = "Please select a ward.";
+    if (!String(form.addressLine || "").trim()) e.addressLine = "Please enter an address.";
+    
 
     const money = toNumberMoney(form.basePrice);
-    if (money == null || money < 0) e.basePrice = "Base Price phải là số >= 0.";
+    if (money == null || money < 0) e.basePrice = "Base price must be a number ≥ 0.";
 
     const ot = String(form.openTime || "").trim();
     const ct = String(form.closeTime || "").trim();
 
-    if (!ot) e.openTime = "Vui lòng chọn Opening Time.";
-    else if (!isTimeHHmm(ot)) e.openTime = "Opening Time không đúng định dạng HH:mm.";
+    if (!ot) e.openTime = "Please choose an opening time.";
+    else if (!isTimeHHmm(ot)) e.openTime = "Opening time must be in HH:mm format.";
 
-    if (!ct) e.closeTime = "Vui lòng chọn Closing Time.";
-    else if (!isTimeHHmm(ct)) e.closeTime = "Closing Time không đúng định dạng HH:mm.";
+    if (!ct) e.closeTime = "Please choose a closing time.";
+    else if (!isTimeHHmm(ct)) e.closeTime = "Closing time must be in HH:mm format.";
 
     const om = timeToMinutes(ot);
     const cm = timeToMinutes(ct);
     if (om != null && cm != null && om >= cm) {
-      e.closeTime = "Closing Time phải lớn hơn Opening Time.";
+      e.closeTime = "Closing time must be later than opening time.";
     }
-
-    if ((photoPreviewUrls?.length || 0) > 50) e.photos = "Photos tối đa 50 ảnh.";
+    const totalPhotos = Array.isArray(photoPreviewUrls) ? photoPreviewUrls.length : 0;
+    if (totalPhotos <= 0) e.photos = "Please upload at least 1 photo.";
+    if ((photoPreviewUrls?.length || 0) > 50) e.photos = "You can upload up to 50 photos.";
 
     return e;
   };
@@ -385,7 +387,7 @@ export default function CourtUpsertLayout({
       let uploadedUrls = [];
       if (photoFiles.length) {
         if (!uploadImage) {
-          alert("Bạn chưa truyền uploadImage(file) nên chưa thể lấy URL ảnh để gửi BE.");
+          alert("uploadImage(file) is not provided, so photos cannot be uploaded.");
           return;
         }
 
@@ -393,12 +395,12 @@ export default function CourtUpsertLayout({
           setUploading(true);
 
           for (const f of photoFiles) {
-            // eslint-disable-next-line no-await-in-loop
+
             const url = await uploadImage(f);
             if (url) uploadedUrls.push(String(url).trim());
           }
         } catch (err) {
-          alert("Upload ảnh thất bại. Vui lòng thử lại.");
+          alert("Photo upload failed. Please try again.");
           return;
         } finally {
           setUploading(false);
@@ -445,13 +447,13 @@ export default function CourtUpsertLayout({
       const result = await onSubmit?.(backendPayload);
 
       if (result && result.success === false) {
-        alert(result.message || "Có lỗi xảy ra");
+        alert(result.message || "Something went wrong.");
         return;
       }
 
       navigate(-1);
     } catch (err) {
-      alert("Có lỗi xảy ra");
+      alert("Something went wrong.");
     } finally {
 
       submitLockRef.current = false;

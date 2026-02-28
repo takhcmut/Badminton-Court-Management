@@ -77,25 +77,27 @@ export const statusOptions = [
  * - "OWNER"
  */
 export function CourtListPage({ role = "GUEST" }) {
-  const isOwner = role === "GUEST";
+  // role
+  const isOwner = role === "OWNER";
 
+  // search
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
-  // ===== Filters (đúng theo DTO: city / district / ward) =====
+  // applied filters
   const [city, setCity] = useState("");
   const [ward, setWard] = useState("");
-  const [status, setStatus] = useState(""); // "" = All
-  const [district, setDistrict] = useState("");
+  const [status, setStatus] = useState(""); 
 
+  // draft filters (UI panel)
   const [draftCity, setDraftCity] = useState("");
   const [draftWard, setDraftWard] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
 
+  // pagination + data
   const [page, setPage] = useState(1);
-
   const limit = 12;
 
   const [loading, setLoading] = useState(false);
@@ -104,96 +106,159 @@ export function CourtListPage({ role = "GUEST" }) {
   // GIỮ shape pageData như bạn đang dùng (page 1-based cho UI)
   const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
 
-  // q đổi => về page 1
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedQ]);
+  // ===== filter options aggregate (FIX: không phụ thuộc trang hiện tại) =====
+  const [filterAgg, setFilterAgg] = useState({ cities: [], wardsByCity: {} });
 
-  // ====== PARAMS: map đúng BE ======
+  // q đổi => về page 1
+  useEffect(() => setPage(1), [debouncedQ]);
+
+  // ====== PARAMS: map đúng BE (cho list paging hiện tại) ======
   const queryParams = useMemo(() => {
     const page0 = Math.max(0, page - 1);
 
-    const cityTrim = typeof city === "string" ? city.trim() : "";
-    const wardTrim = typeof ward === "string" ? ward.trim() : "";
-    const statusTrim = typeof status === "string" ? status.trim() : "";
-    const keywordTrim = typeof debouncedQ === "string" ? debouncedQ.trim() : "";
+    const keywordTrim = String(debouncedQ || "").trim();
+    const cityTrim = String(city || "").trim();
+    const wardTrim = String(ward || "").trim();
+    const statusTrim = String(status || "").trim();
 
     return {
-      keyword: keywordTrim ? keywordTrim : undefined,
-      city: cityTrim ? cityTrim : undefined,
-      ward: wardTrim ? wardTrim : undefined,
-      status: statusTrim ? statusTrim : undefined,
+      keyword: keywordTrim || undefined,
+      city: cityTrim || undefined,
+      ward: wardTrim || undefined,
+      status: statusTrim || undefined,
       page: page0,
       size: limit,
     };
-}, [debouncedQ, city, ward, status, page, limit]);
+  }, [debouncedQ, city, ward, status, page, limit]);
 
+  // fetch list theo paging + applied filters
   useEffect(() => {
     let cancelled = false;
 
-    async function run() {
+    (async () => {
       setLoading(true);
       setError("");
 
       try {
         const res = await getCourts(queryParams);
         const details = res?.data ?? res?.details ?? res;
-
         const norm = normalizePaged(details, limit);
 
-        const nextPageData = {
-          items: norm.items || [],
-          total: norm.total || 0,
-          page: (norm.page0 || 0) + 1,
-          limit: norm.size || limit,
-        };
-
-        if (!cancelled) setPageData(nextPageData);
+        if (!cancelled) {
+          setPageData({
+            items: norm.items || [],
+            total: norm.total || 0,
+            page: (norm.page0 || 0) + 1,
+            limit: norm.size || limit,
+          });
+        }
       } catch (e) {
         if (!cancelled) setError(e?.message || "Có lỗi xảy ra");
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }
+    })();
 
-    run();
     return () => {
       cancelled = true;
     };
   }, [queryParams, limit]);
 
-  // ===== Options lấy từ dữ liệu BE trả về (KHÔNG parse addressLine) =====
+  // ====== FIX: fetch province/ward options từ TẤT CẢ pages (không dính status/keyword/page) ======
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const size = 200; // batch size khi quét options
+        const firstRes = await getCourts({ page: 0, size });
+        const firstDetails = firstRes?.data ?? firstRes?.details ?? firstRes;
+        const firstNorm = normalizePaged(firstDetails, size);
+
+        const total = firstNorm.total || 0;
+        const totalPages = Math.max(1, Math.ceil(total / size));
+
+        const MAX_PAGES = 50; // an toàn (50*200 = 10k)
+        const pagesToFetch = Math.min(totalPages, MAX_PAGES);
+
+        const allItems = [...(firstNorm.items || [])];
+
+        for (let p = 1; p < pagesToFetch; p++) {
+          if (cancelled) return;
+
+          const res = await getCourts({ page: p, size });
+          const details = res?.data ?? res?.details ?? res;
+          const norm = normalizePaged(details, size);
+          allItems.push(...(norm.items || []));
+        }
+
+        const citySet = new Set();
+        const wardsMap = new Map(); // city -> Set(ward)
+
+        for (const c of allItems) {
+          const cCity = String(c?.city || "").trim();
+          const cWard = String(c?.ward || "").trim();
+          if (!cCity) continue;
+
+          citySet.add(cCity);
+          if (!wardsMap.has(cCity)) wardsMap.set(cCity, new Set());
+          if (cWard) wardsMap.get(cCity).add(cWard);
+        }
+
+        const cities = Array.from(citySet).sort((a, b) => a.localeCompare(b, "vi"));
+        const wardsByCity = {};
+        for (const [cCity, wardSet] of wardsMap.entries()) {
+          wardsByCity[cCity] = Array.from(wardSet).sort((a, b) => a.localeCompare(b, "vi"));
+        }
+
+        if (!cancelled) setFilterAgg({ cities, wardsByCity });
+      } catch {
+        if (!cancelled) setFilterAgg({ cities: [], wardsByCity: {} });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []); // chạy 1 lần, không phụ thuộc status/keyword
+
+  // ===== Options dùng filterAgg; fallback về logic cũ nếu agg chưa có =====
   const provinceOptions = useMemo(() => {
+    if ((filterAgg.cities || []).length) return filterAgg.cities;
+
+    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
       const v = String(c?.city || "").trim();
       if (v) s.add(v);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [pageData.items]);
+  }, [filterAgg.cities, pageData.items]);
 
   const wardOptions = useMemo(() => {
     if (!draftCity) return [];
 
+    const fromAgg = filterAgg.wardsByCity?.[draftCity];
+    if (fromAgg && fromAgg.length) return fromAgg;
+
+    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
       const cCity = String(c?.city || "").trim();
       const w = String(c?.ward || "").trim();
-
       if (!w) continue;
       if (cCity !== draftCity) continue;
-
       s.add(w);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [pageData.items, draftCity]);
+  }, [filterAgg.wardsByCity, draftCity, pageData.items]);
 
+  // mở panel => sync draft theo applied
   useEffect(() => {
-    if (showFilters) {
-      setDraftCity(city);
-      setDraftWard(ward);
-      setDraftStatus(status);
-    }
+    if (!showFilters) return;
+    setDraftCity(city);
+    setDraftWard(ward);
+    setDraftStatus(status);
   }, [showFilters, city, ward, status]);
 
   const onApplyFilters = () => {
@@ -208,7 +273,6 @@ export function CourtListPage({ role = "GUEST" }) {
     setDraftCity("");
     setDraftWard("");
     setDraftStatus("");
-
     setCity("");
     setWard("");
     setStatus("");
@@ -225,20 +289,21 @@ export function CourtListPage({ role = "GUEST" }) {
     if (!loading && !error && page > totalPages) setPage(totalPages);
   }, [totalPages, loading, error, page]);
 
+  // giữ nguyên logic status options
   const statusOptions = useMemo(() => {
     if (isOwner) {
+        return [
+          { value: "", label: "All" },
+          { value: "ACTIVE", label: "ACTIVE" },
+          { value: "INACTIVE", label: "INACTIVE" },
+          { value: "MAINTENANCE", label: "MAINTENANCE" },
+        ];
+      }
       return [
         { value: "", label: "All" },
         { value: "ACTIVE", label: "ACTIVE" },
-        { value: "INACTIVE", label: "INACTIVE" },
         { value: "MAINTENANCE", label: "MAINTENANCE" },
       ];
-    }
-    return [
-      { value: "", label: "All" },
-      { value: "ACTIVE", label: "ACTIVE" },
-      { value: "MAINTENANCE", label: "MAINTENANCE" },
-    ];
   }, [isOwner]);
 
   return (

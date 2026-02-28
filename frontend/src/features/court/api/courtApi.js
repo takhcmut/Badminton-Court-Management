@@ -25,7 +25,7 @@ function extractErrorMessage(err) {
     err?.response?.data?.details ||
     err?.message;
 
-  return typeof msg === "string" ? msg : "Có lỗi xảy ra";
+  return typeof msg === "string" ? msg : "Something went wrong";
 }
 
 function pickArray(x) {
