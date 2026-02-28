@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./CourtUpsertLayout.module.css";
 import { CourtHeader } from "./CourtHeader";
@@ -68,7 +68,6 @@ export default function CourtUpsertLayout({
   uploadImage, // async (file) => url
 }) {
   const navigate = useNavigate();
-
   // ====== amenities init ======
   const initialSelected = useMemo(() => {
     return uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
@@ -91,13 +90,15 @@ export default function CourtUpsertLayout({
     wardCode: "",
 
     addressLine: initialValues?.addressLine ?? "",
-    description: initialValues?.district ?? "",
+    district: initialValues?.district ?? "",
 
     basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
     // demo thôi
     openTime: initialValues?.openTime ?? "06:00",
     closeTime: initialValues?.closeTime ?? "22:00",
   }));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   // ====== photos ======
   const [photoFiles, setPhotoFiles] = useState([]); // File[]
@@ -123,7 +124,7 @@ export default function CourtUpsertLayout({
       ...prev,
       courtName: initialValues?.name ?? "",
       addressLine: initialValues?.addressLine ?? "",
-      description: initialValues?.district ?? "",
+      district: initialValues?.district ?? "",
       basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
 
       openTime: initialValues?.openTime ?? prev.openTime ?? "06:00",
@@ -269,193 +270,194 @@ export default function CourtUpsertLayout({
     return w?.name || "";
   };
 
-// ===== photos handlers =====
-const onPickPhotos = (fileList) => {
-  const files = Array.from(fileList || []).filter(Boolean);
-  const onlyImages = files.filter((f) => f.type?.startsWith("image/"));
-  if (onlyImages.length !== files.length) {
-    alert("Có file không phải ảnh. Vui lòng chỉ chọn ảnh (jpg/png/webp).");
-  }
+  // ===== photos handlers =====
+  const onPickPhotos = (fileList) => {
+    const files = Array.from(fileList || []).filter(Boolean);
+    const onlyImages = files.filter((f) => f.type?.startsWith("image/"));
+    if (onlyImages.length !== files.length) {
+      alert("Có file không phải ảnh. Vui lòng chỉ chọn ảnh (jpg/png/webp).");
+    }
 
-  // limit total 50 (previewUrls + newFiles)
-  const remain = Math.max(0, 50 - photoPreviewUrls.length - photoFiles.length);
-  const picked = onlyImages.slice(0, remain);
+    // limit total 50 (previewUrls + newFiles)
+    const remain = Math.max(0, 50 - photoPreviewUrls.length - photoFiles.length);
+    const picked = onlyImages.slice(0, remain);
 
-  if (!picked.length) return;
+    if (!picked.length) return;
 
-  setPhotoFiles((prev) => {
-    const next = [...prev, ...picked];
-    return next;
-  });
-
-  const newPreviews = picked.map((f) => URL.createObjectURL(f));
-  setPhotoPreviewUrls((prev) => {
-    const next = uniqKeepOrder([...prev, ...newPreviews]);
-    return next;
-  });
-};
-
-const removePhotoAt = (idx) => {
-  setPhotoPreviewUrls((prev) => {
-    const next = prev.slice();
-    const removed = next.splice(idx, 1)[0];
-    setPhotoFiles((files) => {
-      const fileIdx = files.findIndex((f) => false);
-
-      if (fileIdx >= 0) {
-        const copy = files.slice();
-        copy.splice(fileIdx, 1);
-        return copy;
-      }
-      return files;
+    setPhotoFiles((prev) => {
+      const next = [...prev, ...picked];
+      return next;
     });
 
-    // revoke objectURL nếu là blob:
-    if (typeof removed === "string" && removed.startsWith("blob:")) {
-      try {
-        URL.revokeObjectURL(removed);
-      } catch (e) {
-      }
-    }
-
-    return next;
-  });
-};
-
-function isTimeHHmm(s) {
-  return typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
-}
-
-function timeToMinutes(hhmm) {
-  if (!isTimeHHmm(hhmm)) return null;
-  const [h, m] = hhmm.split(":").map((x) => Number(x));
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
-}
-
-const validate = () => {
-  const e = {};
-
-  if (!String(form.courtName || "").trim()) e.courtName = "Vui lòng nhập Court Name.";
-  if (!String(form.provinceCode || "").trim()) e.provinceCode = "Vui lòng chọn Province.";
-  if (!String(form.wardCode || "").trim()) e.wardCode = "Vui lòng chọn Ward.";
-  if (!String(form.addressLine || "").trim()) e.addressLine = "Vui lòng nhập Address.";
-
-  const money = toNumberMoney(form.basePrice);
-  if (money == null || money < 0) e.basePrice = "Base Price phải là số >= 0.";
-
-  const ot = String(form.openTime || "").trim();
-  const ct = String(form.closeTime || "").trim();
-
-  if (!ot) e.openTime = "Vui lòng chọn Opening Time.";
-  else if (!isTimeHHmm(ot)) e.openTime = "Opening Time không đúng định dạng HH:mm.";
-
-  if (!ct) e.closeTime = "Vui lòng chọn Closing Time.";
-  else if (!isTimeHHmm(ct)) e.closeTime = "Closing Time không đúng định dạng HH:mm.";
-
-  const om = timeToMinutes(ot);
-  const cm = timeToMinutes(ct);
-  if (om != null && cm != null && om >= cm) {
-    e.closeTime = "Closing Time phải lớn hơn Opening Time.";
-  }
-
-  if ((photoPreviewUrls?.length || 0) > 50) e.photos = "Photos tối đa 50 ảnh.";
-
-  return e;
-};
-
-const [fieldErr, setFieldErr] = useState({});
-
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  const errors = validate();
-  setFieldErr(errors);
-  if (Object.keys(errors).length) {
-    return;
-  }
-
-  const provinceName = resolveProvinceName(form.provinceCode);
-  const wardName = resolveWardName(form.provinceCode, form.wardCode);
-
-  // Upload ảnh mới (nếu có)
-  let uploadedUrls = [];
-  if (photoFiles.length) {
-    if (!uploadImage) {
-      alert("Bạn chưa truyền uploadImage(file) nên chưa thể lấy URL ảnh để gửi BE.");
-      return;
-    }
-    try {
-      setUploading(true);
-
-      for (const f of photoFiles) {
-        // eslint-disable-next-line no-await-in-loop
-        const url = await uploadImage(f);
-        if (url) uploadedUrls.push(String(url).trim());
-      }
-
-    } catch (err) {
-      alert("Upload ảnh thất bại. Vui lòng thử lại.");
-      return;
-    } finally {
-      setUploading(false);
-    }
-  } else {
-  }
-
-  const beforeFilter = uploadedUrls.slice();
-  uploadedUrls = uploadedUrls.filter((u) => {
-    const s = String(u || "").trim();
-    if (!s) return false;
-    if (s.startsWith("data:")) return false;
-    if (s.startsWith("blob:")) return false;
-    return s.startsWith("http://") || s.startsWith("https://");
-  });
-  const existingUrls = (photoPreviewUrls || []).filter((u) => {
-    if (typeof u !== "string") return false;
-    const s = u.trim();
-    if (!s) return false;
-    if (s.startsWith("blob:")) return false; // preview local
-    if (s.startsWith("data:")) return false; // base64 -> không gửi BE
-    return s.startsWith("http://") || s.startsWith("https://"); // chỉ nhận URL thật
-  });
-  const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
-
-  const backendPayload = {
-    ownerUserId: "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
-    name: String(form.courtName || "").trim(),
-    addressLine: String(form.addressLine || "").trim(),
-
-    ward: wardName,
-    city: provinceName,
-    district: String(form.description || "").trim(),
-
-    latitude: initialValues?.latitude ?? null,
-    longitude: initialValues?.longitude ?? null,
-
-    hourlyRate: toNumberMoney(form.basePrice) ?? 0,
-
-    openTime: String(form.openTime || "06:00"),
-    closeTime: String(form.closeTime || "22:00"),
-
-    amenities: selectedListToAmenitiesMap(selectedAmenities),
-    isPublic: true,
-    status: "ACTIVE",
-
-    photos,
+    const newPreviews = picked.map((f) => URL.createObjectURL(f));
+    setPhotoPreviewUrls((prev) => {
+      const next = uniqKeepOrder([...prev, ...newPreviews]);
+      return next;
+    });
   };
 
-  try {
-    const result = await onSubmit?.(backendPayload);
+  const removePhotoAt = (idx) => {
+    setPhotoPreviewUrls((prev) => {
+      const next = prev.slice();
+      const removed = next.splice(idx, 1)[0];
+      setPhotoFiles((files) => {
+        const fileIdx = files.findIndex((f) => false);
 
-    if (result && result.success === false) {
-      alert(result.message || "Có lỗi xảy ra");
-      return;
-    }
-    navigate(-1);
-  } catch (err) {
-    alert("Có lỗi xảy ra");
+        if (fileIdx >= 0) {
+          const copy = files.slice();
+          copy.splice(fileIdx, 1);
+          return copy;
+        }
+        return files;
+      });
+
+      // revoke objectURL nếu là blob:
+      if (typeof removed === "string" && removed.startsWith("blob:")) {
+        try {
+          URL.revokeObjectURL(removed);
+        } catch (e) {
+        }
+      }
+
+      return next;
+    });
+  };
+
+  function isTimeHHmm(s) {
+    return typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
   }
-};
+
+  function timeToMinutes(hhmm) {
+    if (!isTimeHHmm(hhmm)) return null;
+    const [h, m] = hhmm.split(":").map((x) => Number(x));
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  const validate = () => {
+    const e = {};
+
+    if (!String(form.courtName || "").trim()) e.courtName = "Vui lòng nhập Court Name.";
+    if (!String(form.provinceCode || "").trim()) e.provinceCode = "Vui lòng chọn Province.";
+    if (!String(form.wardCode || "").trim()) e.wardCode = "Vui lòng chọn Ward.";
+    if (!String(form.addressLine || "").trim()) e.addressLine = "Vui lòng nhập Address.";
+
+    const money = toNumberMoney(form.basePrice);
+    if (money == null || money < 0) e.basePrice = "Base Price phải là số >= 0.";
+
+    const ot = String(form.openTime || "").trim();
+    const ct = String(form.closeTime || "").trim();
+
+    if (!ot) e.openTime = "Vui lòng chọn Opening Time.";
+    else if (!isTimeHHmm(ot)) e.openTime = "Opening Time không đúng định dạng HH:mm.";
+
+    if (!ct) e.closeTime = "Vui lòng chọn Closing Time.";
+    else if (!isTimeHHmm(ct)) e.closeTime = "Closing Time không đúng định dạng HH:mm.";
+
+    const om = timeToMinutes(ot);
+    const cm = timeToMinutes(ct);
+    if (om != null && cm != null && om >= cm) {
+      e.closeTime = "Closing Time phải lớn hơn Opening Time.";
+    }
+
+    if ((photoPreviewUrls?.length || 0) > 50) e.photos = "Photos tối đa 50 ảnh.";
+
+    return e;
+  };
+
+  const [fieldErr, setFieldErr] = useState({});
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      const errors = validate();
+      setFieldErr(errors);
+      if (Object.keys(errors).length) return;
+
+      const provinceName = resolveProvinceName(form.provinceCode);
+      const wardName = resolveWardName(form.provinceCode, form.wardCode);
+
+      let uploadedUrls = [];
+      if (photoFiles.length) {
+        if (!uploadImage) {
+          alert("Bạn chưa truyền uploadImage(file) nên chưa thể lấy URL ảnh để gửi BE.");
+          return;
+        }
+
+        try {
+          setUploading(true);
+
+          for (const f of photoFiles) {
+            // eslint-disable-next-line no-await-in-loop
+            const url = await uploadImage(f);
+            if (url) uploadedUrls.push(String(url).trim());
+          }
+        } catch (err) {
+          alert("Upload ảnh thất bại. Vui lòng thử lại.");
+          return;
+        } finally {
+          setUploading(false);
+        }
+      }
+
+      uploadedUrls = uploadedUrls.filter((u) => {
+        const s = String(u || "").trim();
+        if (!s) return false;
+        if (s.startsWith("data:")) return false;
+        if (s.startsWith("blob:")) return false;
+        return s.startsWith("http://") || s.startsWith("https://");
+      });
+
+      const existingUrls = (photoPreviewUrls || []).filter((u) => {
+        if (typeof u !== "string") return false;
+        const s = u.trim();
+        if (!s) return false;
+        if (s.startsWith("blob:")) return false;
+        if (s.startsWith("data:")) return false;
+        return s.startsWith("http://") || s.startsWith("https://");
+      });
+
+      const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
+
+      const backendPayload = {
+        ownerUserId: "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
+        name: String(form.courtName || "").trim(),
+        addressLine: String(form.addressLine || "").trim(),
+        ward: wardName,
+        city: provinceName,
+        district: String(form.district || "").trim(),
+        latitude: initialValues?.latitude ?? null,
+        longitude: initialValues?.longitude ?? null,
+        hourlyRate: toNumberMoney(form.basePrice) ?? 0,
+        openTime: String(form.openTime || "06:00"),
+        closeTime: String(form.closeTime || "22:00"),
+        amenities: selectedListToAmenitiesMap(selectedAmenities),
+        isPublic: true,
+        status: "ACTIVE",
+        photos,
+      };
+
+      const result = await onSubmit?.(backendPayload);
+
+      if (result && result.success === false) {
+        alert(result.message || "Có lỗi xảy ra");
+        return;
+      }
+
+      navigate(-1);
+    } catch (err) {
+      alert("Có lỗi xảy ra");
+    } finally {
+
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className={styles.wrapper}>
@@ -478,7 +480,12 @@ const handleSubmit = async (e) => {
         <h1 className={styles.h1}>{title}</h1>
         <p className={styles.subtitle}>{subtitle}</p>
 
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={handleSubmit}
+          onKeyDown={(e) => {
+            if (isSubmitting && e.key === "Enter") e.preventDefault();
+          }}
+        >
           {/* Basic Information */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Basic Information</div>
@@ -569,7 +576,7 @@ const handleSubmit = async (e) => {
                   id="district"
                   className={styles.control}
                   placeholder="e.g., District 1"
-                  value={form.description}
+                  value={form.district}
                   onChange={setField("district")}
                 />
               </div>
@@ -754,10 +761,16 @@ const handleSubmit = async (e) => {
               </div>
 
               <div className={styles.actions}>
-                <button className={styles.btnPrimary} type="submit" disabled={uploading}>
-                  {uploading ? "Uploading..." : submitText}
+                <button className={styles.btnPrimary} type="submit" disabled={isSubmitting}>
+                  {uploading ? "Uploading..." : isSubmitting ? "Saving..." : submitText}
                 </button>
-                <button className={styles.btnSecondary} type="button" onClick={() => navigate(-1)} disabled={uploading}>
+
+                <button
+                  className={styles.btnSecondary}
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  disabled={isSubmitting}
+                >
                   Cancel
                 </button>
               </div>
