@@ -20,23 +20,18 @@ export default function CourtAddPage() {
       onSubmit={onSubmit}
       uploadImage={async (file) => {
         if (file.size > 2 * 1024 * 1024) {
-          alert("Ảnh quá lớn (>2MB). Hãy chọn ảnh nhỏ hơn.");
+          alert("Image is too large (> 2MB). Please choose a smaller image.");
           return "";
         }
-        const raw = await uploadCourtImage(file);
-        const resp = raw?.data ?? raw;
-        const url =
-          resp?.details?.url ??
-          resp?.data?.details?.url ??
-          resp?.url ??
-          resp?.data?.url ??
-          "";
 
-        if (!url) {
-          alert("Upload OK nhưng không nhận được URL. Xem tab Network -> Response của /api/uploads");
+        const up = await uploadCourtImage(file);
+
+        if (!up.success) {
+          alert(up.message || "Image upload failed.");
+          return "";
         }
 
-        return String(url || "").trim();
+        return up.details?.url || "";
       }}
     />
   );

@@ -58,9 +58,7 @@ function normalizePaged(details, fallbackLimit) {
     const rawPage = details.page ?? details.pageNumber ?? details.number ?? 0;
     let page0 = Number(rawPage) || 0;
     if (page0 >= 1 && Number.isInteger(page0)) {
-      // if looks like 1-based, convert
-      // (heuristic: if backend uses 0-based, page0=0 for first page; 1-based would be 1)
-      // We'll treat "1" as 1-based only when there is no obvious "number" field.
+      
       if (details.number == null) page0 = page0 - 1;
     }
 
@@ -210,10 +208,9 @@ export async function uploadCourtImage(file) {
     const fd = new FormData();
     fd.append("file", file);
 
-    // axios tự set boundary, OK
     const res = await http.post("/api/uploads", fd);
 
-    // ApiResponse từ BE: { code, status, details: { url, filename, ... } }
+    // ApiResponse: { code, status, details: { url, filename, ... } }
     const api = res?.data;
     const details = unwrapDetails ? unwrapDetails(api) : api?.details;
 

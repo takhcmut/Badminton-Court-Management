@@ -72,7 +72,9 @@ function buildAddress(c) {
 function toOwnerRow(c) {
   const open = String(c?.openTime || "").trim();
   const close = String(c?.closeTime || "").trim();
-  console.log("Mapping court", c);
+
+  const st = getStatusMeta(c?.status);
+
   return {
     id: c?.id,
     name: c?.name,
@@ -82,9 +84,7 @@ function toOwnerRow(c) {
     reviews: c?.totalReviews ?? c?.reviewCount ?? 0,
 
     operatingHours: open && close ? `${open} - ${close}` : "-",
-
     basePriceVndPerHour: c?.hourlyRate ?? c?.baseHourlyRate ?? 0,
-
     amenitiesCount: c?.amenitiesCount ?? 0,
 
     activeBookings: 0,
@@ -92,11 +92,28 @@ function toOwnerRow(c) {
 
     city: String(c?.city || "").trim(),
     ward: String(c?.ward || "").trim(),
-    district: String(c?.district || "").trim(), 
+    district: String(c?.district || "").trim(),
     status: String(c?.status || "").trim(),
+
+    statusLabel: st.label,
+    statusCls: st.cls,
 
     raw: c,
   };
+}
+
+function getStatusMeta(statusRaw) {
+  const s = String(statusRaw || "").trim().toUpperCase();
+  switch (s) {
+    case "ACTIVE":
+      return { label: "ACTIVE", cls: "badgeActive" };
+    case "INACTIVE":
+      return { label: "INACTIVE", cls: "badgeInactive" };
+    case "MAINTENANCE":
+      return { label: "MAINTENANCE", cls: "badgeMaintenance" };
+    default:
+      return { label: s || "-", cls: "badgeDefault" };
+  }
 }
 
 export function OwnerListPage() {
@@ -291,9 +308,8 @@ export function OwnerListPage() {
     if (!loading && !error && page > totalPages) setPage(totalPages);
   }, [totalPages, loading, error, page]);
 
-  /** ---- Stats (hiện tại chỉ tính theo page đang có; muốn “tổng mọi trang” thì phải có endpoint stats riêng) ---- */
   const stats = useMemo(() => {
-    // Total courts nên lấy từ pageData.total vì BE phân trang
+
     const totalCourts = pageData.total || 0;
     return { totalCourts, activeBookings: 0, revenueVnd: 0 };
   }, [pageData.total]);
@@ -381,14 +397,14 @@ export function OwnerListPage() {
             <FaMagnifyingGlass className={styles.searchIcon} />
             <input
               className={styles.searchInput}
-              placeholder="Tìm sân..."
+              placeholder="Search courts..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
 
           <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-            <FaFilter className={styles.filterIcon} /> Bộ lọc
+            <FaFilter className={styles.filterIcon} /> Filters
           </button>
         </div>
 
@@ -425,7 +441,7 @@ export function OwnerListPage() {
                   }}
                   disabled={!draftCity}
                 >
-                  <option value="">{draftCity ? "All" : "Province First"}</option>
+                  <option value="">{draftCity ? "All" : "Select a province first"}</option>
                   {wardOptions.map((w) => (
                     <option key={w} value={w}>
                       {w}
@@ -468,15 +484,15 @@ export function OwnerListPage() {
         {/* ===== Result Row ===== */}
         <div className={styles.resultRow}>
           <div className={styles.resultCount}>
-            {loading ? "Đang tải..." : `Đã tìm thấy ${pageData.total} sân`}
+            {loading ? "Loading..." : `Found ${pageData.total} courts`}
           </div>
           {error ? <div className={styles.errorText}>{error}</div> : null}
         </div>
 
         {/* ===== List ===== */}
-        {loading && <div className={styles.stateText}>Đang tải dữ liệu...</div>}
+        {loading && <div className={styles.stateText}>Loading data...</div>}
         {!loading && !error && (pageData.items?.length || 0) === 0 && (
-          <div className={styles.stateText}>Không có sân phù hợp.</div>
+          <div className={styles.stateText}>No matching courts found.</div>
         )}
 
         {!loading &&
@@ -487,7 +503,6 @@ export function OwnerListPage() {
                 <div className={styles.courtTop}>
                   <div>
                     <h3 className={styles.courtTitle}>{c.name}</h3>
-
                     <div className={styles.meta}>
                       <div className={styles.metaRow}>
                         <IconLocation className={styles.metaIcon} />
@@ -536,6 +551,11 @@ export function OwnerListPage() {
                   <div className={styles.detail}>
                     <span className={styles.k}>Amenities</span>
                     <span className={styles.v}>{c.amenitiesCount} features</span>
+                  </div>
+
+                  <div className={styles.detail}>
+                    <span className={styles.k}>Status</span>
+                    <span className={styles.v}>{c.status || ""}</span>
                   </div>
                 </div>
               </div>

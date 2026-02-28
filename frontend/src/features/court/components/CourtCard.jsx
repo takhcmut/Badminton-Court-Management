@@ -19,13 +19,23 @@ function buildTags(amenities = {}) {
 }
 
 function pickFromPrice(court) {
-  // BE có: minPricePerHour, baseHourlyRate, maxPricePerHour
   const v =
     court?.minPricePerHour ??
     court?.baseHourlyRate ??
     court?.maxPricePerHour ??
     0;
   return Number(v) || 0;
+}
+
+const STATUS_META = {
+  ACTIVE: { label: "ACTIVE", cls: "statusActive" },
+  INACTIVE: { label: "INACTIVE", cls: "statusInactive" },
+  MAINTENANCE: { label: "MAINTENANCE", cls: "statusMaintenance" },
+};
+
+function getStatusMeta(status) {
+  const key = String(status || "").toUpperCase();
+  return STATUS_META[key] || { label: key || "UNKNOWN", cls: "statusUnknown" };
 }
 
 export function CourtCard({ court, onBook }) {
@@ -37,6 +47,9 @@ export function CourtCard({ court, onBook }) {
   const totalReviews = Number(court?.totalReviews ?? 0);
 
   const fromPrice = pickFromPrice(court);
+
+  const st = getStatusMeta(court?.status);
+  const canBook = String(court?.status || "").toUpperCase() === "ACTIVE";
 
   return (
     <article className={styles.card}>
@@ -50,6 +63,8 @@ export function CourtCard({ court, onBook }) {
           className={styles.cardImg}
           loading="lazy"
         />
+
+        <span className={`${styles.statusBadge} ${styles[st.cls]}`}>{st.label}</span>
       </div>
 
       <div className={styles.cardBody}>
@@ -73,7 +88,7 @@ export function CourtCard({ court, onBook }) {
             </span>
           ))}
           {tags.rest > 0 && <span className={styles.tag}>+{tags.rest}</span>}
-          {/* nếu amenities không có key map được, vẫn hiển thị count */}
+
           {tags.shown.length === 0 && tags.rest === 0 && Number.isFinite(court?.amenitiesCount) && (
             <span className={styles.tag}>{court.amenitiesCount} amenities</span>
           )}
@@ -88,7 +103,16 @@ export function CourtCard({ court, onBook }) {
             </span>
           </div>
 
-          <button type="button" className={styles.btnBook} onClick={() => onBook?.(court)}>
+          <button
+            type="button"
+            className={`${styles.btnBook} ${canBook ? styles.btnBookActive : styles.btnBookDisabled}`}
+            disabled={!canBook}
+            title={!canBook ? "Court is not available for booking" : "Book now"}
+            onClick={() => {
+              if (!canBook) return;
+              onBook?.(court);
+            }}
+          >
             Book Now
           </button>
         </div>

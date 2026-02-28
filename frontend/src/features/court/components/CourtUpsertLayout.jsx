@@ -479,7 +479,7 @@ const handleSubmit = async (e) => {
         <p className={styles.subtitle}>{subtitle}</p>
 
         <form onSubmit={handleSubmit}>
-          {/* Basic Info */}
+          {/* Basic Information */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Basic Information</div>
 
@@ -511,7 +511,7 @@ const handleSubmit = async (e) => {
                     onChange={setField("provinceCode")}
                     disabled={vnLoading}
                   >
-                    <option value="">{vnLoading ? "Loading..." : "Select province"}</option>
+                    <option value="">{vnLoading ? "Loading..." : "Select a province"}</option>
                     {provinces.map((p) => (
                       <option key={p.code} value={p.code}>
                         {p.name}
@@ -535,7 +535,7 @@ const handleSubmit = async (e) => {
                     onChange={setField("wardCode")}
                     disabled={!form.provinceCode || vnLoading}
                   >
-                    <option value="">{!form.provinceCode ? "Select province first" : "Select ward"}</option>
+                    <option value="">{!form.provinceCode ? "Select a province first" : "Select a ward"}</option>
                     {wardsByProvince.map((w) => (
                       <option key={w.code} value={w.code}>
                         {w.name}
@@ -554,7 +554,7 @@ const handleSubmit = async (e) => {
                 <input
                   id="addressLine"
                   className={styles.control}
-                  placeholder="e.g., 123 Nguyen Hue"
+                  placeholder="e.g., 123 Nguyen Hue Street"
                   value={form.addressLine}
                   onChange={setField("addressLine")}
                 />
@@ -562,22 +562,22 @@ const handleSubmit = async (e) => {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label} htmlFor="desc">
+                <label className={styles.label} htmlFor="district">
                   District
                 </label>
-                <textarea
-                  id="desc"
-                  className={`${styles.control} ${styles.textarea}`}
-                  placeholder="e.g. District 1"
-                  value={form.description}
-                  onChange={setField("description")}
+                <input
+                  id="district"
+                  className={styles.control}
+                  placeholder="e.g., District 1"
+                  value={form.district}
+                  onChange={setField("district")}
                 />
               </div>
 
-              {/* Photos uploader */}
+              {/* Photo Upload */}
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="photoInput">
-                  Image *
+                  Photos <span className={styles.req}>*</span>
                 </label>
 
                 <input
@@ -629,7 +629,7 @@ const handleSubmit = async (e) => {
                   <div className={styles.photoGrid}>
                     {photoPreviewUrls.map((url, idx) => (
                       <div key={`${url}-${idx}`} className={styles.photoItem}>
-                        <img className={styles.photoImg} src={url} alt={`Court ${idx + 1}`} />
+                        <img className={styles.photoImg} src={url} alt={`Court photo ${idx + 1}`} />
                         <button
                           type="button"
                           className={styles.photoRemove}
@@ -646,6 +646,7 @@ const handleSubmit = async (e) => {
             </div>
           </section>
 
+          {/* Pricing & Hours */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Pricing &amp; Operating Hours</div>
 
@@ -665,35 +666,34 @@ const handleSubmit = async (e) => {
               </div>
 
               <div className={styles.grid2}>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="openTime">
-                      Opening Time <span className={styles.req}>*</span>
-                    </label>
-                    <input
-                      id="openTime"
-                      type="time"
-                      className={styles.control}
-                      value={form.openTime}
-                      onChange={setField("openTime")}
-                    />
-                    {!!fieldErr.openTime && <div className={styles.fieldErr}>{fieldErr.openTime}</div>}
-                  </div>
-
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="closeTime">
-                      Closing Time <span className={styles.req}>*</span>
-                    </label>
-                    <input
-                      id="closeTime"
-                      type="time"
-                      className={styles.control}
-                      value={form.closeTime}
-                      onChange={setField("closeTime")}
-                    />
-                    {!!fieldErr.closeTime && <div className={styles.fieldErr}>{fieldErr.closeTime}</div>}
-                  </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="openTime">
+                    Opening Time <span className={styles.req}>*</span>
+                  </label>
+                  <input
+                    id="openTime"
+                    type="time"
+                    className={styles.control}
+                    value={form.openTime}
+                    onChange={setField("openTime")}
+                  />
+                  {!!fieldErr.openTime && <div className={styles.fieldErr}>{fieldErr.openTime}</div>}
                 </div>
 
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="closeTime">
+                    Closing Time <span className={styles.req}>*</span>
+                  </label>
+                  <input
+                    id="closeTime"
+                    type="time"
+                    className={styles.control}
+                    value={form.closeTime}
+                    onChange={setField("closeTime")}
+                  />
+                  {!!fieldErr.closeTime && <div className={styles.fieldErr}>{fieldErr.closeTime}</div>}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -722,14 +722,14 @@ const handleSubmit = async (e) => {
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="customAmenity">
-                  Add Custom Amenity
+                  Add a Custom Amenity
                 </label>
 
                 <div className={styles.addAmenity}>
                   <input
                     id="customAmenity"
                     className={styles.control}
-                    placeholder="Enter custom amenity"
+                    placeholder="Enter a custom amenity"
                     value={customAmenity}
                     onChange={(e) => setCustomAmenity(e.target.value)}
                     onKeyDown={(e) => {
@@ -740,7 +740,12 @@ const handleSubmit = async (e) => {
                     }}
                   />
 
-                  <button className={styles.btnPlus} type="button" aria-label="Add amenity" onClick={addCustomAmenity}>
+                  <button
+                    className={styles.btnPlus}
+                    type="button"
+                    aria-label="Add amenity"
+                    onClick={addCustomAmenity}
+                  >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2" strokeLinecap="round" />
                     </svg>

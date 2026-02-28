@@ -321,9 +321,21 @@ export function CourtListPage({ role = "GUEST" }) {
           {!loading && !error && (pageData.items?.length || 0) === 0 && <div style={{ padding: "10px 0" }}>Không có sân phù hợp.</div>}
 
           <div className={styles.courtGrid}>
-            {(pageData.items || []).map((c) => (
-              <CourtCard key={c.id} court={c} onBook={() => alert(`Booking: ${c.name}`)} />
-            ))}
+            {(pageData.items || []).map((c) => {
+              const st = String(c?.status || "").toUpperCase();
+              const canBook = st === "ACTIVE"; 
+              return (
+                <CourtCard
+                  key={c.id}
+                  court={c}
+                  canBook={canBook}
+                  onBook={() => {
+                    if (!canBook) return; 
+                    alert(`Booking: ${c.name}`);
+                  }}
+                />
+              );
+            })}
           </div>
 
           {!loading && !error && (pageData.total || 0) > 0 && (
