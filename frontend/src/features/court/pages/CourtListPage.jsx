@@ -77,7 +77,7 @@ export const statusOptions = [
  * - "OWNER"
  */
 export function CourtListPage({ role = "GUEST" }) {
-  const isOwner = role === "OWNER";
+  const isOwner = role === "GUEST";
 
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
@@ -338,7 +338,9 @@ export function CourtListPage({ role = "GUEST" }) {
           )}
 
           <div className={styles.resultRow}>
-            <div className={styles.resultCount}>{loading ? "Loading..." : `Found ${pageData.total} courts`}</div>
+            <div className={styles.resultCount}>
+              Found {pageData.total} courts
+            </div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
 

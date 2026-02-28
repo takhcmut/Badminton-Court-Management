@@ -484,7 +484,7 @@ export function OwnerListPage() {
         {/* ===== Result Row ===== */}
         <div className={styles.resultRow}>
           <div className={styles.resultCount}>
-            {loading ? "Loading..." : `Found ${pageData.total} courts`}
+            Found {pageData.total} courts
           </div>
           {error ? <div className={styles.errorText}>{error}</div> : null}
         </div>
