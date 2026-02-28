@@ -569,7 +569,7 @@ const handleSubmit = async (e) => {
                   id="district"
                   className={styles.control}
                   placeholder="e.g., District 1"
-                  value={form.district}
+                  value={form.description}
                   onChange={setField("district")}
                 />
               </div>
