@@ -124,14 +124,15 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             ) prs ON prs.court_id = c.id
 
             WHERE c.owner_user_id = :ownerId
-            AND (:keyword IS NULL OR (
-                LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
             ))
-            AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
-            AND (:ward IS NULL OR LOWER(c.ward) = LOWER(:ward))
+            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
             AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
 
             ORDER BY c.created_at DESC, c.id DESC
@@ -271,13 +272,15 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
 
             WHERE c.is_public = TRUE
             AND c.deleted_at IS NULL
-            AND (:keyword IS NULL OR (
-                LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
             ))
-            AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
-            AND (:ward IS NULL OR LOWER(c.ward) = LOWER(:ward))
-            AND (:status IS NULL OR c.status::text = UPPER(TRIM(:status)))
+            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
 
             AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
             AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
