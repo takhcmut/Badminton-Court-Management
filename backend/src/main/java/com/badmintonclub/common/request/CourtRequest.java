@@ -4,9 +4,8 @@ import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.C
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.time.LocalTime;
+import java.util.*;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -45,16 +44,29 @@ public class CourtRequest {
     @DecimalMax(value = "180.0", message = "Longitude must be <= 180")
     private BigDecimal longitude;
 
+    // =========================
+    // PRICE (base price)
+    // =========================
     @NotNull(message = "Hourly rate is required")
     @Digits(integer = 10, fraction = 2, message = "Hourly rate format invalid")
     @PositiveOrZero(message = "Hourly rate must be >= 0")
     private BigDecimal hourlyRate = BigDecimal.ZERO;
 
-    /**
-     * Nếu bạn giữ JSON dạng Object/String
-     * nên validate bằng custom validator nếu cần.
-     */
-    // @NotNull(message = "Amenities cannot be null")
+    @NotNull(message = "Open time is required")
+    private LocalTime openTime;
+
+    @NotNull(message = "Close time is required")
+    private LocalTime closeTime;
+
+    @AssertTrue(message = "Open time must be before close time")
+    public boolean isOpenCloseValid() {
+        if (openTime == null || closeTime == null) return true; 
+        return openTime.isBefore(closeTime);
+    }
+
+    // =========================
+    // Others
+    // =========================
     private Map<String, Object> amenities = new HashMap<>();
 
     @NotNull(message = "isPublic flag is required")
@@ -62,4 +74,11 @@ public class CourtRequest {
 
     @NotNull(message = "Status is required")
     private CourtStatus status = CourtStatus.ACTIVE;
+
+    @Size(max = 50, message = "Photos max 50 items")
+    private List<
+            @NotBlank(message = "Photo url must not be blank")
+            @Size(max = 2000, message = "Photo url is too long")
+            String
+            > photos = new ArrayList<>();
 }

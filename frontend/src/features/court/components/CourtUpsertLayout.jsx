@@ -21,7 +21,7 @@ const VN_API_V2 = "https://provinces.open-api.vn/api/v2"; // sau sáp nhập 07/
 function uniqKeepOrder(list) {
   const seen = new Set();
   const out = [];
-  for (const item of list) {
+  for (const item of list || []) {
     const key = String(item ?? "").trim();
     if (!key) continue;
     if (seen.has(key)) continue;
@@ -48,23 +48,24 @@ function selectedListToAmenitiesMap(list) {
   return out;
 }
 
-function safeNum(v, fallback = 0) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : fallback;
-}
-
 function toNumberMoney(v) {
   const s = String(v ?? "").replace(/[^\d]/g, "");
   return s ? Number(s) : null;
 }
 
+const normName = (s) =>
+  String(s || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
 export default function CourtUpsertLayout({
   title = "Edit Court",
   subtitle = "Update court information and settings",
   submitText = "Update Court",
-  initialValues = null, // { id, name, addressLine, hourlyRate, amenities, ... } from backend
+  initialValues = null, // { id, name, addressLine, ward, district, city, hourlyRate, amenities, photos }
   onSubmit, // async (backendPayload) => {success,...}
-  uploadImage,
+  uploadImage, // async (file) => url
 }) {
   const navigate = useNavigate();
 
@@ -81,27 +82,33 @@ export default function CourtUpsertLayout({
   const [vnLoading, setVnLoading] = useState(false);
   const [vnError, setVnError] = useState("");
   const [provinces, setProvinces] = useState([]); // [{code,name,wards:[{code,name,...}]}]
-  const [wardsByProvince, setWardsByProvince] = useState([]); // wards of selected province
+  const [wardsByProvince, setWardsByProvince] = useState([]);
 
   // ====== form ======
   const [form, setForm] = useState(() => ({
     courtName: initialValues?.name ?? "",
-    provinceCode: initialValues?.provinceCode ?? "", // FE-managed
-    wardCode: initialValues?.wardCode ?? "", // FE-managed
+    provinceCode: "",
+    wardCode: "",
 
     addressLine: initialValues?.addressLine ?? "",
-    description: initialValues?.description ?? "",
+    description: initialValues?.district ?? "",
 
-    basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "100000",
-    openTime: initialValues?.openTime ?? "",
-    closeTime: initialValues?.closeTime ?? "",
-
-    imageUrl: initialValues?.imageUrl ?? initialValues?.image ?? "", // tuỳ BE field
+    basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
+    // demo thôi
+    openTime: initialValues?.openTime ?? "06:00",
+    closeTime: initialValues?.closeTime ?? "22:00",
   }));
 
-  // ====== image (FE local preview + upload to get URL) ======
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState(() => form.imageUrl || "");
+  // ====== photos ======
+  const [photoFiles, setPhotoFiles] = useState([]); // File[]
+  const [photoPreviewUrls, setPhotoPreviewUrls] = useState(() => {
+    // ưu tiên initialValues.photos; fallback các field cũ nếu có
+    const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
+    const legacy =
+      initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
+    const merged = uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]);
+    return merged; // string[]
+  });
   const [uploading, setUploading] = useState(false);
 
   // ====== amenities ======
@@ -109,31 +116,33 @@ export default function CourtUpsertLayout({
   const [selectedAmenities, setSelectedAmenities] = useState(() => initialSelected);
   const [customAmenity, setCustomAmenity] = useState("");
 
+  // ====== initialValues sync ======
   useEffect(() => {
+
     setForm((prev) => ({
       ...prev,
       courtName: initialValues?.name ?? "",
       addressLine: initialValues?.addressLine ?? "",
-      description: initialValues?.description ?? "",
-      basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "100000",
-      openTime: initialValues?.openTime ?? "",
-      closeTime: initialValues?.closeTime ?? "",
-      imageUrl: initialValues?.imageUrl ?? initialValues?.image ?? "",
-      provinceCode: initialValues?.provinceCode ?? "",
-      wardCode: initialValues?.wardCode ?? "",
+      description: initialValues?.district ?? "",
+      basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
+
+      openTime: initialValues?.openTime ?? prev.openTime ?? "06:00",
+      closeTime: initialValues?.closeTime ?? prev.closeTime ?? "22:00",
     }));
 
     const selected = uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
     setSelectedAmenities(selected);
     setAmenities(uniqKeepOrder([...DEFAULT_AMENITIES, ...selected]));
 
-    setImageFile(null);
-    setImagePreviewUrl(initialValues?.imageUrl ?? initialValues?.image ?? "");
-  }, [initialValues]);
+    // reset photos state
+    setPhotoFiles([]);
+    const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
+    const legacy =
+      initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
+    const nextPreview = uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]);
 
-  useEffect(() => {
-    document.title = `Court Booking - ${title}`;
-  }, [title]);
+    setPhotoPreviewUrls(nextPreview);
+  }, [initialValues]);
 
   // Fetch provinces+wards (v2, depth=2)
   useEffect(() => {
@@ -146,7 +155,6 @@ export default function CourtUpsertLayout({
         if (!res.ok) throw new Error(`VN API error: ${res.status}`);
         const data = await res.json();
 
-        // data: [{ name, code, wards: [...] }, ...]
         const mapped = (Array.isArray(data) ? data : [])
           .map((p) => ({
             code: String(p.code ?? ""),
@@ -163,18 +171,11 @@ export default function CourtUpsertLayout({
           }))
           .filter((p) => p.code && p.name);
 
+
         if (!mounted) return;
         setProvinces(mapped);
-
-        // nếu initial có provinceCode -> set wards list theo province
-        const pc = String(form.provinceCode || initialValues?.provinceCode || "");
-        if (pc) {
-          const found = mapped.find((x) => x.code === pc);
-          setWardsByProvince(found?.wards ?? []);
-        }
       } catch (e) {
         if (!mounted) return;
-        console.error(e);
         setVnError("Không tải được danh sách Tỉnh/Phường. Vui lòng thử lại.");
       } finally {
         if (mounted) setVnLoading(false);
@@ -183,22 +184,53 @@ export default function CourtUpsertLayout({
     return () => {
       mounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!initialValues) return;
+    if (!provinces.length) return;
+
+    const initCity = normName(initialValues?.city);
+    const initWard = normName(initialValues?.ward);
+
+    // đã set rồi thì thôi (tránh user đang đổi bị giật)
+    if (form.provinceCode || form.wardCode) return;
+
+    // tìm province theo name
+    const p = provinces.find((x) => normName(x.name) === initCity);
+    const provinceCode = p?.code || "";
+
+    // tìm ward theo name trong province đó
+    let wardCode = "";
+    if (p && initWard) {
+      const w = (p.wards || []).find((x) => normName(x.name) === initWard);
+      wardCode = w?.code || "";
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      provinceCode,
+      wardCode,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialValues, provinces]);
 
   // when province changes => update ward list + reset ward
   useEffect(() => {
     const pc = String(form.provinceCode || "");
+
     if (!pc) {
       setWardsByProvince([]);
       return;
     }
-    const found = provinces.find((p) => p.code === pc);
-    setWardsByProvince(found?.wards ?? []);
 
-    // nếu ward hiện tại không thuộc province mới => reset
+    const found = provinces.find((p) => p.code === pc);
+    const wards = found?.wards ?? [];
+
+    setWardsByProvince(wards);
+
     const wc = String(form.wardCode || "");
-    if (wc && !(found?.wards ?? []).some((w) => w.code === wc)) {
+    if (wc && !wards.some((w) => w.code === wc)) {
       setForm((prev) => ({ ...prev, wardCode: "" }));
     }
   }, [form.provinceCode, provinces]);
@@ -226,110 +258,204 @@ export default function CourtUpsertLayout({
     setCustomAmenity("");
   };
 
-  const onPickImage = (file) => {
-    if (!file) return;
-    if (!file.type?.startsWith("image/")) {
-      alert("Vui lòng chọn file ảnh (jpg/png/webp).");
-      return;
-    }
-    setImageFile(file);
-
-    const preview = URL.createObjectURL(file);
-    setImagePreviewUrl(preview);
-  };
-
   const resolveProvinceName = (provinceCode) => {
     const p = provinces.find((x) => x.code === String(provinceCode));
     return p?.name || "";
   };
+
   const resolveWardName = (provinceCode, wardCode) => {
     const p = provinces.find((x) => x.code === String(provinceCode));
     const w = (p?.wards || []).find((x) => x.code === String(wardCode));
     return w?.name || "";
   };
 
-  const validate = () => {
-    const e = {};
-    if (!String(form.courtName || "").trim()) e.courtName = "Vui lòng nhập Court Name.";
-    if (!String(form.provinceCode || "").trim()) e.provinceCode = "Vui lòng chọn Province.";
-    if (!String(form.wardCode || "").trim()) e.wardCode = "Vui lòng chọn Ward.";
-    if (!String(form.addressLine || "").trim()) e.addressLine = "Vui lòng nhập Address.";
-    const money = toNumberMoney(form.basePrice);
-    if (money == null || money <= 0) e.basePrice = "Base Price phải là số > 0.";
-    return e;
-  };
+// ===== photos handlers =====
+const onPickPhotos = (fileList) => {
+  const files = Array.from(fileList || []).filter(Boolean);
+  const onlyImages = files.filter((f) => f.type?.startsWith("image/"));
+  if (onlyImages.length !== files.length) {
+    alert("Có file không phải ảnh. Vui lòng chỉ chọn ảnh (jpg/png/webp).");
+  }
 
-  const [fieldErr, setFieldErr] = useState({});
+  // limit total 50 (previewUrls + newFiles)
+  const remain = Math.max(0, 50 - photoPreviewUrls.length - photoFiles.length);
+  const picked = onlyImages.slice(0, remain);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  if (!picked.length) return;
 
-    const errors = validate();
-    setFieldErr(errors);
-    if (Object.keys(errors).length) return;
+  setPhotoFiles((prev) => {
+    const next = [...prev, ...picked];
+    return next;
+  });
 
-    // 1) upload image (nếu có file mới)
-    let finalImageUrl = String(form.imageUrl || "").trim();
-    if (imageFile) {
-      if (!uploadImage) {
-        alert("Bạn chưa truyền uploadImage(file) nên chưa thể lấy URL ảnh để gửi BE.");
-        return;
+  const newPreviews = picked.map((f) => URL.createObjectURL(f));
+  setPhotoPreviewUrls((prev) => {
+    const next = uniqKeepOrder([...prev, ...newPreviews]);
+    return next;
+  });
+};
+
+const removePhotoAt = (idx) => {
+  setPhotoPreviewUrls((prev) => {
+    const next = prev.slice();
+    const removed = next.splice(idx, 1)[0];
+    setPhotoFiles((files) => {
+      const fileIdx = files.findIndex((f) => false);
+
+      if (fileIdx >= 0) {
+        const copy = files.slice();
+        copy.splice(fileIdx, 1);
+        return copy;
       }
+      return files;
+    });
+
+    // revoke objectURL nếu là blob:
+    if (typeof removed === "string" && removed.startsWith("blob:")) {
       try {
-        setUploading(true);
-        finalImageUrl = await uploadImage(imageFile);
-        if (!finalImageUrl) throw new Error("Empty image url");
-      } catch (err) {
-        console.error(err);
-        alert("Upload ảnh thất bại. Vui lòng thử lại.");
-        return;
-      } finally {
-        setUploading(false);
+        URL.revokeObjectURL(removed);
+      } catch (e) {
       }
     }
 
-    const provinceName = resolveProvinceName(form.provinceCode);
-    const wardName = resolveWardName(form.provinceCode, form.wardCode);
+    return next;
+  });
+};
 
-    const backendPayload = {
-      ownerUserId: "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
-      name: String(form.courtName || "").trim(),
-      addressLine: String(form.addressLine || "").trim(),
+function isTimeHHmm(s) {
+  return typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
+}
 
-      // sau sáp nhập: district có thể không còn; giữ field nhưng để rỗng cho an toàn
-      district: "",
-      ward: wardName, // gửi tên phường/xã
-      city: provinceName, // gửi tên tỉnh/thành
+function timeToMinutes(hhmm) {
+  if (!isTimeHHmm(hhmm)) return null;
+  const [h, m] = hhmm.split(":").map((x) => Number(x));
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
 
-      // nếu BE cần code để đối soát
-      provinceCode: String(form.provinceCode || ""),
-      wardCode: String(form.wardCode || ""),
+const validate = () => {
+  const e = {};
 
-      latitude: safeNum(initialValues?.latitude, 0),
-      longitude: safeNum(initialValues?.longitude, 0),
+  if (!String(form.courtName || "").trim()) e.courtName = "Vui lòng nhập Court Name.";
+  if (!String(form.provinceCode || "").trim()) e.provinceCode = "Vui lòng chọn Province.";
+  if (!String(form.wardCode || "").trim()) e.wardCode = "Vui lòng chọn Ward.";
+  if (!String(form.addressLine || "").trim()) e.addressLine = "Vui lòng nhập Address.";
 
-      hourlyRate: toNumberMoney(form.basePrice),
+  const money = toNumberMoney(form.basePrice);
+  if (money == null || money < 0) e.basePrice = "Base Price phải là số >= 0.";
 
-      amenities: selectedListToAmenitiesMap(selectedAmenities),
-      isPublic: true,
-      status: "ACTIVE",
+  const ot = String(form.openTime || "").trim();
+  const ct = String(form.closeTime || "").trim();
 
-      imageUrl: finalImageUrl, // FE gửi URL ảnh cho BE
-    };
+  if (!ot) e.openTime = "Vui lòng chọn Opening Time.";
+  else if (!isTimeHHmm(ot)) e.openTime = "Opening Time không đúng định dạng HH:mm.";
 
+  if (!ct) e.closeTime = "Vui lòng chọn Closing Time.";
+  else if (!isTimeHHmm(ct)) e.closeTime = "Closing Time không đúng định dạng HH:mm.";
+
+  const om = timeToMinutes(ot);
+  const cm = timeToMinutes(ct);
+  if (om != null && cm != null && om >= cm) {
+    e.closeTime = "Closing Time phải lớn hơn Opening Time.";
+  }
+
+  if ((photoPreviewUrls?.length || 0) > 50) e.photos = "Photos tối đa 50 ảnh.";
+
+  return e;
+};
+
+const [fieldErr, setFieldErr] = useState({});
+
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  const errors = validate();
+  setFieldErr(errors);
+  if (Object.keys(errors).length) {
+    return;
+  }
+
+  const provinceName = resolveProvinceName(form.provinceCode);
+  const wardName = resolveWardName(form.provinceCode, form.wardCode);
+
+  // Upload ảnh mới (nếu có)
+  let uploadedUrls = [];
+  if (photoFiles.length) {
+    if (!uploadImage) {
+      alert("Bạn chưa truyền uploadImage(file) nên chưa thể lấy URL ảnh để gửi BE.");
+      return;
+    }
     try {
-      const result = await onSubmit?.(backendPayload);
+      setUploading(true);
 
-      if (result && result.success === false) {
-        alert(result.message || "Có lỗi xảy ra");
-        return;
+      for (const f of photoFiles) {
+        // eslint-disable-next-line no-await-in-loop
+        const url = await uploadImage(f);
+        if (url) uploadedUrls.push(String(url).trim());
       }
-      navigate(-1);
+
     } catch (err) {
-      console.error(err);
-      alert("Có lỗi xảy ra");
+      alert("Upload ảnh thất bại. Vui lòng thử lại.");
+      return;
+    } finally {
+      setUploading(false);
     }
+  } else {
+  }
+
+  const beforeFilter = uploadedUrls.slice();
+  uploadedUrls = uploadedUrls.filter((u) => {
+    const s = String(u || "").trim();
+    if (!s) return false;
+    if (s.startsWith("data:")) return false;
+    if (s.startsWith("blob:")) return false;
+    return s.startsWith("http://") || s.startsWith("https://");
+  });
+  const existingUrls = (photoPreviewUrls || []).filter((u) => {
+    if (typeof u !== "string") return false;
+    const s = u.trim();
+    if (!s) return false;
+    if (s.startsWith("blob:")) return false; // preview local
+    if (s.startsWith("data:")) return false; // base64 -> không gửi BE
+    return s.startsWith("http://") || s.startsWith("https://"); // chỉ nhận URL thật
+  });
+  const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
+
+  const backendPayload = {
+    ownerUserId: "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
+    name: String(form.courtName || "").trim(),
+    addressLine: String(form.addressLine || "").trim(),
+
+    ward: wardName,
+    city: provinceName,
+    district: String(form.description || "").trim(),
+
+    latitude: initialValues?.latitude ?? null,
+    longitude: initialValues?.longitude ?? null,
+
+    hourlyRate: toNumberMoney(form.basePrice) ?? 0,
+
+    openTime: String(form.openTime || "06:00"),
+    closeTime: String(form.closeTime || "22:00"),
+
+    amenities: selectedListToAmenitiesMap(selectedAmenities),
+    isPublic: true,
+    status: "ACTIVE",
+
+    photos,
   };
+
+  try {
+    const result = await onSubmit?.(backendPayload);
+
+    if (result && result.success === false) {
+      alert(result.message || "Có lỗi xảy ra");
+      return;
+    }
+    navigate(-1);
+  } catch (err) {
+    alert("Có lỗi xảy ra");
+  }
+};
 
   return (
     <div className={styles.wrapper}>
@@ -338,7 +464,13 @@ export default function CourtUpsertLayout({
       <main className={styles.page}>
         <button type="button" className={styles.back} onClick={() => navigate(-1)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" stroke="#667085" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M15 18l-6-6 6-6"
+              stroke="#667085"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           Back to Courts
         </button>
@@ -431,63 +563,89 @@ export default function CourtUpsertLayout({
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="desc">
-                  Description
+                  District
                 </label>
                 <textarea
                   id="desc"
                   className={`${styles.control} ${styles.textarea}`}
-                  placeholder="Describe your court facilities..."
+                  placeholder="e.g. District 1"
                   value={form.description}
                   onChange={setField("description")}
                 />
               </div>
 
-              {/* Image uploader (small) */}
+              {/* Photos uploader */}
               <div className={styles.field}>
-                <label className={styles.label} htmlFor="imageInput">
-                  Image <span className={styles.req}>*</span>
+                <label className={styles.label} htmlFor="photoInput">
+                  Image *
                 </label>
 
                 <input
-                  id="imageInput"
+                  id="photoInput"
                   className={styles.hiddenFile}
                   type="file"
                   accept="image/*"
-                  onChange={(ev) => onPickImage(ev.target.files?.[0] || null)}
+                  multiple
+                  onChange={(ev) => onPickPhotos(ev.target.files)}
                 />
 
                 <label
-                  className={`${styles.dropzone} ${imagePreviewUrl ? styles.dropzoneHasImage : ""}`}
-                  htmlFor="imageInput"
+                  className={styles.dropzone}
+                  htmlFor="photoInput"
                   tabIndex={0}
                   role="button"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      document.getElementById("imageInput")?.click();
+                      document.getElementById("photoInput")?.click();
                     }
                   }}
-                  aria-label="Upload image"
+                  aria-label="Upload photos"
                 >
-                  {imagePreviewUrl ? (
-                    <>
-                      <img className={styles.dropImage} src={imagePreviewUrl} alt="Court" />
-                      <div className={styles.dropOverlay}>Click to change</div>
-                    </>
-                  ) : (
-                    <div className={styles.dropInner} aria-hidden="true">
-                      {/* icon upload */}
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-upload-icon lucide-upload"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-                    </div>
-                  )}
+                  <div className={styles.dropInner} aria-hidden="true">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="lucide lucide-upload"
+                    >
+                      <path d="M12 3v12" />
+                      <path d="m17 8-5-5-5 5" />
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    </svg>
+                    <div>Click to add photos</div>
+                  </div>
                 </label>
 
-                {!!fieldErr.imageUrl && <div className={styles.fieldErr}>{fieldErr.imageUrl}</div>}
+                {!!fieldErr.photos && <div className={styles.fieldErr}>{fieldErr.photos}</div>}
+
+                {!!photoPreviewUrls?.length && (
+                  <div className={styles.photoGrid}>
+                    {photoPreviewUrls.map((url, idx) => (
+                      <div key={`${url}-${idx}`} className={styles.photoItem}>
+                        <img className={styles.photoImg} src={url} alt={`Court ${idx + 1}`} />
+                        <button
+                          type="button"
+                          className={styles.photoRemove}
+                          onClick={() => removePhotoAt(idx)}
+                          aria-label="Remove photo"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>
 
-          {/* Pricing */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Pricing &amp; Operating Hours</div>
 
@@ -503,37 +661,39 @@ export default function CourtUpsertLayout({
                   value={form.basePrice}
                   onChange={setField("basePrice")}
                 />
-                <div className={styles.helper}>This is the base rate. You can set peak hour pricing separately.</div>
                 {!!fieldErr.basePrice && <div className={styles.fieldErr}>{fieldErr.basePrice}</div>}
               </div>
 
               <div className={styles.grid2}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="openTime">
-                    Opening Time <span className={styles.req}>*</span>
-                  </label>
-                  <input
-                    id="openTime"
-                    type="time"
-                    className={styles.control}
-                    value={form.openTime}
-                    onChange={setField("openTime")}
-                  />
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="openTime">
+                      Opening Time <span className={styles.req}>*</span>
+                    </label>
+                    <input
+                      id="openTime"
+                      type="time"
+                      className={styles.control}
+                      value={form.openTime}
+                      onChange={setField("openTime")}
+                    />
+                    {!!fieldErr.openTime && <div className={styles.fieldErr}>{fieldErr.openTime}</div>}
+                  </div>
+
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="closeTime">
+                      Closing Time <span className={styles.req}>*</span>
+                    </label>
+                    <input
+                      id="closeTime"
+                      type="time"
+                      className={styles.control}
+                      value={form.closeTime}
+                      onChange={setField("closeTime")}
+                    />
+                    {!!fieldErr.closeTime && <div className={styles.fieldErr}>{fieldErr.closeTime}</div>}
+                  </div>
                 </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="closeTime">
-                    Closing Time <span className={styles.req}>*</span>
-                  </label>
-                  <input
-                    id="closeTime"
-                    type="time"
-                    className={styles.control}
-                    value={form.closeTime}
-                    onChange={setField("closeTime")}
-                  />
-                </div>
-              </div>
             </div>
           </section>
 

@@ -1,16 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import CourtUpsertLayout from "../components/CourtUpsertLayout";
-import { createCourt } from "../api/courtApi";
-
-// đọc file ảnh -> base64 data URL
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.readAsDataURL(file);
-  });
-}
+import { createCourt, uploadCourtImage } from "../api/courtApi";
 
 export default function CourtAddPage() {
   const navigate = useNavigate();
@@ -33,7 +23,20 @@ export default function CourtAddPage() {
           alert("Ảnh quá lớn (>2MB). Hãy chọn ảnh nhỏ hơn.");
           return "";
         }
-        return await fileToDataUrl(file);
+        const raw = await uploadCourtImage(file);
+        const resp = raw?.data ?? raw;
+        const url =
+          resp?.details?.url ??
+          resp?.data?.details?.url ??
+          resp?.url ??
+          resp?.data?.url ??
+          "";
+
+        if (!url) {
+          alert("Upload OK nhưng không nhận được URL. Xem tab Network -> Response của /api/uploads");
+        }
+
+        return String(url || "").trim();
       }}
     />
   );

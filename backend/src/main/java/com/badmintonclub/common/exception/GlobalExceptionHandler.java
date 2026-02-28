@@ -2,6 +2,8 @@ package com.badmintonclub.common.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -22,7 +24,8 @@ public class GlobalExceptionHandler {
 
     public record FieldViolation(String field, String message) {
     }
-
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    
     public record ErrorResponse(
             Instant timestamp,
             int status,
@@ -84,8 +87,29 @@ public class GlobalExceptionHandler {
     // ===== Fallback 500 =====
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleOther(Exception ex, HttpServletRequest req) {
-        System.out.println(ex.getMessage());
-        return build(req, new InternalServerException("INTERNAL_ERROR", "Lỗi hệ thống"), null);
+
+        String tid = traceId(req);
+
+        log.error("INTERNAL_ERROR traceId={} method={} path={} query={}",
+                tid,
+                req.getMethod(),
+                req.getRequestURI(),
+                req.getQueryString(),
+                ex
+        );
+
+        var body = new ErrorResponse(
+                Instant.now(),
+                500,
+                "INTERNAL_ERROR",
+                "Lỗi hệ thống",
+                req.getRequestURI(),
+                tid,
+                List.of(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(500).body(body);
     }
 
     // ===== PathVariable / RequestParam sai kiểu dữ liệu (ví dụ: UUID không hợp lệ) => 400 =====

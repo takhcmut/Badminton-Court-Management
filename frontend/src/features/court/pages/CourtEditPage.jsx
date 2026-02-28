@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import CourtUpsertLayout from "../components/CourtUpsertLayout";
-import { updateCourt } from "../api/courtApi";
-
-// đọc file ảnh -> base64 data URL
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.readAsDataURL(file);
-  });
-}
+import { updateCourt, uploadCourtImage } from "../api/courtApi";
 
 export default function CourtEditPage() {
   const params = useParams();
@@ -21,9 +11,46 @@ export default function CourtEditPage() {
 
   const [initialValues, setInitialValues] = useState(null);
 
+  function toEditInitialValues(x) {
+    const v = x?.raw ?? x ?? {};
+
+    const amenities = v?.amenities && typeof v.amenities === "object" ? v.amenities : {};
+
+    const photos = Array.isArray(v?.photos) ? v.photos.filter(Boolean) : [];
+    const cover = v?.coverPhotoUrl ? String(v.coverPhotoUrl) : "";
+    const photosNormalized = cover && !photos.includes(cover) ? [cover, ...photos] : photos;
+
+    const hourlyRate = v?.hourlyRate ?? v?.baseHourlyRate ?? 0;
+
+    return {
+      ownerUserId: v?.ownerUserId ?? v?.owner_user_id ?? v?.ownerId ?? null,
+
+      name: v?.name ?? "",
+      addressLine: v?.addressLine ?? "",
+
+      city: v?.city ?? "",
+      district: v?.district ?? "",
+      ward: v?.ward ?? "",
+
+      latitude: v?.latitude ?? null,
+      longitude: v?.longitude ?? null,
+
+      hourlyRate: hourlyRate,
+
+      openTime: v?.openTime ?? null,
+      closeTime: v?.closeTime ?? null,
+
+      isPublic: v?.isPublic ?? true,
+      status: v?.status ?? "ACTIVE",
+
+      amenities,
+      photos: photosNormalized,
+    };
+  }
+
   useEffect(() => {
     const fromState = location.state?.initialValues;
-    if (fromState) setInitialValues(fromState);
+    if (fromState) setInitialValues(toEditInitialValues(fromState));
   }, [location.state]);
 
   const onSubmit = async (backendPayload) => {
@@ -45,13 +72,16 @@ export default function CourtEditPage() {
       initialValues={initialValues}
       onSubmit={onSubmit}
       uploadImage={async (file) => {
-        // local demo: trả về base64 string để gửi BE
-        // (khuyến nghị: giới hạn kích thước ảnh để khỏi quá nặng)
         if (file.size > 2 * 1024 * 1024) {
           alert("Ảnh quá lớn (>2MB). Hãy chọn ảnh nhỏ hơn.");
           return "";
         }
-        return await fileToDataUrl(file);
+        const up = await uploadCourtImage(file);
+        if (!up.success) {
+          alert(up.message || "Upload ảnh thất bại");
+          return "";
+        }
+        return up.details?.url || "";   
       }}
     />
   );

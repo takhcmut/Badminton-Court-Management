@@ -28,48 +28,88 @@ function buildPageItems(page, totalPages) {
   if (end < totalPages - 1) push("...");
 
   if (totalPages !== 1) push(totalPages);
-
-  // dedupe (safety)
   return items.filter((v, i) => items.indexOf(v) === i);
 }
 
-export function CourtListPage() {
+function normalizePaged(details, fallbackLimit) {
+  // chấp nhận nhiều kiểu PagedResponse để FE không chết nếu BE đổi tên field
+  const d = details || {};
+  const items = d.items || d.content || [];
+  const total =
+    (typeof d.total === "number" && d.total) ||
+    (typeof d.totalElements === "number" && d.totalElements) ||
+    0;
+
+  // page BE là 0-based
+  const page0 =
+    (typeof d.page === "number" && d.page) ||
+    (typeof d.number === "number" && d.number) ||
+    0;
+
+  const size =
+    (typeof d.size === "number" && d.size) ||
+    (typeof d.limit === "number" && d.limit) ||
+    fallbackLimit;
+
+  return { items, total, page0, size };
+}
+
+/**
+ * role:
+ * - "GUEST" (default)
+ * - "OWNER"
+ */
+export function CourtListPage({ role = "GUEST" }) {
+  const isOwner = role === "OWNER";
+
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
+  // ===== Filters (đúng theo DTO: city / district / ward) =====
   const [city, setCity] = useState("");
+  const [ward, setWard] = useState("");
+  const [status, setStatus] = useState(""); // "" = All
   const [district, setDistrict] = useState("");
-  const [status, setStatus] = useState("");
 
   const [draftCity, setDraftCity] = useState("");
-  const [draftDistrict, setDraftDistrict] = useState("");
+  const [draftWard, setDraftWard] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
 
   const [page, setPage] = useState(1);
+
   const limit = 12;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // GIỮ shape pageData như bạn đang dùng (page 1-based cho UI)
   const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
 
-  // Khi q thay đổi => về page 1 (filters apply/clear cũng set page)
+  // q đổi => về page 1
   useEffect(() => {
     setPage(1);
   }, [debouncedQ]);
 
-  const queryParams = useMemo(
-    () => ({
-      q: debouncedQ,
-      city: city || undefined,
-      district: district || undefined,
-      status: status || undefined,
-      page,
-      limit,
-    }),
-    [debouncedQ, city, district, status, page]
-  );
+  // ====== PARAMS: map đúng BE ======
+  const queryParams = useMemo(() => {
+    const page0 = Math.max(0, page - 1);
+
+    const cityTrim = typeof city === "string" ? city.trim() : "";
+    const wardTrim = typeof ward === "string" ? ward.trim() : "";
+    const statusTrim = typeof status === "string" ? status.trim() : "";
+    const keywordTrim = typeof debouncedQ === "string" ? debouncedQ.trim() : "";
+
+    return {
+      keyword: keywordTrim ? keywordTrim : undefined,
+      city: cityTrim ? cityTrim : undefined,
+      ward: wardTrim ? wardTrim : undefined,
+      status: statusTrim ? statusTrim : undefined,
+      page: page0,
+      size: limit,
+    };
+}, [debouncedQ, city, ward, status, page, limit]);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,8 +120,18 @@ export function CourtListPage() {
 
       try {
         const res = await getCourts(queryParams);
-        if (!res.success) throw new Error(res.message || "Request failed");
-        if (!cancelled) setPageData(res.data);
+        const details = res?.data ?? res?.details ?? res;
+
+        const norm = normalizePaged(details, limit);
+
+        const nextPageData = {
+          items: norm.items || [],
+          total: norm.total || 0,
+          page: (norm.page0 || 0) + 1,
+          limit: norm.size || limit,
+        };
+
+        if (!cancelled) setPageData(nextPageData);
       } catch (e) {
         if (!cancelled) setError(e?.message || "Có lỗi xảy ra");
       } finally {
@@ -93,24 +143,30 @@ export function CourtListPage() {
     return () => {
       cancelled = true;
     };
-  }, [queryParams]);
+  }, [queryParams, limit]);
 
+  // ===== Options lấy từ dữ liệu BE trả về (KHÔNG parse addressLine) =====
   const provinceOptions = useMemo(() => {
     const s = new Set();
     for (const c of pageData.items || []) {
-      const v = (c?.city || "").trim();
+      const v = String(c?.city || "").trim();
       if (v) s.add(v);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
   }, [pageData.items]);
 
   const wardOptions = useMemo(() => {
+    if (!draftCity) return [];
+
     const s = new Set();
     for (const c of pageData.items || []) {
-      const cCity = (c?.city || "").trim();
-      const cWard = (c?.district || "").trim();
-      if (!cWard) continue;
-      if (!draftCity || cCity === draftCity) s.add(cWard);
+      const cCity = String(c?.city || "").trim();
+      const w = String(c?.ward || "").trim();
+
+      if (!w) continue;
+      if (cCity !== draftCity) continue;
+
+      s.add(w);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
   }, [pageData.items, draftCity]);
@@ -118,14 +174,14 @@ export function CourtListPage() {
   useEffect(() => {
     if (showFilters) {
       setDraftCity(city);
-      setDraftDistrict(district);
+      setDraftWard(ward);
       setDraftStatus(status);
     }
-  }, [showFilters, city, district, status]);
+  }, [showFilters, city, ward, status]);
 
   const onApplyFilters = () => {
     setCity(draftCity);
-    setDistrict(draftDistrict);
+    setWard(draftWard);
     setStatus(draftStatus);
     setPage(1);
     setShowFilters(false);
@@ -133,11 +189,11 @@ export function CourtListPage() {
 
   const onClearFilters = () => {
     setDraftCity("");
-    setDraftDistrict("");
+    setDraftWard("");
     setDraftStatus("");
 
     setCity("");
-    setDistrict("");
+    setWard("");
     setStatus("");
     setPage(1);
   };
@@ -150,7 +206,23 @@ export function CourtListPage() {
 
   useEffect(() => {
     if (!loading && !error && page > totalPages) setPage(totalPages);
-  }, [totalPages, loading, error]);
+  }, [totalPages, loading, error, page]);
+
+  const statusOptions = useMemo(() => {
+    if (isOwner) {
+      return [
+        { value: "", label: "All" },
+        { value: "ACTIVE", label: "ACTIVE" },
+        { value: "INACTIVE", label: "INACTIVE" },
+        { value: "MAINTENANCE", label: "MAINTENANCE" },
+      ];
+    }
+    return [
+      { value: "", label: "All" },
+      { value: "ACTIVE", label: "ACTIVE" },
+      { value: "MAINTENANCE", label: "MAINTENANCE" },
+    ];
+  }, [isOwner]);
 
   return (
     <div className={styles.page}>
@@ -188,7 +260,7 @@ export function CourtListPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setDraftCity(next);
-                      setDraftDistrict("");
+                      setDraftWard("");
                     }}
                   >
                     <option value="">All</option>
@@ -204,11 +276,11 @@ export function CourtListPage() {
                   <label className={styles.filterLabel}>Ward</label>
                   <select
                     className={styles.filterSelect}
-                    value={draftDistrict}
-                    onChange={(e) => setDraftDistrict(e.target.value)}
-                    disabled={!wardOptions.length}
+                    value={draftWard}
+                    onChange={(e) => setDraftWard(e.target.value)}
+                    disabled={!draftCity} 
                   >
-                    <option value="">All</option>
+                    <option value="">{draftCity ? "All" : "Province First"}</option>
                     {wardOptions.map((w) => (
                       <option key={w} value={w}>
                         {w}
@@ -220,10 +292,11 @@ export function CourtListPage() {
                 <div className={styles.filterItem}>
                   <label className={styles.filterLabel}>Status</label>
                   <select className={styles.filterSelect} value={draftStatus} onChange={(e) => setDraftStatus(e.target.value)}>
-                    <option value="">All</option>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                    <option value="MAINTENANCE">MAINTENANCE</option>
+                    {statusOptions.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
