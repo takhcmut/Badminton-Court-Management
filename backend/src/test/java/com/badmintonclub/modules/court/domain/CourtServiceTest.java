@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.court.domain;
 
 import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;

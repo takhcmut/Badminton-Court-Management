@@ -28,104 +28,242 @@ function buildPageItems(page, totalPages) {
   if (end < totalPages - 1) push("...");
 
   if (totalPages !== 1) push(totalPages);
-
-  // dedupe (safety)
   return items.filter((v, i) => items.indexOf(v) === i);
 }
 
-export function CourtListPage() {
+function normalizePaged(details, fallbackLimit) {
+  // chấp nhận nhiều kiểu PagedResponse để FE không chết nếu BE đổi tên field
+  const d = details || {};
+  const items = d.items || d.content || [];
+  const total =
+    (typeof d.total === "number" && d.total) ||
+    (typeof d.totalElements === "number" && d.totalElements) ||
+    0;
+
+  // page BE là 0-based
+  const page0 =
+    (typeof d.page === "number" && d.page) ||
+    (typeof d.number === "number" && d.number) ||
+    0;
+
+  const size =
+    (typeof d.size === "number" && d.size) ||
+    (typeof d.limit === "number" && d.limit) ||
+    fallbackLimit;
+
+  return { items, total, page0, size };
+}
+const STATUS_META = {
+  ACTIVE: { label: "Active", cls: "statusActive" },
+  INACTIVE: { label: "Inactive", cls: "statusInactive" },
+  MAINTENANCE: { label: "Maintenance", cls: "statusMaintenance" },
+};
+
+export function getStatusMeta(status) {
+  const key = String(status || "").toUpperCase();
+  return STATUS_META[key] || { label: key || "Unknown", cls: "statusUnknown" };
+}
+
+export const statusOptions = [
+  { value: "", label: "All" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "MAINTENANCE", label: "Maintenance" },
+];
+
+/**
+ * role:
+ * - "GUEST" (default)
+ * - "OWNER"
+ */
+export function CourtListPage({ role = "GUEST" }) {
+  // role
+  const isOwner = role === "OWNER";
+
+  // search
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
+  // applied filters
   const [city, setCity] = useState("");
-  const [district, setDistrict] = useState("");
-  const [status, setStatus] = useState("");
+  const [ward, setWard] = useState("");
+  const [status, setStatus] = useState(""); 
 
+  // draft filters (UI panel)
   const [draftCity, setDraftCity] = useState("");
-  const [draftDistrict, setDraftDistrict] = useState("");
+  const [draftWard, setDraftWard] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
 
+  // pagination + data
   const [page, setPage] = useState(1);
   const limit = 12;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // GIỮ shape pageData như bạn đang dùng (page 1-based cho UI)
   const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
 
-  // Khi q thay đổi => về page 1 (filters apply/clear cũng set page)
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedQ]);
+  // ===== filter options aggregate (FIX: không phụ thuộc trang hiện tại) =====
+  const [filterAgg, setFilterAgg] = useState({ cities: [], wardsByCity: {} });
 
-  const queryParams = useMemo(
-    () => ({
-      q: debouncedQ,
-      city: city || undefined,
-      district: district || undefined,
-      status: status || undefined,
-      page,
-      limit,
-    }),
-    [debouncedQ, city, district, status, page]
-  );
+  // q đổi => về page 1
+  useEffect(() => setPage(1), [debouncedQ]);
 
+  // ====== PARAMS: map đúng BE (cho list paging hiện tại) ======
+  const queryParams = useMemo(() => {
+    const page0 = Math.max(0, page - 1);
+
+    const keywordTrim = String(debouncedQ || "").trim();
+    const cityTrim = String(city || "").trim();
+    const wardTrim = String(ward || "").trim();
+    const statusTrim = String(status || "").trim();
+
+    return {
+      keyword: keywordTrim || undefined,
+      city: cityTrim || undefined,
+      ward: wardTrim || undefined,
+      status: statusTrim || undefined,
+      page: page0,
+      size: limit,
+    };
+  }, [debouncedQ, city, ward, status, page, limit]);
+
+  // fetch list theo paging + applied filters
   useEffect(() => {
     let cancelled = false;
 
-    async function run() {
+    (async () => {
       setLoading(true);
       setError("");
 
       try {
         const res = await getCourts(queryParams);
-        if (!res.success) throw new Error(res.message || "Request failed");
-        if (!cancelled) setPageData(res.data);
+        const details = res?.data ?? res?.details ?? res;
+        const norm = normalizePaged(details, limit);
+
+        if (!cancelled) {
+          setPageData({
+            items: norm.items || [],
+            total: norm.total || 0,
+            page: (norm.page0 || 0) + 1,
+            limit: norm.size || limit,
+          });
+        }
       } catch (e) {
         if (!cancelled) setError(e?.message || "Có lỗi xảy ra");
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }
+    })();
 
-    run();
     return () => {
       cancelled = true;
     };
-  }, [queryParams]);
+  }, [queryParams, limit]);
 
+  // ====== FIX: fetch province/ward options từ TẤT CẢ pages (không dính status/keyword/page) ======
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const size = 200; // batch size khi quét options
+        const firstRes = await getCourts({ page: 0, size });
+        const firstDetails = firstRes?.data ?? firstRes?.details ?? firstRes;
+        const firstNorm = normalizePaged(firstDetails, size);
+
+        const total = firstNorm.total || 0;
+        const totalPages = Math.max(1, Math.ceil(total / size));
+
+        const MAX_PAGES = 50; // an toàn (50*200 = 10k)
+        const pagesToFetch = Math.min(totalPages, MAX_PAGES);
+
+        const allItems = [...(firstNorm.items || [])];
+
+        for (let p = 1; p < pagesToFetch; p++) {
+          if (cancelled) return;
+
+          const res = await getCourts({ page: p, size });
+          const details = res?.data ?? res?.details ?? res;
+          const norm = normalizePaged(details, size);
+          allItems.push(...(norm.items || []));
+        }
+
+        const citySet = new Set();
+        const wardsMap = new Map(); // city -> Set(ward)
+
+        for (const c of allItems) {
+          const cCity = String(c?.city || "").trim();
+          const cWard = String(c?.ward || "").trim();
+          if (!cCity) continue;
+
+          citySet.add(cCity);
+          if (!wardsMap.has(cCity)) wardsMap.set(cCity, new Set());
+          if (cWard) wardsMap.get(cCity).add(cWard);
+        }
+
+        const cities = Array.from(citySet).sort((a, b) => a.localeCompare(b, "vi"));
+        const wardsByCity = {};
+        for (const [cCity, wardSet] of wardsMap.entries()) {
+          wardsByCity[cCity] = Array.from(wardSet).sort((a, b) => a.localeCompare(b, "vi"));
+        }
+
+        if (!cancelled) setFilterAgg({ cities, wardsByCity });
+      } catch {
+        if (!cancelled) setFilterAgg({ cities: [], wardsByCity: {} });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []); // chạy 1 lần, không phụ thuộc status/keyword
+
+  // ===== Options dùng filterAgg; fallback về logic cũ nếu agg chưa có =====
   const provinceOptions = useMemo(() => {
+    if ((filterAgg.cities || []).length) return filterAgg.cities;
+
+    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
-      const v = (c?.city || "").trim();
+      const v = String(c?.city || "").trim();
       if (v) s.add(v);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [pageData.items]);
+  }, [filterAgg.cities, pageData.items]);
 
   const wardOptions = useMemo(() => {
+    if (!draftCity) return [];
+
+    const fromAgg = filterAgg.wardsByCity?.[draftCity];
+    if (fromAgg && fromAgg.length) return fromAgg;
+
+    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
-      const cCity = (c?.city || "").trim();
-      const cWard = (c?.district || "").trim();
-      if (!cWard) continue;
-      if (!draftCity || cCity === draftCity) s.add(cWard);
+      const cCity = String(c?.city || "").trim();
+      const w = String(c?.ward || "").trim();
+      if (!w) continue;
+      if (cCity !== draftCity) continue;
+      s.add(w);
     }
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [pageData.items, draftCity]);
+  }, [filterAgg.wardsByCity, draftCity, pageData.items]);
 
+  // mở panel => sync draft theo applied
   useEffect(() => {
-    if (showFilters) {
-      setDraftCity(city);
-      setDraftDistrict(district);
-      setDraftStatus(status);
-    }
-  }, [showFilters, city, district, status]);
+    if (!showFilters) return;
+    setDraftCity(city);
+    setDraftWard(ward);
+    setDraftStatus(status);
+  }, [showFilters, city, ward, status]);
 
   const onApplyFilters = () => {
     setCity(draftCity);
-    setDistrict(draftDistrict);
+    setWard(draftWard);
     setStatus(draftStatus);
     setPage(1);
     setShowFilters(false);
@@ -133,11 +271,10 @@ export function CourtListPage() {
 
   const onClearFilters = () => {
     setDraftCity("");
-    setDraftDistrict("");
+    setDraftWard("");
     setDraftStatus("");
-
     setCity("");
-    setDistrict("");
+    setWard("");
     setStatus("");
     setPage(1);
   };
@@ -150,7 +287,24 @@ export function CourtListPage() {
 
   useEffect(() => {
     if (!loading && !error && page > totalPages) setPage(totalPages);
-  }, [totalPages, loading, error]);
+  }, [totalPages, loading, error, page]);
+
+  // giữ nguyên logic status options
+  const statusOptions = useMemo(() => {
+    if (isOwner) {
+        return [
+          { value: "", label: "All" },
+          { value: "ACTIVE", label: "ACTIVE" },
+          { value: "INACTIVE", label: "INACTIVE" },
+          { value: "MAINTENANCE", label: "MAINTENANCE" },
+        ];
+      }
+      return [
+        { value: "", label: "All" },
+        { value: "ACTIVE", label: "ACTIVE" },
+        { value: "MAINTENANCE", label: "MAINTENANCE" },
+      ];
+  }, [isOwner]);
 
   return (
     <div className={styles.page}>
@@ -158,7 +312,7 @@ export function CourtListPage() {
 
       <Container className={styles.container}>
         <section className={styles.searchSection}>
-          <h1 className={styles.h1}>Tìm sân</h1>
+          <h1 className={styles.h1}>Find courts</h1>
           <p className={styles.subtitle}>Book badminton courts across Ho Chi Minh City</p>
 
           <div className={styles.searchBarWrapper}>
@@ -166,14 +320,14 @@ export function CourtListPage() {
               <FaMagnifyingGlass className={styles.searchIcon} />
               <input
                 className={styles.searchInput}
-                placeholder="Tìm sân..."
+                placeholder="Search courts..."
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
             </div>
 
             <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-              <FaFilter /> Bộ lọc
+              <FaFilter /> Filters
             </button>
           </div>
 
@@ -188,7 +342,7 @@ export function CourtListPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setDraftCity(next);
-                      setDraftDistrict("");
+                      setDraftWard("");
                     }}
                   >
                     <option value="">All</option>
@@ -204,11 +358,11 @@ export function CourtListPage() {
                   <label className={styles.filterLabel}>Ward</label>
                   <select
                     className={styles.filterSelect}
-                    value={draftDistrict}
-                    onChange={(e) => setDraftDistrict(e.target.value)}
-                    disabled={!wardOptions.length}
+                    value={draftWard}
+                    onChange={(e) => setDraftWard(e.target.value)}
+                    disabled={!draftCity}
                   >
-                    <option value="">All</option>
+                    <option value="">{draftCity ? "All" : "Select province first"}</option>
                     {wardOptions.map((w) => (
                       <option key={w} value={w}>
                         {w}
@@ -220,10 +374,19 @@ export function CourtListPage() {
                 <div className={styles.filterItem}>
                   <label className={styles.filterLabel}>Status</label>
                   <select className={styles.filterSelect} value={draftStatus} onChange={(e) => setDraftStatus(e.target.value)}>
-                    <option value="">All</option>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                    <option value="MAINTENANCE">MAINTENANCE</option>
+                    {(statusOptions?.length
+                      ? statusOptions
+                      : [
+                          { value: "", label: "All" },
+                          { value: "ACTIVE", label: "Active" },
+                          { value: "INACTIVE", label: "Inactive" },
+                          { value: "MAINTENANCE", label: "Maintenance" },
+                        ]
+                    ).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -240,17 +403,33 @@ export function CourtListPage() {
           )}
 
           <div className={styles.resultRow}>
-            <div className={styles.resultCount}>{loading ? "Đang tải..." : `Đã tìm thấy ${pageData.total} sân`}</div>
+            <div className={styles.resultCount}>
+              Found {pageData.total} courts
+            </div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
 
-          {loading && <div style={{ padding: "10px 0" }}>Đang tải dữ liệu...</div>}
-          {!loading && !error && (pageData.items?.length || 0) === 0 && <div style={{ padding: "10px 0" }}>Không có sân phù hợp.</div>}
+          {loading && <div style={{ padding: "10px 0" }}>Loading data...</div>}
+          {!loading && !error && (pageData.items?.length || 0) === 0 && (
+            <div style={{ padding: "10px 0" }}>No courts found.</div>
+          )}
 
           <div className={styles.courtGrid}>
-            {(pageData.items || []).map((c) => (
-              <CourtCard key={c.id} court={c} onBook={() => alert(`Booking: ${c.name}`)} />
-            ))}
+            {(pageData.items || []).map((c) => {
+              const st = String(c?.status || "").toUpperCase();
+              const canBook = st === "ACTIVE";
+              return (
+                <CourtCard
+                  key={c.id}
+                  court={c}
+                  canBook={canBook}
+                  onBook={() => {
+                    if (!canBook) return;
+                    alert(`Booking: ${c.name}`);
+                  }}
+                />
+              );
+            })}
           </div>
 
           {!loading && !error && (pageData.total || 0) > 0 && (

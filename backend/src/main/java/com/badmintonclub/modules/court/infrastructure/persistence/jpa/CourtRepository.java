@@ -15,72 +15,155 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 @Repository
-public interface CourtRepository extends JpaRepository<Court, UUID> {
+public interface CourtRepository extends JpaRepository<Court, UUID>, CourtRepositoryCustom {
 
     @Query(
         value = """
             SELECT
                 c.id                          AS id,
                 c.name                        AS name,
+                cp.url                        AS coverPhotoUrl,
                 c.address_line                AS addressLine,
                 c.ward                        AS ward,
                 c.district                    AS district,
                 c.city                        AS city,
+
+                c.latitude                    AS latitude,
+                c.longitude                   AS longitude,
+
                 c.hourly_rate                 AS hourlyRate,
+                COALESCE(prs.min_price, c.hourly_rate) AS minPricePerHour,
+                COALESCE(prs.max_price, c.hourly_rate) AS maxPricePerHour,
+                (COALESCE(prs.rule_count, 0) > 0)      AS hasPricingRules,
+
                 c.is_public                   AS isPublic,
                 c.status                      AS status,
                 c.amenities                   AS amenities,
                 CASE jsonb_typeof(c.amenities::jsonb)
-                    WHEN 'object' THEN (
-                        SELECT COUNT(*) FROM jsonb_each(c.amenities::jsonb)
-                    )
-                    WHEN 'array' THEN jsonb_array_length(c.amenities::jsonb)
+                    WHEN 'object' THEN (SELECT COUNT(*) FROM jsonb_each(c.amenities::jsonb))
+                    WHEN 'array'  THEN jsonb_array_length(c.amenities::jsonb)
                     ELSE 0
                 END AS amenitiesCount,
-                COALESCE(AVG(r.rating), 0)    AS avgRating,
-                COUNT(r.id)                   AS reviewCount,
-                MIN(s.open_time)              AS openTime,
-                MAX(s.close_time)             AS closeTime
+
+                COALESCE(rv.avg_rating, 0)    AS avgRating,
+                COALESCE(rv.review_count, 0)  AS reviewCount,
+
+                sch.open_time_min             AS openTime,
+                sch.close_time_max            AS closeTime,
+
+                sch.schedules_json::text      AS schedulesJson,
+                prj.pricing_rules_json::text  AS pricingRulesJson
+
             FROM app.courts c
-            LEFT JOIN app.court_reviews r
-                   ON r.court_id = c.id
-            LEFT JOIN app.court_schedules s
-                   ON s.court_id = c.id
+
+            LEFT JOIN LATERAL (
+                SELECT p.url
+                FROM app.court_photos p
+                WHERE p.court_id = c.id
+                ORDER BY p.sort_order ASC, p.created_at ASC
+                LIMIT 1
+            ) cp ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    COALESCE(AVG(r.rating), 0) AS avg_rating,
+                    COUNT(*)                   AS review_count
+                FROM app.court_reviews r
+                WHERE r.court_id = c.id
+            ) rv ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    MIN(s.open_time)  AS open_time_min,
+                    MAX(s.close_time) AS close_time_max,
+                    COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                        'dayOfWeek', s.day_of_week,
+                        'openTime',  to_char(s.open_time, 'HH24:MI'),
+                        'closeTime', to_char(s.close_time,'HH24:MI')
+                        )
+                        ORDER BY s.day_of_week
+                    ),
+                    '[]'::jsonb
+                    ) AS schedules_json
+                FROM app.court_schedules s
+                WHERE s.court_id = c.id
+            ) sch ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    MIN(pr.price_per_hour) AS min_price,
+                    MAX(pr.price_per_hour) AS max_price,
+                    COUNT(*)               AS rule_count,
+                    COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                        'dayOfWeek', pr.day_of_week,
+                        'startTime', to_char(pr.start_time,'HH24:MI'),
+                        'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                        'pricePerHour', pr.price_per_hour
+                        )
+                        ORDER BY pr.day_of_week, pr.start_time
+                    ),
+                    '[]'::jsonb
+                    ) AS pricing_rules_json
+                FROM app.court_pricing_rules pr
+                WHERE pr.court_id = c.id
+            ) prj ON TRUE
+
+            -- prs để giữ alias cũ min/max/rule_count (nếu bạn đang dùng)
+            LEFT JOIN (
+                SELECT
+                    pr.court_id,
+                    MIN(pr.price_per_hour) AS min_price,
+                    MAX(pr.price_per_hour) AS max_price,
+                    COUNT(*)               AS rule_count
+                FROM app.court_pricing_rules pr
+                GROUP BY pr.court_id
+            ) prs ON prs.court_id = c.id
+
             WHERE c.owner_user_id = :ownerId
-              AND c.deleted_at IS NULL
-              AND (:keyword IS NULL OR (
-                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                 OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                 OR LOWER(COALESCE(c.district, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                 OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-              ))
-              AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
-            GROUP BY c.id
+            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+            ))
+            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
+            AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
+
+            ORDER BY c.created_at DESC, c.id DESC
             """,
         countQuery = """
             SELECT COUNT(*)
             FROM (
-                SELECT c.id
-                FROM app.courts c
-                WHERE c.owner_user_id = :ownerId
-                  AND c.deleted_at IS NULL
-                  AND (:keyword IS NULL OR (
-                        LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                     OR LOWER(COALESCE(c.district, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                     OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                  ))
-                  AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
-                GROUP BY c.id
+            SELECT c.id
+            FROM app.courts c
+            WHERE c.owner_user_id = :ownerId
+                AND (:keyword IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                ))
+                AND (:city IS NULL OR :city = '' OR LOWER(c.city) = LOWER(:city))
+                AND (:ward IS NULL OR :ward = '' OR LOWER(c.ward) = LOWER(:ward))
+                AND (:status IS NULL OR :status = '' OR c.status = CAST(:status AS app.court_status))
+            GROUP BY c.id
             ) x
             """,
         nativeQuery = true
-    )
+        )
     Page<OwnerCourtDetailDto> findOwnerCourtDetailsPaged(
-            @Param("ownerId") UUID ownerId,
-            @Param("keyword") String keyword,
-            @Param("status") String status,
-            Pageable pageable
+        @Param("ownerId") UUID ownerId,
+        @Param("keyword") String keyword,
+        @Param("city") String city,
+        @Param("ward") String ward,
+        @Param("status") String status,
+        Pageable pageable
     );
 
     @Query(
@@ -88,66 +171,158 @@ public interface CourtRepository extends JpaRepository<Court, UUID> {
             SELECT
                 c.id                          AS id,
                 c.name                        AS name,
+                cp.url                        AS coverPhotoUrl,
                 c.address_line                AS addressLine,
                 c.ward                        AS ward,
                 c.district                    AS district,
                 c.city                        AS city,
+
+                c.latitude                    AS latitude,
+                c.longitude                   AS longitude,
+
                 c.hourly_rate                 AS hourlyRate,
+                COALESCE(prs.min_price, c.hourly_rate) AS minPricePerHour,
+                COALESCE(prs.max_price, c.hourly_rate) AS maxPricePerHour,
+                (COALESCE(prs.rule_count, 0) > 0)      AS hasPricingRules,
+
                 c.status                      AS status,
                 c.amenities                   AS amenities,
                 CASE jsonb_typeof(c.amenities::jsonb)
-                    WHEN 'object' THEN (
-                        SELECT COUNT(*) FROM jsonb_each(c.amenities::jsonb)
-                    )
-                    WHEN 'array' THEN jsonb_array_length(c.amenities::jsonb)
+                    WHEN 'object' THEN (SELECT COUNT(*) FROM jsonb_each(c.amenities::jsonb))
+                    WHEN 'array'  THEN jsonb_array_length(c.amenities::jsonb)
                     ELSE 0
                 END AS amenitiesCount,
-                COALESCE(AVG(r.rating), 0)    AS avgRating,
-                COUNT(r.id)                   AS reviewCount
+
+                COALESCE(rv.avg_rating, 0)    AS avgRating,
+                COALESCE(rv.review_count, 0)  AS reviewCount,
+
+                sch.open_time_min             AS openTime,
+                sch.close_time_max            AS closeTime,
+
+                sch.schedules_json::text      AS schedulesJson,
+                prj.pricing_rules_json::text  AS pricingRulesJson
+
             FROM app.courts c
-            LEFT JOIN app.court_reviews r
-                   ON r.court_id = c.id
+
+            LEFT JOIN LATERAL (
+                SELECT p.url
+                FROM app.court_photos p
+                WHERE p.court_id = c.id
+                ORDER BY p.sort_order ASC, p.created_at ASC
+                LIMIT 1
+            ) cp ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    COALESCE(AVG(r.rating), 0) AS avg_rating,
+                    COUNT(*)                   AS review_count
+                FROM app.court_reviews r
+                WHERE r.court_id = c.id
+            ) rv ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    MIN(s.open_time)  AS open_time_min,
+                    MAX(s.close_time) AS close_time_max,
+                    COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                        'dayOfWeek', s.day_of_week,
+                        'openTime',  to_char(s.open_time, 'HH24:MI'),
+                        'closeTime', to_char(s.close_time,'HH24:MI')
+                        )
+                        ORDER BY s.day_of_week
+                    ),
+                    '[]'::jsonb
+                    ) AS schedules_json
+                FROM app.court_schedules s
+                WHERE s.court_id = c.id
+            ) sch ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    MIN(pr.price_per_hour) AS min_price,
+                    MAX(pr.price_per_hour) AS max_price,
+                    COUNT(*)               AS rule_count,
+                    COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                        'dayOfWeek', pr.day_of_week,
+                        'startTime', to_char(pr.start_time,'HH24:MI'),
+                        'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                        'pricePerHour', pr.price_per_hour
+                        )
+                        ORDER BY pr.day_of_week, pr.start_time
+                    ),
+                    '[]'::jsonb
+                    ) AS pricing_rules_json
+                FROM app.court_pricing_rules pr
+                WHERE pr.court_id = c.id
+            ) prj ON TRUE
+
+            LEFT JOIN (
+                SELECT
+                    pr.court_id,
+                    MIN(pr.price_per_hour) AS min_price,
+                    MAX(pr.price_per_hour) AS max_price,
+                    COUNT(*)               AS rule_count
+                FROM app.court_pricing_rules pr
+                GROUP BY pr.court_id
+            ) prs ON prs.court_id = c.id
+
             WHERE c.is_public = TRUE
-              AND c.deleted_at IS NULL
-              AND (:keyword IS NULL OR (
-                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                 OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-              ))
-              AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
-              AND (:district IS NULL OR LOWER(c.district) = LOWER(:district))
-              AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
-              AND (:minRate IS NULL OR c.hourly_rate >= :minRate)
-              AND (:maxRate IS NULL OR c.hourly_rate <= :maxRate)
-            GROUP BY c.id
+            AND c.deleted_at IS NULL
+            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+            ))
+            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
+
+            AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
+            AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
+
+            ORDER BY c.created_at DESC, c.id DESC
             """,
         countQuery = """
             SELECT COUNT(*)
             FROM (
-                SELECT c.id
-                FROM app.courts c
-                WHERE c.is_public = TRUE
-                  AND c.deleted_at IS NULL
-                  AND (:keyword IS NULL OR (
-                        LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                  ))
-                  AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
-                  AND (:district IS NULL OR LOWER(c.district) = LOWER(:district))
-                  AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
-                  AND (:minRate IS NULL OR c.hourly_rate >= :minRate)
-                  AND (:maxRate IS NULL OR c.hourly_rate <= :maxRate)
-                GROUP BY c.id
+            SELECT c.id
+            FROM app.courts c
+            LEFT JOIN (
+                SELECT
+                    pr.court_id,
+                    MIN(pr.price_per_hour) AS min_price,
+                    MAX(pr.price_per_hour) AS max_price
+                FROM app.court_pricing_rules pr
+                GROUP BY pr.court_id
+            ) prs ON prs.court_id = c.id
+            WHERE c.is_public = TRUE
+                AND c.deleted_at IS NULL
+                AND (:keyword IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                ))
+                AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
+                AND (:ward IS NULL OR LOWER(c.ward) = LOWER(:ward))
+                AND (:status IS NULL OR c.status::text = UPPER(TRIM(:status)))
+                AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
+                AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
+            GROUP BY c.id
             ) x
             """,
         nativeQuery = true
-    )
+        )
     Page<PublicCourtDetailDto> findPublicCourtDetailsPaged(
-            @Param("keyword") String keyword,
-            @Param("city") String city,
-            @Param("district") String district,
-            @Param("status") String status,
-            @Param("minRate") BigDecimal minRate,
-            @Param("maxRate") BigDecimal maxRate,
-            Pageable pageable
+        @Param("keyword") String keyword,
+        @Param("city") String city,
+        @Param("ward") String ward,
+        @Param("status") String status,
+        @Param("minRate") BigDecimal minRate,
+        @Param("maxRate") BigDecimal maxRate,
+        Pageable pageable
     );
 }

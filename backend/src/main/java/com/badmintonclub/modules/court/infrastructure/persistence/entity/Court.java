@@ -1,17 +1,19 @@
 package com.badmintonclub.modules.court.infrastructure.persistence.entity;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import com.badmintonclub.modules.court.domain.model.CourtScheduleInput;
+import com.badmintonclub.modules.court.domain.model.PricingRuleInput;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "courts")
@@ -53,9 +55,6 @@ public class Court {
     @Column(name = "hourly_rate", nullable = false, precision = 12, scale = 2)
     private BigDecimal hourlyRate = BigDecimal.ZERO;
 
-    /**
-     * PostgreSQL JSONB mapping (Hibernate 6+)
-     */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private Map<String, Object> amenities = new HashMap<>();
@@ -77,6 +76,31 @@ public class Court {
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
 
+    @OneToMany(mappedBy = "court", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder ASC")
+    @JsonIgnore
+    private List<CourtPhoto> courtPhotos = new ArrayList<>();
+
+    // ====== transient for request/response ======
+    @Transient
+    private List<String> photos;
+
+    @Transient
+    private CourtScheduleInput schedule;
+
+    @Transient
+    private List<PricingRuleInput> pricingRules = new ArrayList<>();
+
+    @JsonIgnore
+    public LocalTime getOpenTime() {
+        return schedule != null ? schedule.getOpenTime() : null;
+    }
+
+    @JsonIgnore
+    public LocalTime getCloseTime() {
+        return schedule != null ? schedule.getCloseTime() : null;
+    }
+
     @PrePersist
     public void prePersist() {
         OffsetDateTime now = OffsetDateTime.now();
@@ -89,14 +113,9 @@ public class Court {
         this.updatedAt = OffsetDateTime.now();
     }
 
-	@PreDestroy
-	public void preDestroy() {
-		this.deletedAt = OffsetDateTime.now();
-	}
-
-	public enum CourtStatus {
-		ACTIVE,
-		INACTIVE,
-		MAINTENANCE
-	}
+    public enum CourtStatus {
+        ACTIVE,
+        INACTIVE,
+        MAINTENANCE
+    }
 }

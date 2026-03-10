@@ -13,10 +13,9 @@ import {http} from "../../../shared/api/http";
 
 /** Try unwrap Spring ApiResponse<T> */
 function unwrapDetails(payload) {
-  if (payload && typeof payload === "object" && "details" in payload) return payload.details;
-  return payload;
+  if (!payload) return null;
+  return payload.details ?? payload.data ?? payload.result ?? payload;
 }
-
 /** Extract a readable message from axios/fetch-like errors */
 function extractErrorMessage(err) {
   // axios style
@@ -26,87 +25,130 @@ function extractErrorMessage(err) {
     err?.response?.data?.details ||
     err?.message;
 
-  return typeof msg === "string" ? msg : "Có lỗi xảy ra";
+  return typeof msg === "string" ? msg : "Something went wrong";
 }
 
+function pickArray(x) {
+  if (Array.isArray(x)) return x;
+  return [];
+}
+
+function normalizePaged(details, fallbackLimit) {
+  // Support shapes:
+  // Spring Page: { content, totalElements, totalPages, number, size, ... }
+  // Custom: { items, total, page, size } (page can be 0-based or 1-based)
+  // Legacy: { data: [...], meta: {...} }
+  if (!details) {
+    return { items: [], total: 0, page0: 0, size: fallbackLimit };
+  }
+
+  // Case A: Spring Page
+  if (Array.isArray(details.content)) {
+    const size = Number(details.size ?? fallbackLimit) || fallbackLimit;
+    const page0 = Number(details.number ?? 0) || 0;
+    const total = Number(details.totalElements ?? details.total ?? details.total_items ?? details.totalItems ?? 0) || 0;
+    return { items: details.content, total, page0, size };
+  }
+
+  // Case B: Custom PagedResponse
+  if (Array.isArray(details.items)) {
+    const size = Number(details.size ?? details.limit ?? fallbackLimit) || fallbackLimit;
+
+    // page might be 0-based or 1-based -> normalize to 0-based
+    const rawPage = details.page ?? details.pageNumber ?? details.number ?? 0;
+    let page0 = Number(rawPage) || 0;
+    if (page0 >= 1 && Number.isInteger(page0)) {
+      
+      if (details.number == null) page0 = page0 - 1;
+    }
+
+    const total = Number(details.total ?? details.totalElements ?? details.total_items ?? details.totalItems ?? details.count ?? 0) || details.items.length;
+    return { items: details.items, total, page0: Math.max(0, page0), size };
+  }
+
+  // Case C: Legacy {data, meta}
+  if (Array.isArray(details.data) || details.meta) {
+    const items = pickArray(details.data);
+    const meta = details.meta || {};
+    const size = Number(meta.size ?? meta.limit ?? fallbackLimit) || fallbackLimit;
+    const page0 = Number(meta.page ?? meta.number ?? 0) || 0;
+    const total = Number(meta.totalElements ?? meta.total ?? items.length) || items.length;
+    return { items, total, page0, size };
+  }
+
+  // Fallback unknown
+  return { items: [], total: 0, page0: 0, size: fallbackLimit };
+}
 
 /**
  * GET /api/courts?keyword&city&district&status&page&size
- * UI needs: {success, message, data:{items,total,page,limit}}
- *
- * @param {{ q?: string, city?: string, district?: string, status?: string, page?: number, limit?: number }} params
+ * Backend: ApiResponse<PagedResponse<CourtResponse>> -> payload.details is the page
  */
 export async function getCourts(params = {}) {
-  const {
-    q = "",
-    city,
-    district,
-    status,
-    page = 1,     // UI page bắt đầu từ 1
-    limit = 12,   // UI limit
-  } = params;
+  const { keyword, city, ward, status, page = 0, size = 12 } = params;
+  console.log("getCourts params:", { keyword, city, ward, status, page, size });
+  const res = await http.get("/api/courts", {
+    params: {
+      keyword: keyword || undefined,
+      city: city || undefined,
+      ward: ward || undefined,
+      status: status || undefined,
+      page: Math.max(0, Number(page) || 0), 
+      size: Number(size) || 12,
+    },
+  });
+  const details = unwrapDetails(res?.data);
+  const { items, total, page0, size: pageSize } = normalizePaged(details, size);
 
-  try {
-    const res = await http.get("/api/courts", {
-      params: {
-        keyword: q || undefined,
-        city: city || undefined,
-        district: district || undefined,
-        status: status || undefined,
-        page: Math.max(0, (page ?? 1) - 1), // BE page bắt đầu từ 0
-        size: limit,
-      },
-    });
-
-    const details = unwrapDetails(res?.data) || {};
-    const items = Array.isArray(details?.data) ? details.data : [];
-    const meta = details?.meta || {};
-
-    return {
-      success: true,
-      data: {
-        items,
-        total: Number(meta?.totalElements ?? items.length),
-        page: Number(meta?.page ?? 0) + 1,          // trả về lại dạng 1-based cho UI
-        limit: Number(meta?.size ?? limit),
-      },
-    };
-  } catch (err) {
-    return { success: false, message: extractErrorMessage(err) };
-  }
+  return {
+    success: true,
+    data: { items, total, page: page0 + 1, limit: pageSize },
+  };
 }
 
 /**
- * GET /api/courts/owner/{ownerId}?keyword&status&page&size
- *
- * @param {string} ownerId UUID string
- * @param {{ q?: string, status?: string, page?: number, limit?: number }} params
+ * GET /api/courts/owner/{ownerId}?keyword&city&ward&district&status&page&size
+ * Backend: ApiResponse<PagedResponse<CourtResponse>> -> payload.details is the page
  */
 export async function getCourtsForOwner(ownerId, params = {}) {
-  const { q = "", status, page = 1, limit = 12 } = params;
+  const {
+    // aliases
+    q,
+    limit,
+
+    // preferred names (sync CourtListPage)
+    keyword,
+    city,
+    ward,
+    district,
+    status,
+    page = 0,
+    size = 12,
+  } = params;
+
+  const finalKeyword = (keyword ?? q ?? "").trim();
+  const finalSize = Number(size ?? limit ?? 12) || 12;
+  const finalPage0 = Math.max(0, Number(page) || 0);
 
   try {
     const res = await http.get(`/api/courts/owner/${ownerId}`, {
       params: {
-        keyword: q || undefined,
-        status: status || undefined,
-        page: Math.max(0, (page ?? 1) - 1),
-        size: limit,
+        keyword: finalKeyword ? finalKeyword : undefined,
+        city: city ? String(city).trim() : undefined,
+        ward: ward ? String(ward).trim() : undefined,
+        district: district ? String(district).trim() : undefined,
+        status: status ? String(status).trim() : undefined,
+        page: finalPage0, 
+        size: finalSize,
       },
     });
 
-    const details = unwrapDetails(res?.data) || {};
-    const items = Array.isArray(details?.data) ? details.data : [];
-    const meta = details?.meta || {};
+    const details = unwrapDetails(res?.data);
+    const { items, total, page0, size: pageSize } = normalizePaged(details, finalSize);
 
     return {
       success: true,
-      data: {
-        items,
-        total: Number(meta?.totalElements ?? items.length),
-        page: Number(meta?.page ?? 0) + 1,
-        limit: Number(meta?.size ?? limit),
-      },
+      data: { items, total, page: page0 + 1, limit: pageSize },
     };
   } catch (err) {
     return { success: false, message: extractErrorMessage(err) };
@@ -151,6 +193,40 @@ export async function deleteCourt(id) {
   try {
     await http.delete(`/api/courts/${id}`);
     return { success: true, data: true };
+  } catch (err) {
+    return { success: false, message: extractErrorMessage(err) };
+  }
+}
+
+/**
+ * POST /api/uploads (multipart)
+ * Backend kỳ vọng trả ApiResponse<{ url: string }> hoặc {details:{url}}
+ * Trả về: { success, data: { url }, message }
+ */
+export async function uploadCourtImage(file) {
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+
+    const res = await http.post("/api/uploads", fd);
+
+    // ApiResponse: { code, status, details: { url, filename, ... } }
+    const api = res?.data;
+    const details = unwrapDetails ? unwrapDetails(api) : api?.details;
+
+    const url =
+      details?.url ||
+      api?.details?.url ||
+      api?.data?.url || // phòng trường hợp backend khác
+      "";
+
+    return {
+      success: true,
+      details: {
+        ...details,
+        url: String(url || ""),
+      },
+    };
   } catch (err) {
     return { success: false, message: extractErrorMessage(err) };
   }

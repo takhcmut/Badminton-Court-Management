@@ -12,79 +12,108 @@ import { CourtHeader } from "../components/CourtHeader";
 import { deleteCourt, getCourtsForOwner } from "../api/courtApi";
 import { CourtFooter } from "../components/CourtFooter";
 
-/** ---------- Helpers ---------- */
-function buildAddress(c) {
-  return (
-    c?.addressLine ||
-    [c?.addressLine, c?.ward, c?.district, c?.city].filter(Boolean).join(", ") ||
-    ""
-  );
+/** ---------- Helpers (sync CourtListPage) ---------- */
+function buildPageItems(page, totalPages) {
+  if (totalPages <= 1) return [1];
+
+  const items = [];
+  const push = (v) => items.push(v);
+
+  const start = Math.max(1, page - 1);
+  const end = Math.min(totalPages, page + 1);
+
+  push(1);
+
+  if (start > 2) push("...");
+
+  for (let p = start; p <= end; p++) {
+    if (p !== 1 && p !== totalPages) push(p);
+  }
+
+  if (end < totalPages - 1) push("...");
+
+  if (totalPages !== 1) push(totalPages);
+  return items.filter((v, i) => items.indexOf(v) === i);
 }
 
-function normalizeStatus(raw) {
-  const s =
-    raw?.status ??
-    raw?.state ??
-    raw?.courtStatus ??
-    (typeof raw?.isActive === "boolean" ? (raw.isActive ? "ACTIVE" : "INACTIVE") : "");
-  return String(s ?? "").trim().toUpperCase();
+function normalizePaged(details, fallbackLimit) {
+  const d = details || {};
+  const items = d.items || d.content || [];
+  const total =
+    (typeof d.total === "number" && d.total) ||
+    (typeof d.totalElements === "number" && d.totalElements) ||
+    0;
+
+  const page0 =
+    (typeof d.page === "number" && d.page) ||
+    (typeof d.number === "number" && d.number) ||
+    0;
+
+  const size =
+    (typeof d.size === "number" && d.size) ||
+    (typeof d.limit === "number" && d.limit) ||
+    fallbackLimit;
+
+  return { items, total, page0, size };
+}
+
+function buildAddress(c) {
+  const line = String(c?.addressLine || "").trim();
+  const ward = String(c?.ward || "").trim();
+  const district = String(c?.district || "").trim();
+  const city = String(c?.city || "").trim();
+
+  const tail = [ward, district, city].filter(Boolean).join(", ");
+  if (!line) return tail;
+  if (!tail) return line;
+  return `${line}, ${tail}`;
 }
 
 function toOwnerRow(c) {
+  const open = String(c?.openTime || "").trim();
+  const close = String(c?.closeTime || "").trim();
+
+  const st = getStatusMeta(c?.status);
+
   return {
     id: c?.id,
     name: c?.name,
     address: buildAddress(c),
 
-    rating: c?.rating ?? c?.ratingAvg ?? c?.rating_avg ?? 0,
-    reviews: c?.reviews ?? c?.reviewCount ?? c?.review_count ?? 0,
+    rating: c?.rating ?? c?.avgRating ?? 0,
+    reviews: c?.totalReviews ?? c?.reviewCount ?? 0,
 
-    operatingHours: c?.operatingHours ?? c?.operating_hours ?? "-",
-    basePriceVndPerHour: c?.basePriceVndPerHour ?? c?.hourlyRate ?? c?.hourly_rate ?? 0,
-    amenitiesCount: c?.amenitiesCount ?? c?.amenities_count ?? 0,
+    operatingHours: open && close ? `${open} - ${close}` : "-",
+    basePriceVndPerHour: c?.hourlyRate ?? c?.baseHourlyRate ?? 0,
+    amenitiesCount: c?.amenitiesCount ?? 0,
 
-    activeBookings: c?.activeBookings ?? c?.active_bookings ?? 0,
-    revenueVnd: c?.revenueVnd ?? c?.revenue_vnd ?? 0,
+    activeBookings: 0,
+    revenueVnd: 0,
 
-    // phục vụ filter giống CourtListPage naming
-    city: (c?.city ?? c?.province ?? c?.address?.city ?? "").trim(),
-    district: (c?.district ?? c?.ward ?? c?.address?.district ?? c?.address?.ward ?? "").trim(),
-    status: normalizeStatus(c),
+    city: String(c?.city || "").trim(),
+    ward: String(c?.ward || "").trim(),
+    district: String(c?.district || "").trim(),
+    status: String(c?.status || "").trim(),
+
+    statusLabel: st.label,
+    statusCls: st.cls,
 
     raw: c,
   };
 }
 
-function textIncludes(hay, needle) {
-  if (!needle) return true;
-  return String(hay ?? "").toLowerCase().includes(String(needle).toLowerCase());
-}
-
-function buildPageItems(totalPages, page) {
-  // kiểu  ‹  1 2 3 ... n  ›
-  if (totalPages <= 1) return [1];
-  const maxBtns = 5;
-  const half = Math.floor(maxBtns / 2);
-
-  const clamp = (n) => Math.max(1, Math.min(totalPages, n));
-  let start = clamp(page - half);
-  let end = clamp(page + half);
-
-  if (end - start + 1 < maxBtns) {
-    if (start === 1) end = clamp(start + maxBtns - 1);
-    else if (end === totalPages) start = clamp(end - maxBtns + 1);
+function getStatusMeta(statusRaw) {
+  const s = String(statusRaw || "").trim().toUpperCase();
+  switch (s) {
+    case "ACTIVE":
+      return { label: "ACTIVE", cls: "badgeActive" };
+    case "INACTIVE":
+      return { label: "INACTIVE", cls: "badgeInactive" };
+    case "MAINTENANCE":
+      return { label: "MAINTENANCE", cls: "badgeMaintenance" };
+    default:
+      return { label: s || "-", cls: "badgeDefault" };
   }
-
-  const out = [];
-  if (start > 1) out.push(1);
-  if (start > 2) out.push("...");
-
-  for (let p = start; p <= end; p++) out.push(p);
-
-  if (end < totalPages - 1) out.push("...");
-  if (end < totalPages) out.push(totalPages);
-
-  return out;
 }
 
 export function OwnerListPage() {
@@ -97,34 +126,61 @@ export function OwnerListPage() {
 
   /** ---- Applied filters ---- */
   const [city, setCity] = useState("");
-  const [district, setDistrict] = useState("");
+  const [ward, setWard] = useState("");
+  const [cityPool, setCityPool] = useState([]); // string[]
+  const [wardPoolByCity, setWardPoolByCity] = useState({}); // { [city]: string[] }
   const [status, setStatus] = useState("");
+  const [district, setDistrict] = useState("");
 
   /** ---- Draft filters ---- */
   const [draftCity, setDraftCity] = useState("");
-  const [draftDistrict, setDraftDistrict] = useState("");
+  const [draftWard, setDraftWard] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
 
   /** ---- Pagination ---- */
   const [page, setPage] = useState(1);
-  const limit = 3; // giống mockup owner (3 cards / trang). đổi nếu muốn
+  const limit = 6;
 
   /** ---- Data ---- */
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [allItems, setAllItems] = useState([]); // full list mapped
   const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
 
-  /** ---- Load (owner API lấy 1 lần, paginate client-side) ---- */
+  /** ---- q đổi => về page 1 ---- */
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQ]);
+
+  const queryParams = useMemo(() => {
+    const page0 = Math.max(0, page - 1);
+
+    const cityTrim = typeof city === "string" ? city.trim() : "";
+    const wardTrim = typeof ward === "string" ? ward.trim() : "";
+    const districtTrim = typeof district === "string" ? district.trim() : "";
+    const statusTrim = typeof status === "string" ? status.trim() : "";
+    const keywordTrim = typeof debouncedQ === "string" ? debouncedQ.trim() : "";
+
+    return {
+      keyword: keywordTrim ? keywordTrim : undefined,
+      city: cityTrim ? cityTrim : undefined,
+      ward: wardTrim ? wardTrim : undefined,
+      district: districtTrim ? districtTrim : undefined,
+      status: statusTrim ? statusTrim : undefined,
+      page: page0,
+      size: limit,
+    };
+  }, [debouncedQ, city, ward, district, status, page, limit]);
+
+  /** ---- Load from backend (server paging) ---- */
   useEffect(() => {
     let cancelled = false;
 
     async function run() {
       if (!ownerId) {
         setError("Thiếu ownerId (chưa đăng nhập hoặc chưa lưu userId).");
-        setAllItems([]);
+        setPageData({ items: [], total: 0, page: 1, limit });
         return;
       }
 
@@ -132,17 +188,32 @@ export function OwnerListPage() {
       setError("");
 
       try {
-        const res = await getCourtsForOwner(ownerId, { page: 1, limit: 50 });
+        const res = await getCourtsForOwner(ownerId, queryParams);
         if (!res.success) throw new Error(res.message || "Request failed");
+
         const mapped = (res.data?.items || []).map(toOwnerRow);
 
-        if (!cancelled) {
-          setAllItems(mapped);
-        }
+        // backend trả page (1-based) nhưng ta normalize lại theo queryParams để chắc chắn
+        const details = {
+          items: mapped,
+          total: res.data?.total ?? 0,
+          page: (queryParams.page ?? 0), // 0-based
+          size: queryParams.size ?? limit,
+        };
+        const norm = normalizePaged(details, limit);
+
+        const nextPageData = {
+          items: norm.items || [],
+          total: norm.total || 0,
+          page: (norm.page0 || 0) + 1,
+          limit: norm.size || limit,
+        };
+
+        if (!cancelled) setPageData(nextPageData);
       } catch (e) {
         if (!cancelled) {
-          setError(e?.message || "Có lỗi xảy ra");
-          setAllItems([]);
+          setError(e?.message || "Something went wrong");
+          setPageData({ items: [], total: 0, page: 1, limit });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -153,61 +224,64 @@ export function OwnerListPage() {
     return () => {
       cancelled = true;
     };
-  }, [ownerId]);
+  }, [ownerId, queryParams, limit]);
 
-  /** ---- Khi q thay đổi => về page 1 (sync CourtListPage) ---- */
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedQ]);
-
-  /** ---- Options (chỉ lấy từ data hiện có) ---- */
-  const provinceOptions = useMemo(() => {
-    const s = new Set();
-    for (const c of allItems) {
-      const v = (c?.city || "").trim();
-      if (v) s.add(v);
-    }
-    return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [allItems]);
-
+  const provinceOptions = useMemo(() => cityPool, [cityPool]);
   const wardOptions = useMemo(() => {
-    const s = new Set();
-    for (const c of allItems) {
-      const cCity = (c?.city || "").trim();
-      const cWard = (c?.district || "").trim();
-      if (!cWard) continue;
-      // district/ward phụ thuộc province draft đang chọn
-      if (!draftCity || cCity === draftCity) s.add(cWard);
-    }
-    return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [allItems, draftCity]);
+    if (!draftCity) return [];
+    return wardPoolByCity[draftCity] || [];
+  }, [draftCity, wardPoolByCity]);
 
   const statusOptions = useMemo(() => {
-    // nếu data có status khác ACTIVE/INACTIVE thì vẫn show luôn
-    const s = new Set();
-    for (const c of allItems) {
-      const v = (c?.status || "").trim();
-      if (v) s.add(v);
-    }
-    const arr = Array.from(s);
-    const preferred = ["ACTIVE", "INACTIVE", "MAINTENANCE"];
-    const rest = arr.filter((x) => !preferred.includes(x)).sort((a, b) => a.localeCompare(b));
-    return preferred.filter((x) => arr.includes(x)).concat(rest);
-  }, [allItems]);
+    return [
+      { value: "", label: "All" },
+      { value: "ACTIVE", label: "ACTIVE" },
+      { value: "INACTIVE", label: "INACTIVE" },
+      { value: "MAINTENANCE", label: "MAINTENANCE" },
+    ];
+  }, []);
 
-  /** ---- Sync draft khi mở panel (sync CourtListPage) ---- */
+  /** ---- Sync draft khi mở panel ---- */
   useEffect(() => {
     if (showFilters) {
       setDraftCity(city);
-      setDraftDistrict(district);
+      setDraftWard(ward);
       setDraftStatus(status);
     }
-  }, [showFilters, city, district, status]);
+  }, [showFilters, city, ward, status]);
+  useEffect(() => {
 
-  /** ---- Apply/Clear (sync CourtListPage) ---- */
+    const items = pageData.items || [];
+    if (!items.length) return;
+
+    setCityPool((prev) => {
+      const s = new Set(prev);
+      for (const it of items) {
+        const c = String(it?.city || "").trim();
+        if (c) s.add(c);
+      }
+      return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
+    });
+
+    setWardPoolByCity((prev) => {
+      const next = { ...prev };
+      for (const it of items) {
+        const c = String(it?.city || "").trim();
+        const w = String(it?.ward || "").trim();
+        if (!c || !w) continue;
+        const arr = next[c] ? next[c].slice() : [];
+        if (!arr.includes(w)) arr.push(w);
+        arr.sort((a, b) => a.localeCompare(b, "vi"));
+        next[c] = arr;
+      }
+      return next;
+    });
+  }, [pageData.items]);
+
+  /** ---- Apply/Clear ---- */
   const onApplyFilters = () => {
     setCity(draftCity);
-    setDistrict(draftDistrict);
+    setWard(draftWard);
     setStatus(draftStatus);
     setPage(1);
     setShowFilters(false);
@@ -215,58 +289,30 @@ export function OwnerListPage() {
 
   const onClearFilters = () => {
     setDraftCity("");
-    setDraftDistrict("");
+    setDraftWard("");
     setDraftStatus("");
 
     setCity("");
-    setDistrict("");
+    setWard("");
     setStatus("");
     setPage(1);
   };
 
-  /** ---- Filter + search + paginate (client-side) ---- */
-  const filtered = useMemo(() => {
-    const qv = (debouncedQ || "").trim().toLowerCase();
-
-    return allItems.filter((c) => {
-      if (city && (c.city || "").trim() !== city) return false;
-      if (district && (c.district || "").trim() !== district) return false;
-      if (status && (c.status || "").trim() !== status) return false;
-
-      if (!qv) return true;
-
-      // search theo name + address (hợp lý cho owner)
-      const hay = `${c.name || ""} | ${c.address || ""} | ${c.city || ""} | ${c.district || ""}`.toLowerCase();
-      return hay.includes(qv);
-    });
-  }, [allItems, debouncedQ, city, district, status]);
+  /** ---- Pagination derived ---- */
+  const totalPages = Math.max(1, Math.ceil((pageData.total || 0) / limit));
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
+  const pageItems = useMemo(() => buildPageItems(page, totalPages), [page, totalPages]);
 
   useEffect(() => {
-    const total = filtered.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const safePage = Math.max(1, Math.min(page, totalPages));
-    const start = (safePage - 1) * limit;
+    if (!loading && !error && page > totalPages) setPage(totalPages);
+  }, [totalPages, loading, error, page]);
 
-    setPageData({
-      items: filtered.slice(start, start + limit),
-      total,
-      page: safePage,
-      limit,
-    });
-
-    if (safePage !== page) setPage(safePage);
-  }, [filtered, page, limit]);
-
-  const totalPages = Math.max(1, Math.ceil(pageData.total / limit));
-  const pageItems = useMemo(() => buildPageItems(totalPages, pageData.page), [totalPages, pageData.page]);
-
-  /** ---- Stats (giữ như cũ, tính trên toàn bộ items) ---- */
   const stats = useMemo(() => {
-    const totalCourts = allItems.length;
-    const activeBookings = allItems.reduce((s, c) => s + (Number(c.activeBookings) || 0), 0);
-    const revenueVnd = allItems.reduce((s, c) => s + (Number(c.revenueVnd) || 0), 0);
-    return { totalCourts, activeBookings, revenueVnd };
-  }, [allItems]);
+
+    const totalCourts = pageData.total || 0;
+    return { totalCourts, activeBookings: 0, revenueVnd: 0 };
+  }, [pageData.total]);
 
   /** ---- Actions ---- */
   const onAddCourt = () => navigate("/owner/courts/new");
@@ -288,14 +334,19 @@ export function OwnerListPage() {
       const res = await deleteCourt(court.id);
       if (!res.success) throw new Error(res.message || "Delete failed");
 
-      // reload list
-      const reload = await getCourtsForOwner(ownerId, { page: 1, limit: 50 });
+      // reload current page with same filters
+      const reload = await getCourtsForOwner(ownerId, queryParams);
       if (!reload.success) throw new Error(reload.message || "Reload failed");
-      setAllItems((reload.data?.items || []).map(toOwnerRow));
 
-      setPage(1);
+      const mapped = (reload.data?.items || []).map(toOwnerRow);
+      setPageData({
+        items: mapped,
+        total: reload.data?.total ?? 0,
+        page: reload.data?.page ?? (queryParams.page ?? 0) + 1,
+        limit: reload.data?.limit ?? limit,
+      });
     } catch (e) {
-      setError(e?.message || "Có lỗi xảy ra khi xoá");
+      setError(e?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -303,9 +354,6 @@ export function OwnerListPage() {
 
   const onManageSlots = (court) => alert(`TODO: Manage slots & pricing: ${court.name}`);
   const onViewBookings = (court) => alert(`TODO: View bookings: ${court.name}`);
-
-  const canPrev = pageData.page > 1;
-  const canNext = pageData.page < totalPages;
 
   return (
     <div className={styles.wrap}>
@@ -343,24 +391,20 @@ export function OwnerListPage() {
           </div>
         </div>
 
-        {/* ===== Search + Filter (sync CourtListPage) ===== */}
+        {/* ===== Search + Filter ===== */}
         <div className={styles.searchBarWrapper}>
           <div className={styles.searchInputGroup}>
             <FaMagnifyingGlass className={styles.searchIcon} />
             <input
               className={styles.searchInput}
-              placeholder="Tìm sân..."
+              placeholder="Search courts..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
 
-          <button
-            type="button"
-            className={styles.filterBtn}
-            onClick={() => setShowFilters((v) => !v)}
-          >
-            <FaFilter className={styles.filterIcon} /> Bộ lọc
+          <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
+            <FaFilter className={styles.filterIcon} /> Filters
           </button>
         </div>
 
@@ -375,7 +419,7 @@ export function OwnerListPage() {
                   onChange={(e) => {
                     const next = e.target.value;
                     setDraftCity(next);
-                    setDraftDistrict("");
+                    setDraftWard("");
                   }}
                 >
                   <option value="">All</option>
@@ -391,11 +435,13 @@ export function OwnerListPage() {
                 <label className={styles.filterLabel}>Ward</label>
                 <select
                   className={styles.filterSelect}
-                  value={draftDistrict}
-                  onChange={(e) => setDraftDistrict(e.target.value)}
-                  disabled={!wardOptions.length}
+                  value={draftWard}
+                  onChange={(e) => {
+                    setDraftWard(e.target.value);
+                  }}
+                  disabled={!draftCity}
                 >
-                  <option value="">All</option>
+                  <option value="">{draftCity ? "All" : "Select a province first"}</option>
                   {wardOptions.map((w) => (
                     <option key={w} value={w}>
                       {w}
@@ -411,11 +457,9 @@ export function OwnerListPage() {
                   value={draftStatus}
                   onChange={(e) => setDraftStatus(e.target.value)}
                 >
-                  <option value="">All</option>
-                  {/* ưu tiên show theo data nếu có, fallback 3 option nếu trống */}
-                  {(statusOptions.length ? statusOptions : ["ACTIVE", "INACTIVE", "MAINTENANCE"]).map((s) => (
-                    <option key={s} value={s}>
-                      {s}
+                  {statusOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
@@ -440,26 +484,25 @@ export function OwnerListPage() {
         {/* ===== Result Row ===== */}
         <div className={styles.resultRow}>
           <div className={styles.resultCount}>
-            {loading ? "Đang tải..." : `Đã tìm thấy ${pageData.total} sân`}
+            Found {pageData.total} courts
           </div>
           {error ? <div className={styles.errorText}>{error}</div> : null}
         </div>
 
-        {/* ===== List (cards giữ layout cũ) ===== */}
-        {loading && <div className={styles.stateText}>Đang tải dữ liệu...</div>}
-        {!loading && !error && pageData.items.length === 0 && (
-          <div className={styles.stateText}>Không có sân phù hợp.</div>
+        {/* ===== List ===== */}
+        {loading && <div className={styles.stateText}>Loading data...</div>}
+        {!loading && !error && (pageData.items?.length || 0) === 0 && (
+          <div className={styles.stateText}>No matching courts found.</div>
         )}
 
         {!loading &&
           !error &&
-          pageData.items.map((c) => (
+          (pageData.items || []).map((c) => (
             <section className={styles.court} key={c.id}>
               <div className={styles.courtBody}>
                 <div className={styles.courtTop}>
                   <div>
                     <h3 className={styles.courtTitle}>{c.name}</h3>
-
                     <div className={styles.meta}>
                       <div className={styles.metaRow}>
                         <IconLocation className={styles.metaIcon} />
@@ -509,6 +552,11 @@ export function OwnerListPage() {
                     <span className={styles.k}>Amenities</span>
                     <span className={styles.v}>{c.amenitiesCount} features</span>
                   </div>
+
+                  <div className={styles.detail}>
+                    <span className={styles.k}>Status</span>
+                    <span className={styles.v}>{c.status || ""}</span>
+                  </div>
                 </div>
               </div>
 
@@ -526,7 +574,7 @@ export function OwnerListPage() {
           ))}
 
         {/* ===== Pagination UI ===== */}
-        {!loading && !error && pageData.total > 0 && (
+        {!loading && !error && (pageData.total || 0) > 0 && (
           <div className={styles.pagination}>
             <button
               type="button"
@@ -548,7 +596,7 @@ export function OwnerListPage() {
                   <button
                     key={it}
                     type="button"
-                    className={`${styles.pageBtn} ${it === pageData.page ? styles.pageActive : ""}`}
+                    className={`${styles.pageBtn} ${it === page ? styles.pageActive : ""}`}
                     onClick={() => setPage(it)}
                   >
                     {it}

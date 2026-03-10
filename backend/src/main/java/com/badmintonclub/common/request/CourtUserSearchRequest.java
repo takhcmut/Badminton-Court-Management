@@ -1,5 +1,7 @@
 package com.badmintonclub.common.request;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -14,14 +16,20 @@ public class CourtUserSearchRequest {
     @Size(max = 100, message = "keyword tối đa 100 ký tự")
     private String keyword;
 
-    @Size(max = 100, message = "city tối đa 100 ký tự")
+    @Size(max = 60, message = "city tối đa 100 ký tự")
     private String city;
 
-    @Size(max = 100, message = "district tối đa 100 ký tự")
-    private String district;
+    @Size(max = 60, message = "ward tối đa 100 ký tự")
+    private String ward;
 
-    @Pattern(regexp = "^(ACTIVE|INACTIVE|PENDING)?$", message = "status chỉ nhận: ACTIVE, INACTIVE, PENDING")
+    @Pattern(regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$", message = "status chỉ nhận: ACTIVE, INACTIVE, PENDING")
     private String status;
+
+    @Min(value = 0, message = "minRate phải >= 0")
+    private BigDecimal minRate;
+
+    @Min(value = 0, message = "maxRate phải >= 0")
+    private BigDecimal maxRate;
 
     @Min(value = 0, message = "page phải >= 0")
     private Integer page = 0;
