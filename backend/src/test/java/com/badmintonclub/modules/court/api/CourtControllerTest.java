@@ -1,9 +1,8 @@
 package com.badmintonclub.modules.court.api;
 
 import com.badmintonclub.common.request.CourtRequest;
-import com.badmintonclub.common.response.CourtOwnerViewResponse;
-import com.badmintonclub.common.response.CourtUserViewResponse;
-import com.badmintonclub.modules.court.domain.CourtService;
+import com.badmintonclub.common.response.CourtResponse;
+import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +23,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +98,8 @@ class CourtControllerTest {
         testCourtRequest.setLatitude(new BigDecimal("10.7769"));
         testCourtRequest.setLongitude(new BigDecimal("106.7009"));
         testCourtRequest.setHourlyRate(new BigDecimal("100000.00"));
+        testCourtRequest.setOpenTime(LocalTime.of(6, 0));
+        testCourtRequest.setCloseTime(LocalTime.of(22, 0));
         testCourtRequest.setAmenities(Map.of("parking", true, "wifi", true));
         testCourtRequest.setIsPublic(true);
         testCourtRequest.setStatus(CourtStatus.ACTIVE);
@@ -110,7 +112,7 @@ class CourtControllerTest {
         @Test
         @DisplayName("Should create court successfully with valid request")
         void createCourt_WithValidRequest_ReturnsCreated() throws Exception {
-            when(courtService.createCourt(any(Court.class))).thenReturn(testCourt);
+            when(courtService.insertCourt(any(Court.class))).thenReturn(testCourt);
 
             mockMvc.perform(post("/api/courts")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -121,7 +123,7 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.name").value("Test Badminton Court"))
                     .andExpect(jsonPath("$.details.addressLine").value("123 Test Street"));
 
-            verify(courtService, times(1)).createCourt(any(Court.class));
+            verify(courtService, times(1)).insertCourt(any(Court.class));
         }
 
         @Test
@@ -134,7 +136,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
 
         @Test
@@ -147,7 +149,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
 
         @Test
@@ -160,7 +162,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
 
         @Test
@@ -173,7 +175,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
 
         @Test
@@ -186,7 +188,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
 
         @Test
@@ -199,7 +201,7 @@ class CourtControllerTest {
                     .content(objectMapper.writeValueAsString(testCourtRequest)))
                     .andExpect(status().isBadRequest());
 
-            verify(courtService, never()).createCourt(any(Court.class));
+            verify(courtService, never()).insertCourt(any(Court.class));
         }
     }
 
@@ -264,7 +266,7 @@ class CourtControllerTest {
         @Test
         @DisplayName("Should return list of courts for user")
         void getCourtsForUser_ReturnsCourtList() throws Exception {
-            CourtUserViewResponse courtView = CourtUserViewResponse.builder()
+            CourtResponse courtView = CourtResponse.builder()
                     .id(testCourtId)
                     .name("Test Badminton Court")
                     .addressLine("123 Test Street")
@@ -274,11 +276,11 @@ class CourtControllerTest {
                     .totalReviews(10L)
                     .build();
             
-            PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+            PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of(courtView))
             );
 
-            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts")
                         .param("page", "0")
@@ -291,23 +293,25 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.data[0].rating").value(4.5))
                     .andExpect(jsonPath("$.details.data[0].totalReviews").value(10));
 
-            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any());
+            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any(), any(), any());
         }
 
         @Test
         @DisplayName("Should pass filters to service")
         void getCourtsForUser_WithFilters_PassesFiltersToService() throws Exception {
-            PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+            PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of())
             );
 
-            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts")
                         .param("keyword", "Badminton")
                         .param("city", "HCM")
-                        .param("district", "D1")
+                        .param("ward", "Ward1")
                         .param("status", "ACTIVE")
+                        .param("minRate", "50000")
+                        .param("maxRate", "200000")
                         .param("page", "1")
                         .param("size", "20"))
                     .andExpect(status().isOk());
@@ -316,8 +320,10 @@ class CourtControllerTest {
             verify(courtService).getCourtsForUser(
                 eq("Badminton"), 
                 eq("HCM"), 
-                eq("D1"), 
+                eq("Ward1"), 
                 eq("ACTIVE"), 
+                eq(new BigDecimal("50000")),
+                eq(new BigDecimal("200000")),
                 any(Pageable.class)
             );
         }
@@ -325,11 +331,11 @@ class CourtControllerTest {
         @Test
         @DisplayName("Should return empty list when no courts exist")
         void getCourtsForUser_WhenNoCourts_ReturnsEmptyList() throws Exception {
-             PagedResponse<CourtUserViewResponse> pagedResponse = PagedResponse.from(
+             PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of())
             );
 
-            when(courtService.getCourtsForUser(any(), any(), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForUser(any(), any(), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts"))
                     .andExpect(status().isOk())
@@ -337,7 +343,7 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.data").isArray())
                     .andExpect(jsonPath("$.details.data").isEmpty());
 
-            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any());
+            verify(courtService, times(1)).getCourtsForUser(any(), any(), any(), any(), any(), any(), any());
         }
     }
 
@@ -348,7 +354,7 @@ class CourtControllerTest {
         @Test
         @DisplayName("Should return list of courts for owner")
         void getCourtsForOwner_ReturnsCourtList() throws Exception {
-            CourtOwnerViewResponse courtView = CourtOwnerViewResponse.builder()
+            CourtResponse courtView = CourtResponse.builder()
                     .id(testCourtId)
                     .name("Test Badminton Court")
                     .addressLine("123 Test Street")
@@ -360,11 +366,11 @@ class CourtControllerTest {
                     .totalReviews(10L)
                     .build();
 
-            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+            PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of(courtView))
             );
 
-            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
                     .andExpect(status().isOk())
@@ -376,20 +382,22 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.data[0].closeTime").value("22:00"))
                     .andExpect(jsonPath("$.details.data[0].amenitiesCount").value(2));
 
-            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any());
+            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any(), any(), any());
         }
 
         @Test
         @DisplayName("Should pass filters to service")
         void getCourtsForOwner_WithFilters_PassesFiltersToService() throws Exception {
-            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+            PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of())
             );
 
-            when(courtService.getCourtsForOwner(any(), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForOwner(any(), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId)
                         .param("keyword", "Tennis")
+                        .param("city", "HCM")
+                        .param("ward", "Ward1")
                         .param("status", "INACTIVE")
                         .param("page", "0")
                         .param("size", "5"))
@@ -397,7 +405,9 @@ class CourtControllerTest {
 
             verify(courtService).getCourtsForOwner(
                 eq(testOwnerId),
-                eq("Tennis"), 
+                eq("Tennis"),
+                eq("HCM"),
+                eq("Ward1"),
                 eq("INACTIVE"),
                 any(Pageable.class)
             );
@@ -406,11 +416,11 @@ class CourtControllerTest {
         @Test
         @DisplayName("Should return empty list when owner has no courts")
         void getCourtsForOwner_WhenNoCourts_ReturnsEmptyList() throws Exception {
-            PagedResponse<CourtOwnerViewResponse> pagedResponse = PagedResponse.from(
+            PagedResponse<CourtResponse> pagedResponse = PagedResponse.from(
                 new org.springframework.data.domain.PageImpl<>(List.of())
             );
 
-            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any())).thenReturn(pagedResponse);
+            when(courtService.getCourtsForOwner(eq(testOwnerId), any(), any(), any(), any(), any())).thenReturn(pagedResponse);
 
             mockMvc.perform(get("/api/courts/owner/{ownerId}", testOwnerId))
                     .andExpect(status().isOk())
@@ -418,7 +428,7 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.data").isArray())
                     .andExpect(jsonPath("$.details.data").isEmpty());
 
-            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any());
+            verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any(), any(), any());
         }
     }
 }

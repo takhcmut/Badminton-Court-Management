@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.court.infrastructure.persistence.jpa;
 
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.stereotype.Repository;
 
@@ -114,5 +115,10 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
             .setParameter("isPublic", isPublic)
             .setParameter("status", status)
             .executeUpdate();
+    }
+
+    @Override
+    public void replaceCourtPhotos(UUID courtId, List<String> photoUrls) {
+        // TODO: Implement photo replacement logic
     }
 }

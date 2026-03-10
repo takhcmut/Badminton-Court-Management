@@ -187,16 +187,6 @@ class CourtEntityTest {
             assertThat(court.getCreatedAt()).isEqualTo(originalCreatedAt);
             assertThat(court.getUpdatedAt()).isAfterOrEqualTo(originalUpdatedAt);
         }
-
-        @Test
-        @DisplayName("preDestroy should set deletedAt")
-        void preDestroy_SetsDeletedAt() {
-            assertThat(court.getDeletedAt()).isNull();
-
-            court.preDestroy();
-
-            assertThat(court.getDeletedAt()).isNotNull();
-        }
     }
 
     // =========================================================
@@ -226,7 +216,13 @@ class CourtEntityTest {
                 new HashMap<>(amenities),
                 false,
                 Court.CourtStatus.MAINTENANCE,
-                null, null, null
+                null, // createdAt
+                null, // updatedAt
+                null, // deletedAt
+                null, // courtPhotos
+                null, // photos (transient)
+                null, // schedule (transient)
+                null  // pricingRules (transient)
             );
 
             assertThat(fullCourt.getId()).isEqualTo(id);

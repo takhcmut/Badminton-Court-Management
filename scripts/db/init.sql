@@ -22,6 +22,9 @@ CREATE EXTENSION IF NOT EXISTS btree_gist; -- exclusion constraint for booking o
 CREATE SCHEMA IF NOT EXISTS app;
 SET search_path = app, public;
 
+-- Encoding error handling: ensure all text columns are UTF-8
+SET client_encoding = 'UTF8';
+
 -- =========================================================
 -- 1) ENUMs (Aligned with business doc)
 -- =========================================================
