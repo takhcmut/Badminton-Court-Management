@@ -3,6 +3,7 @@ package com.badmintonclub.modules.court.infrastructure.persistence.jpa;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtSchedule;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 @Repository

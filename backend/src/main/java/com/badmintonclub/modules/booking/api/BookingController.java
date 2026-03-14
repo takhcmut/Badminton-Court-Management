@@ -1,0 +1,36 @@
+package com.badmintonclub.modules.booking.api;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.badmintonclub.common.request.booking.CreateBookingRequest;
+import com.badmintonclub.common.response.ApiResponse;
+import com.badmintonclub.common.response.booking.BookingOrderResponse;
+import com.badmintonclub.modules.booking.application.CreateBooking;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/bookings")
+@RequiredArgsConstructor
+public class BookingController {
+
+    private final CreateBooking createBooking;
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<BookingOrderResponse>> createBooking(
+            @Valid @RequestBody CreateBookingRequest request
+    ) {
+        BookingOrderResponse response = createBooking.execute(request);
+
+        ApiResponse<BookingOrderResponse> apiResponse = ApiResponse.<BookingOrderResponse>builder()
+                .code("BOOKING_CREATED")
+                .status(HttpStatus.CREATED)
+                .details(response)
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(apiResponse);
+    }
+}

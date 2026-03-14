@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { FaFilter, FaMagnifyingGlass } from "react-icons/fa6";
+import { useNavigate } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
 import { getCourts } from "../api/courtApi";
+import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtCard } from "../components/CourtCard";
+import { IconFilter } from "../components/icons/IconFilter";
+import { IconSearch } from "../components/icons/IconSearch";
 import styles from "./CourtListPage.module.css";
-import { CourtFooter } from "../components/CourtFooter";
 
 function buildPageItems(page, totalPages) {
   if (totalPages <= 1) return [1];
@@ -32,7 +34,6 @@ function buildPageItems(page, totalPages) {
 }
 
 function normalizePaged(details, fallbackLimit) {
-  // chấp nhận nhiều kiểu PagedResponse để FE không chết nếu BE đổi tên field
   const d = details || {};
   const items = d.items || d.content || [];
   const total =
@@ -40,7 +41,6 @@ function normalizePaged(details, fallbackLimit) {
     (typeof d.totalElements === "number" && d.totalElements) ||
     0;
 
-  // page BE là 0-based
   const page0 =
     (typeof d.page === "number" && d.page) ||
     (typeof d.number === "number" && d.number) ||
@@ -53,6 +53,7 @@ function normalizePaged(details, fallbackLimit) {
 
   return { items, total, page0, size };
 }
+
 const STATUS_META = {
   ACTIVE: { label: "Active", cls: "statusActive" },
   INACTIVE: { label: "Inactive", cls: "statusInactive" },
@@ -71,48 +72,34 @@ export const statusOptions = [
   { value: "MAINTENANCE", label: "Maintenance" },
 ];
 
-/**
- * role:
- * - "GUEST" (default)
- * - "OWNER"
- */
 export function CourtListPage({ role = "GUEST" }) {
-  // role
+  const navigate = useNavigate();
   const isOwner = role === "OWNER";
 
-  // search
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
-  // applied filters
   const [city, setCity] = useState("");
   const [ward, setWard] = useState("");
-  const [status, setStatus] = useState(""); 
+  const [status, setStatus] = useState("");
 
-  // draft filters (UI panel)
   const [draftCity, setDraftCity] = useState("");
   const [draftWard, setDraftWard] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
 
-  // pagination + data
   const [page, setPage] = useState(1);
   const limit = 12;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // GIỮ shape pageData như bạn đang dùng (page 1-based cho UI)
   const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
-
-  // ===== filter options aggregate (FIX: không phụ thuộc trang hiện tại) =====
   const [filterAgg, setFilterAgg] = useState({ cities: [], wardsByCity: {} });
 
-  // q đổi => về page 1
   useEffect(() => setPage(1), [debouncedQ]);
 
-  // ====== PARAMS: map đúng BE (cho list paging hiện tại) ======
   const queryParams = useMemo(() => {
     const page0 = Math.max(0, page - 1);
 
@@ -131,7 +118,6 @@ export function CourtListPage({ role = "GUEST" }) {
     };
   }, [debouncedQ, city, ward, status, page, limit]);
 
-  // fetch list theo paging + applied filters
   useEffect(() => {
     let cancelled = false;
 
@@ -164,13 +150,12 @@ export function CourtListPage({ role = "GUEST" }) {
     };
   }, [queryParams, limit]);
 
-  // ====== FIX: fetch province/ward options từ TẤT CẢ pages (không dính status/keyword/page) ======
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       try {
-        const size = 200; // batch size khi quét options
+        const size = 200;
         const firstRes = await getCourts({ page: 0, size });
         const firstDetails = firstRes?.data ?? firstRes?.details ?? firstRes;
         const firstNorm = normalizePaged(firstDetails, size);
@@ -178,7 +163,7 @@ export function CourtListPage({ role = "GUEST" }) {
         const total = firstNorm.total || 0;
         const totalPages = Math.max(1, Math.ceil(total / size));
 
-        const MAX_PAGES = 50; // an toàn (50*200 = 10k)
+        const MAX_PAGES = 50;
         const pagesToFetch = Math.min(totalPages, MAX_PAGES);
 
         const allItems = [...(firstNorm.items || [])];
@@ -193,7 +178,7 @@ export function CourtListPage({ role = "GUEST" }) {
         }
 
         const citySet = new Set();
-        const wardsMap = new Map(); // city -> Set(ward)
+        const wardsMap = new Map();
 
         for (const c of allItems) {
           const cCity = String(c?.city || "").trim();
@@ -220,13 +205,11 @@ export function CourtListPage({ role = "GUEST" }) {
     return () => {
       cancelled = true;
     };
-  }, []); // chạy 1 lần, không phụ thuộc status/keyword
+  }, []);
 
-  // ===== Options dùng filterAgg; fallback về logic cũ nếu agg chưa có =====
   const provinceOptions = useMemo(() => {
     if ((filterAgg.cities || []).length) return filterAgg.cities;
 
-    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
       const v = String(c?.city || "").trim();
@@ -241,7 +224,6 @@ export function CourtListPage({ role = "GUEST" }) {
     const fromAgg = filterAgg.wardsByCity?.[draftCity];
     if (fromAgg && fromAgg.length) return fromAgg;
 
-    // fallback (logic cũ) trong lúc filterAgg chưa load xong
     const s = new Set();
     for (const c of pageData.items || []) {
       const cCity = String(c?.city || "").trim();
@@ -253,7 +235,6 @@ export function CourtListPage({ role = "GUEST" }) {
     return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
   }, [filterAgg.wardsByCity, draftCity, pageData.items]);
 
-  // mở panel => sync draft theo applied
   useEffect(() => {
     if (!showFilters) return;
     setDraftCity(city);
@@ -289,21 +270,20 @@ export function CourtListPage({ role = "GUEST" }) {
     if (!loading && !error && page > totalPages) setPage(totalPages);
   }, [totalPages, loading, error, page]);
 
-  // giữ nguyên logic status options
-  const statusOptions = useMemo(() => {
+  const statusOptionsView = useMemo(() => {
     if (isOwner) {
-        return [
-          { value: "", label: "All" },
-          { value: "ACTIVE", label: "ACTIVE" },
-          { value: "INACTIVE", label: "INACTIVE" },
-          { value: "MAINTENANCE", label: "MAINTENANCE" },
-        ];
-      }
       return [
         { value: "", label: "All" },
         { value: "ACTIVE", label: "ACTIVE" },
+        { value: "INACTIVE", label: "INACTIVE" },
         { value: "MAINTENANCE", label: "MAINTENANCE" },
       ];
+    }
+    return [
+      { value: "", label: "All" },
+      { value: "ACTIVE", label: "ACTIVE" },
+      { value: "MAINTENANCE", label: "MAINTENANCE" },
+    ];
   }, [isOwner]);
 
   return (
@@ -317,7 +297,7 @@ export function CourtListPage({ role = "GUEST" }) {
 
           <div className={styles.searchBarWrapper}>
             <div className={styles.searchInputGroup}>
-              <FaMagnifyingGlass className={styles.searchIcon} />
+              <IconSearch className={styles.searchIcon} />
               <input
                 className={styles.searchInput}
                 placeholder="Search courts..."
@@ -327,7 +307,8 @@ export function CourtListPage({ role = "GUEST" }) {
             </div>
 
             <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-              <FaFilter /> Filters
+              <IconFilter className={styles.filterIcon} />
+              <span>Filters</span>
             </button>
           </div>
 
@@ -374,15 +355,7 @@ export function CourtListPage({ role = "GUEST" }) {
                 <div className={styles.filterItem}>
                   <label className={styles.filterLabel}>Status</label>
                   <select className={styles.filterSelect} value={draftStatus} onChange={(e) => setDraftStatus(e.target.value)}>
-                    {(statusOptions?.length
-                      ? statusOptions
-                      : [
-                          { value: "", label: "All" },
-                          { value: "ACTIVE", label: "Active" },
-                          { value: "INACTIVE", label: "Inactive" },
-                          { value: "MAINTENANCE", label: "Maintenance" },
-                        ]
-                    ).map((o) => (
+                    {statusOptionsView.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
                       </option>
@@ -403,9 +376,7 @@ export function CourtListPage({ role = "GUEST" }) {
           )}
 
           <div className={styles.resultRow}>
-            <div className={styles.resultCount}>
-              Found {pageData.total} courts
-            </div>
+            <div className={styles.resultCount}>Found {pageData.total} courts</div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
 
@@ -425,7 +396,9 @@ export function CourtListPage({ role = "GUEST" }) {
                   canBook={canBook}
                   onBook={() => {
                     if (!canBook) return;
-                    alert(`Booking: ${c.name}`);
+                    navigate(`/courts/${c.id}`, {
+                      state: { court: c },
+                    });
                   }}
                 />
               );

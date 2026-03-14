@@ -93,3 +93,7 @@ Nếu cần “CLB quản lý/đặt thường xuyên sân”, dùng `courts.clu
 - Các quy tắc thời gian (không đặt quá khứ, auto khóa event đúng giờ, auto chuyển trạng thái...) nên làm ở:
   - backend job/cron
   - hoặc service layer
+## 5) Thay đổi booking
+
+- DB tách booking thành order và items để đặt nhiều khoảng thời gian
+- Bỏ ràng booked_by_user_id buộc khi is guest là true nhưng cần name và phone thay thế

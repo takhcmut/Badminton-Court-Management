@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.court.api;
 
 import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,12 +17,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.badmintonclub.common.request.CourtAvailabilityRequest;
 import com.badmintonclub.common.request.CourtOwnerSearchRequest;
+import com.badmintonclub.common.request.CourtPricingSaveRequest;
 import com.badmintonclub.common.request.CourtRequest;
 import com.badmintonclub.common.request.CourtUserSearchRequest;
 import com.badmintonclub.common.response.ApiResponse;
+import com.badmintonclub.common.response.CourtAvailabilityResponse;
+import com.badmintonclub.common.response.CourtDetailResponse;
+import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.modules.court.application.CourtPricingService;
+import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.mapper.CourtMapper;
@@ -36,7 +44,10 @@ import lombok.extern.slf4j.Slf4j;
 public class CourtController {
 	@Autowired
 	private CourtService courtService;
-
+        @Autowired
+        private CourtPricingService courtPricingService;
+        @Autowired
+        private CourtQueryService courtQueryService;
 	@PostMapping
         public ResponseEntity<ApiResponse<CourtResponse>> createCourt(
                 @Valid @RequestBody CourtRequest courtRequest
@@ -84,6 +95,26 @@ public class CourtController {
 				.details("no content").build();
 	}
 
+        @GetMapping("/{courtId}")
+        public ApiResponse<CourtDetailResponse> getCourtDetail(@PathVariable UUID courtId) {
+                return ApiResponse.<CourtDetailResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtQueryService.getCourtDetail(courtId))
+                .build();
+        }
+
+        @GetMapping("/{courtId}/availability")
+        public ApiResponse<CourtAvailabilityResponse> getCourtAvailability(
+                @PathVariable UUID courtId,
+                @Valid @ModelAttribute CourtAvailabilityRequest req
+        ) {
+                return ApiResponse.<CourtAvailabilityResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtQueryService.getAvailability(courtId, req.getDate()))
+                .build();
+        }
 
         @GetMapping
         public ApiResponse<PagedResponse<CourtResponse>> getCourtsForUser(
@@ -126,6 +157,28 @@ public class CourtController {
                                 req.getStatus(),
                                 pageable
                         ))
+                        .build();
+        }
+        @GetMapping("/{courtId}/pricing")
+        public ApiResponse<CourtPricingDetailResponse> getCourtPricingDetail(@PathVariable UUID courtId) {
+                return ApiResponse.<CourtPricingDetailResponse>builder()
+                        .code(HttpStatus.OK.toString())
+                        .status(HttpStatus.OK)
+                        .details(courtPricingService.getDetail(courtId))
+                        .build();
+        }
+
+        @PutMapping("/{courtId}/pricing")
+        public ApiResponse<String> saveCourtPricing(
+        @PathVariable UUID courtId,
+        @Valid @RequestBody CourtPricingSaveRequest request
+        ) {
+                courtPricingService.save(courtId, request);
+
+                return ApiResponse.<String>builder()
+                        .code(HttpStatus.OK.toString())
+                        .status(HttpStatus.OK)
+                        .details("Court pricing updated successfully")
                         .build();
         }
 }

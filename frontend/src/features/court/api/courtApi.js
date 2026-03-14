@@ -86,19 +86,22 @@ function normalizePaged(details, fallbackLimit) {
  */
 export async function getCourts(params = {}) {
   const { keyword, city, ward, status, page = 0, size = 12 } = params;
-  console.log("getCourts params:", { keyword, city, ward, status, page, size });
+
+  const safeSize = Math.min(50, Math.max(1, Number(size) || 12));
+
   const res = await http.get("/api/courts", {
     params: {
       keyword: keyword || undefined,
       city: city || undefined,
       ward: ward || undefined,
       status: status || undefined,
-      page: Math.max(0, Number(page) || 0), 
-      size: Number(size) || 12,
+      page: Math.max(0, Number(page) || 0),
+      size: safeSize,
     },
   });
+
   const details = unwrapDetails(res?.data);
-  const { items, total, page0, size: pageSize } = normalizePaged(details, size);
+  const { items, total, page0, size: pageSize } = normalizePaged(details, safeSize);
 
   return {
     success: true,
@@ -169,6 +172,38 @@ export async function createCourt(courtRequest) {
   }
 }
 
+export async function getCourtDetail(courtId) {
+  try {
+    const res = await http.get(`/api/courts/${courtId}`);
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+    };
+  }
+}
+
+export async function getCourtAvailability(courtId, date) {
+  try {
+    const res = await http.get(`/api/courts/${courtId}/availability`, {
+      params: { date },
+    });
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+    };
+  }
+}
+
 /**
  * PUT /api/courts/{id}
  * @param {string} id UUID string
@@ -229,5 +264,114 @@ export async function uploadCourtImage(file) {
     };
   } catch (err) {
     return { success: false, message: extractErrorMessage(err) };
+  }
+}
+
+// =========================
+// Court Pricing API
+// =========================
+
+export async function getCourtPricingDetail(courtId) {
+  const res = await http.get(`/api/courts/${courtId}/pricing`);
+  return {
+    success: true,
+    data: res?.data?.details ?? null,
+    message: res?.data?.message,
+  };
+}
+
+export async function saveCourtPricing(courtId, payload) {
+  const res = await http.put(`/api/courts/${courtId}/pricing`, payload);
+  return {
+    success: true,
+    data: res?.data?.details ?? null,
+    message: res?.data?.message,
+  };
+}
+
+// =========================
+// Booking API
+// =========================
+
+function toIsoStringSafe(value) {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  if (value instanceof Date) return value.toISOString();
+  return null;
+}
+
+/**
+ * Merge adjacent/continuous time ranges to reduce payload items.
+ * Example:
+ * 08:00-09:00 + 09:00-10:00 => 08:00-10:00
+ */
+export function mergeContinuousBookingItems(items = []) {
+  const sorted = [...items]
+    .filter((x) => x?.startTime && x?.endTime)
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+
+  if (!sorted.length) return [];
+
+  const merged = [];
+  let current = {
+    startTime: toIsoStringSafe(sorted[0].startTime),
+    endTime: toIsoStringSafe(sorted[0].endTime),
+    note: sorted[0].note || "",
+    price: Number(sorted[0].price || 0),
+  };
+
+  for (let i = 1; i < sorted.length; i += 1) {
+    const next = sorted[i];
+    const nextStart = toIsoStringSafe(next.startTime);
+    const nextEnd = toIsoStringSafe(next.endTime);
+
+    const currentEndMs = new Date(current.endTime).getTime();
+    const nextStartMs = new Date(nextStart).getTime();
+
+    if (currentEndMs === nextStartMs) {
+      current.endTime = nextEnd;
+      current.price = Number(current.price || 0) + Number(next.price || 0);
+      continue;
+    }
+
+    merged.push(current);
+    current = {
+      startTime: nextStart,
+      endTime: nextEnd,
+      note: next.note || "",
+      price: Number(next.price || 0),
+    };
+  }
+
+  merged.push(current);
+  return merged;
+}
+
+/**
+ * POST /api/bookings
+ * Backend expects:
+ * {
+ *   courtId,
+ *   BookedByUserId,
+ *   isGuest,
+ *   guestName,
+ *   guestPhone,
+ *   note,
+ *   items: [{ startTime, endTime, note, price }]
+ * }
+ */
+export async function createCourtBooking(payload) {
+  try {
+    const res = await http.post("/api/bookings", payload);
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+      message: res?.data?.code || "BOOKING_CREATED",
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+    };
   }
 }

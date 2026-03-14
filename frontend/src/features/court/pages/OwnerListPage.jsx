@@ -11,6 +11,7 @@ import { IconTrash } from "../components/icons/IconTrash";
 import { CourtHeader } from "../components/CourtHeader";
 import { deleteCourt, getCourtsForOwner } from "../api/courtApi";
 import { CourtFooter } from "../components/CourtFooter";
+import { IconFilter } from "../components/icons/IconFilter";
 
 /** ---------- Helpers (sync CourtListPage) ---------- */
 function buildPageItems(page, totalPages) {
@@ -179,7 +180,7 @@ export function OwnerListPage() {
 
     async function run() {
       if (!ownerId) {
-        setError("Thiếu ownerId (chưa đăng nhập hoặc chưa lưu userId).");
+        setError("Invalid token");
         setPageData({ items: [], total: 0, page: 1, limit });
         return;
       }
@@ -352,7 +353,11 @@ export function OwnerListPage() {
     }
   };
 
-  const onManageSlots = (court) => alert(`TODO: Manage slots & pricing: ${court.name}`);
+  const onManageSlots = (court) => {
+    navigate(`/courts/${court.id}/pricing`, {
+        
+    });
+  };
   const onViewBookings = (court) => alert(`TODO: View bookings: ${court.name}`);
 
   return (
@@ -404,7 +409,7 @@ export function OwnerListPage() {
           </div>
 
           <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-            <FaFilter className={styles.filterIcon} /> Filters
+            <IconFilter className={styles.filterIcon} /> Filters
           </button>
         </div>
 

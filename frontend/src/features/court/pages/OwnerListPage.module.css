@@ -169,30 +169,26 @@
   box-shadow: 0 0 0 3px rgba(37,99,235,.12);
 }
 
-.filterBtn{
-  flex:0 0 auto;
-  height:44px;
-  padding:0 14px;
-
-  border-radius:12px;
-  border:1px solid var(--filter-border);
-  background:#fff;
-
-  color:#0f172a;
-  font-weight:400;
-  font-size:14px;
-
-  cursor:pointer;
-  display:inline-flex;
-  align-items:center;
-  gap:10px;
-
-  box-shadow:none;
-  white-space:nowrap;
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d9e2ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f2937;
+  cursor: pointer;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
-.filterBtn:hover{
-  background:#f8fafc;
+.filterIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .filterIcon{
