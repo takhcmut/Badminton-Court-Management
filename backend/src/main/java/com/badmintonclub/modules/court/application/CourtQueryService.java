@@ -1,10 +1,30 @@
 package com.badmintonclub.modules.court.application;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
+import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtPhoto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtPricingRule;
@@ -14,21 +34,6 @@ import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtPrici
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtReviewRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtScheduleRepository;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
-import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -140,7 +145,6 @@ public class CourtQueryService {
         ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
         OffsetDateTime dayStart = date.atStartOfDay(zone).toOffsetDateTime();
         OffsetDateTime dayEnd = date.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
-        OffsetDateTime now = OffsetDateTime.now(zone);
 
         List<BookingItemEntity> bookings = bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(
             courtId,
@@ -152,34 +156,28 @@ public class CourtQueryService {
                 BookingStatus.IN_PLAY
             )
         );
-
+        bookings.sort(Comparator.comparing(BookingItemEntity::getStartTime).thenComparing(BookingItemEntity::getEndTime));
         List<CourtSlotResponse> slots = new ArrayList<>();
         LocalTime cursor = openTime;
-
+        int index = 0;
         while (cursor.isBefore(closeTime)) {
             LocalTime end = cursor.plusHours(1);
             if (end.isAfter(closeTime)) break;
-
             OffsetDateTime slotStart = date.atTime(cursor).atZone(zone).toOffsetDateTime();
             OffsetDateTime slotEnd = date.atTime(end).atZone(zone).toOffsetDateTime();
-
-            BigDecimal price = resolvePrice(cursor, basePrice, rules);
-
-            BookingItemEntity matchedBooking = bookings.stream()
-                .filter(b -> slotStart.isBefore(b.getEndTime()) && slotEnd.isAfter(b.getStartTime()))
-                .findFirst()
-                .orElse(null);
-
-            String status = "AVAILABLE";
-            if (matchedBooking != null) {
-                if (matchedBooking.getStatus() == BookingStatus.IN_PLAY ||
-                    (!now.isBefore(slotStart) && now.isBefore(slotEnd))) {
-                    status = "IN_PROGRESS";
-                } else {
-                    status = "BOOKED";
-                }
+            while(Integer.compare(index, bookings.size()) < 0 && !bookings.get(index).getEndTime().isAfter(slotStart)){
+                index++; 
             }
-
+            BigDecimal price = resolvePrice(cursor, basePrice, rules);
+            String status = "AVAILABLE";
+            if(index < bookings.size())
+                if(slotStart.isBefore(bookings.get(index).getEndTime()) && slotEnd.isAfter(bookings.get(index).getStartTime())){
+                    if (bookings.get(index).getStatus() == BookingStatus.IN_PLAY) {
+                        status = "IN_PROGRESS";
+                    } else {
+                        status = "BOOKED";
+                    }
+                }
             slots.add(CourtSlotResponse.builder()
                 .id(cursor.format(HM))
                 .time(cursor.format(HM))
@@ -187,9 +185,10 @@ public class CourtQueryService {
                 .price(price)
                 .status(status)
                 .build());
-
+            
             cursor = end;
         }
+        
 
         return CourtAvailabilityResponse.builder()
             .courtId(courtId)
