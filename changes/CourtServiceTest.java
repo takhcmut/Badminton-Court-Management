@@ -17,8 +17,21 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.modules.court.application.CourtService;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CourtService Unit Tests")

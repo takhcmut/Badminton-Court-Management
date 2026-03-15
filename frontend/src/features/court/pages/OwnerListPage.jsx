@@ -11,6 +11,7 @@ import { IconTrash } from "../components/icons/IconTrash";
 import { CourtHeader } from "../components/CourtHeader";
 import { deleteCourt, getCourtsForOwner } from "../api/courtApi";
 import { CourtFooter } from "../components/CourtFooter";
+import { IconFilter } from "../components/icons/IconFilter";
 
 /** ---------- Helpers (sync CourtListPage) ---------- */
 function buildPageItems(page, totalPages) {
@@ -179,7 +180,7 @@ export function OwnerListPage() {
 
     async function run() {
       if (!ownerId) {
-        setError("Thiếu ownerId (chưa đăng nhập hoặc chưa lưu userId).");
+        setError("Invalid token");
         setPageData({ items: [], total: 0, page: 1, limit });
         return;
       }
@@ -352,8 +353,21 @@ export function OwnerListPage() {
     }
   };
 
-  const onManageSlots = (court) => alert(`TODO: Manage slots & pricing: ${court.name}`);
-  const onViewBookings = (court) => alert(`TODO: View bookings: ${court.name}`);
+  const onManageSlots = (court) => {
+    navigate(`/courts/${court.id}/pricing`, {
+        
+    });
+  };
+  
+  const onViewBookings = (court) => {
+    navigate(`/owner/courts/${court.id}/bookings`, {
+      state: { court },
+    });
+  };
+
+  const onViewSchedule = () => {
+    navigate("/owner/courts/schedule");
+  };
 
   return (
     <div className={styles.wrap}>
@@ -366,12 +380,21 @@ export function OwnerListPage() {
             <p>Manage your badminton courts and facilities</p>
           </div>
 
-          <button className={styles.btnAdd} type="button" onClick={onAddCourt}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z" />
-            </svg>
-            Add Court
-          </button>
+          <div className={styles.headActions}>
+            <button className={styles.btnSchedule} type="button" onClick={onViewSchedule}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm12 8H5v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8ZM6 6a1 1 0 0 0-1 1v1h14V7a1 1 0 0 0-1-1h-1v1a1 1 0 1 1-2 0V6H8v1a1 1 0 1 1-2 0V6H6Z" />
+              </svg>
+              View Schedule
+            </button>
+
+            <button className={styles.btnAdd} type="button" onClick={onAddCourt}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z" />
+              </svg>
+              Add Court
+            </button>
+          </div>
         </div>
 
         <div className={styles.stats}>
@@ -404,7 +427,7 @@ export function OwnerListPage() {
           </div>
 
           <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-            <FaFilter className={styles.filterIcon} /> Filters
+            <IconFilter className={styles.filterIcon} /> Filters
           </button>
         </div>
 

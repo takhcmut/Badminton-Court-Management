@@ -23,7 +23,7 @@ public class CourtPhoto {
     @JoinColumn(name = "court_id", nullable = false)
     private Court court;
 
-    @Column(nullable = false)
+    @Column(name = "url", nullable = false)
     private String url;
 
     @Column(name = "sort_order", nullable = false)

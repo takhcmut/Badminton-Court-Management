@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -17,11 +18,14 @@ public class CourtPricingRule {
 
     @Id
     @GeneratedValue
-    @Column(columnDefinition = "uuid", updatable = false, nullable = false)
+    @Column(columnDefinition = "uuid")
     private UUID id;
 
+    @Column(name = "court_id", nullable = false)
+    private UUID courtId;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "court_id", nullable = false)
+    @JoinColumn(name = "court_id", insertable = false, updatable = false)
     private Court court;
 
     @Column(name = "day_of_week", nullable = false)
@@ -35,4 +39,29 @@ public class CourtPricingRule {
 
     @Column(name = "price_per_hour", nullable = false, precision = 12, scale = 2)
     private BigDecimal pricePerHour;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime updatedAt;
+
+    @PrePersist
+    public void prePersist() {
+        OffsetDateTime now = OffsetDateTime.now();
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = now;
+        }
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        updatedAt = OffsetDateTime.now();
+    }
 }

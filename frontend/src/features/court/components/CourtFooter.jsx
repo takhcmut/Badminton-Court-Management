@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
+import { IconMail } from "./icons/IconMail";
+import { IconPhone } from "./icons/IconPhone";
 import styles from "./CourtFooter.module.css";
 
 export function CourtFooter() {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
-        {/* Left: Brand + description */}
         <div className={styles.brandCol}>
           <div className={styles.brand}>
             <div className={styles.logo} aria-hidden="true">
@@ -32,7 +33,6 @@ export function CourtFooter() {
           </p>
         </div>
 
-        {/* Middle columns */}
         <div className={styles.cols}>
           <div className={styles.col}>
             <h4 className={styles.title}>For Players</h4>
@@ -57,11 +57,11 @@ export function CourtFooter() {
             <h4 className={styles.title}>Contact</h4>
             <ul className={styles.list}>
               <li className={styles.contactItem}>
-                <span className={styles.icon} aria-hidden="true">📞</span>
+                <IconPhone className={styles.icon} />
                 <a className={styles.link} href="tel:02812345678">(028) 1234 5678</a>
               </li>
               <li className={styles.contactItem}>
-                <span className={styles.icon} aria-hidden="true">✉️</span>
+                <IconMail className={styles.icon} />
                 <a className={styles.link} href="mailto:info@courtbooking.vn">
                   info@courtbooking.vn
                 </a>
@@ -71,7 +71,6 @@ export function CourtFooter() {
         </div>
       </div>
 
-      {/* Bottom copyright */}
       <div className={styles.bottom}>
         <div className={styles.bottomInner}>
           © 2026 Court Booking. All rights reserved.

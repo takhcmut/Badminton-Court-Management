@@ -24,7 +24,7 @@ import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtPhotoRepositoryCustom;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
-import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtScheduleRepositoryCustom;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtScheduleRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.helper.CourtTimePolicy;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,7 +33,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class CourtService {
 	
     private final CourtRepository courtRepository;
-    private final CourtScheduleRepositoryCustom scheduleRepo;
+    private final CourtScheduleRepository scheduleRepo;
     private final CourtPhotoRepositoryCustom photoRepo;
     private final CourtTimePolicy timePolicy;
     private final ObjectMapper objectMapper;
@@ -42,7 +42,7 @@ public class CourtService {
 
     public CourtService(
         CourtRepository courtRepository,
-        CourtScheduleRepositoryCustom scheduleRepo,
+        CourtScheduleRepository scheduleRepo,
         CourtPhotoRepositoryCustom photoRepo,
         CourtTimePolicy timePolicy,
         ObjectMapper objectMapper

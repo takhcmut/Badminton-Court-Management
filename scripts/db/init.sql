@@ -817,5 +817,341 @@ BEGIN
 END $$;
 
 -- =========================================================
+-- Add booking order header
+-- =========================================================
+CREATE TABLE IF NOT EXISTS booking_orders (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booked_by_user_id   UUID NOT NULL REFERENCES auth_users(id) ON DELETE RESTRICT,
+
+  is_guest            BOOLEAN NOT NULL DEFAULT FALSE,
+  guest_name          VARCHAR(150),
+  guest_phone         VARCHAR(20),
+
+  total_price         NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_price >= 0),
+  status              booking_status NOT NULL DEFAULT 'PENDING',
+  note                TEXT,
+
+  approved_by         UUID REFERENCES auth_users(id),
+  approved_at         TIMESTAMPTZ,
+
+  cancelled_at        TIMESTAMPTZ,
+  cancellation_reason TEXT,
+
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT chk_booking_order_guest_fields CHECK (
+    (is_guest = FALSE AND guest_name IS NULL AND guest_phone IS NULL)
+    OR
+    (is_guest = TRUE AND guest_name IS NOT NULL)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_orders_user   ON booking_orders(booked_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_booking_orders_status ON booking_orders(status);
+CREATE INDEX IF NOT EXISTS idx_booking_orders_created ON booking_orders(created_at);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_orders_updated_at') THEN
+    CREATE TRIGGER tg_booking_orders_updated_at
+      BEFORE UPDATE ON booking_orders
+      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+  END IF;
+END $$;
+
+ALTER TABLE bookings
+ADD COLUMN IF NOT EXISTS booking_order_id UUID REFERENCES booking_orders(id) ON DELETE CASCADE;
+
+CREATE INDEX IF NOT EXISTS idx_bookings_order ON bookings(booking_order_id);
+
+
+SET search_path = app, public;
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+-- =========================================================
+-- 1) DROP OLD BOOKING STRUCTURE
+-- =========================================================
+
+DROP TRIGGER IF EXISTS tg_bookings_status_history ON bookings;
+DROP TRIGGER IF EXISTS tg_bookings_updated_at ON bookings;
+DROP TRIGGER IF EXISTS tg_booking_orders_updated_at ON booking_orders;
+
+DROP FUNCTION IF EXISTS tg_bookings_status_history();
+
+DROP TABLE IF EXISTS booking_status_history CASCADE;
+DROP TABLE IF EXISTS bookings CASCADE;
+DROP TABLE IF EXISTS booking_orders CASCADE;
+
+-- =========================================================
+-- 2) OPTIONAL: NEW ORDER STATUS ENUM
+-- =========================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_type
+    WHERE typname = 'booking_order_status'
+  ) THEN
+    CREATE TYPE booking_order_status AS ENUM (
+      'PENDING',
+      'CONFIRMED',
+      'PARTIAL',
+      'CANCELLED',
+      'COMPLETED'
+    );
+  END IF;
+END $$;
+
+-- =========================================================
+-- 3) NEW BOOKING ORDER HEADER
+-- =========================================================
+CREATE TABLE IF NOT EXISTS booking_orders (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booked_by_user_id   UUID NOT NULL REFERENCES auth_users(id) ON DELETE RESTRICT,
+
+  is_guest            BOOLEAN NOT NULL DEFAULT FALSE,
+  guest_name          VARCHAR(150),
+  guest_phone         VARCHAR(20),
+
+  total_price         NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_price >= 0),
+
+  status              booking_order_status NOT NULL DEFAULT 'PENDING',
+  note                TEXT,
+
+  approved_by         UUID REFERENCES auth_users(id),
+  approved_at         TIMESTAMPTZ,
+
+  cancelled_at        TIMESTAMPTZ,
+  cancellation_reason TEXT,
+
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT chk_booking_order_guest_fields CHECK (
+    (is_guest = FALSE AND guest_name IS NULL AND guest_phone IS NULL)
+    OR
+    (is_guest = TRUE AND guest_name IS NOT NULL)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_orders_user
+  ON booking_orders(booked_by_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_orders_status
+  ON booking_orders(status);
+
+CREATE INDEX IF NOT EXISTS idx_booking_orders_created
+  ON booking_orders(created_at);
+
+-- =========================================================
+-- 4) NEW BOOKING ITEMS
+--    Each row = 1 booked time range
+-- =========================================================
+CREATE TABLE IF NOT EXISTS booking_items (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id    UUID NOT NULL REFERENCES booking_orders(id) ON DELETE CASCADE,
+
+  court_id            UUID NOT NULL REFERENCES courts(id) ON DELETE RESTRICT,
+
+  start_time          TIMESTAMPTZ NOT NULL,
+  end_time            TIMESTAMPTZ NOT NULL,
+
+  price               NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (price >= 0),
+
+  status              booking_status NOT NULL DEFAULT 'PENDING',
+  note                TEXT,
+
+  approved_by         UUID REFERENCES auth_users(id),
+  approved_at         TIMESTAMPTZ,
+
+  cancelled_at        TIMESTAMPTZ,
+  cancellation_reason TEXT,
+
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT chk_booking_item_time CHECK (start_time < end_time)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_items_order
+  ON booking_items(booking_order_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_items_court
+  ON booking_items(court_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_items_status
+  ON booking_items(status);
+
+CREATE INDEX IF NOT EXISTS idx_booking_items_time
+  ON booking_items(start_time, end_time);
+
+CREATE INDEX IF NOT EXISTS idx_booking_items_court_time
+  ON booking_items(court_id, start_time, end_time);
+
+-- =========================================================
+-- 5) NO OVERLAP ON SAME COURT FOR ACTIVE STATUSES
+-- =========================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'no_overlapping_booking_items'
+  ) THEN
+    ALTER TABLE booking_items
+      ADD CONSTRAINT no_overlapping_booking_items
+      EXCLUDE USING gist
+      (
+        court_id WITH =,
+        tstzrange(start_time, end_time, '[)') WITH &&
+      )
+      WHERE (status IN ('PENDING','CONFIRMED','IN_PLAY'));
+  END IF;
+END $$;
+
+-- =========================================================
+-- 6) ITEM STATUS HISTORY
+-- =========================================================
+CREATE TABLE IF NOT EXISTS booking_item_status_history (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_item_id UUID NOT NULL REFERENCES booking_items(id) ON DELETE CASCADE,
+  old_status   booking_status,
+  new_status   booking_status NOT NULL,
+  changed_by   UUID REFERENCES auth_users(id),
+  changed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  note         TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_item_hist_item
+  ON booking_item_status_history(booking_item_id);
+
+-- =========================================================
+-- 7) ORDER STATUS HISTORY
+-- =========================================================
+CREATE TABLE IF NOT EXISTS booking_order_status_history (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id UUID NOT NULL REFERENCES booking_orders(id) ON DELETE CASCADE,
+  old_status   booking_order_status,
+  new_status   booking_order_status NOT NULL,
+  changed_by   UUID REFERENCES auth_users(id),
+  changed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  note         TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_order_hist_order
+  ON booking_order_status_history(booking_order_id);
+
+-- =========================================================
+-- 8) TRIGGERS UPDATED_AT
+-- =========================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_orders_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_orders_updated_at
+      BEFORE UPDATE ON booking_orders
+      FOR EACH ROW
+      EXECUTE FUNCTION set_updated_at();
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_items_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_items_updated_at
+      BEFORE UPDATE ON booking_items
+      FOR EACH ROW
+      EXECUTE FUNCTION set_updated_at();
+  END IF;
+END $$;
+
+-- =========================================================
+-- 9) STATUS HISTORY FUNCTIONS
+-- =========================================================
+CREATE OR REPLACE FUNCTION tg_booking_items_status_history()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
+    INSERT INTO booking_item_status_history(
+      booking_item_id,
+      old_status,
+      new_status,
+      changed_by,
+      note
+    )
+    VALUES (
+      NEW.id,
+      OLD.status,
+      NEW.status,
+      current_app_user_id(),
+      NULL
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION tg_booking_orders_status_history()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
+    INSERT INTO booking_order_status_history(
+      booking_order_id,
+      old_status,
+      new_status,
+      changed_by,
+      note
+    )
+    VALUES (
+      NEW.id,
+      OLD.status,
+      NEW.status,
+      current_app_user_id(),
+      NULL
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- =========================================================
+-- 10) STATUS HISTORY TRIGGERS
+-- =========================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_items_status_history'
+  ) THEN
+    CREATE TRIGGER tg_booking_items_status_history
+      AFTER UPDATE OF status ON booking_items
+      FOR EACH ROW
+      EXECUTE FUNCTION tg_booking_items_status_history();
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_orders_status_history'
+  ) THEN
+    CREATE TRIGGER tg_booking_orders_status_history
+      AFTER UPDATE OF status ON booking_orders
+      FOR EACH ROW
+      EXECUTE FUNCTION tg_booking_orders_status_history();
+  END IF;
+END $$;
+
+ALTER TABLE app.booking_orders
+ALTER COLUMN booked_by_user_id DROP NOT NULL;
+ALTER TABLE app.booking_orders
+ADD CONSTRAINT ck_booking_orders_booker
+CHECK (
+    (is_guest = true AND booked_by_user_id IS NULL AND guest_name IS NOT NULL AND guest_phone IS NOT NULL)
+    OR
+    (is_guest = false AND booked_by_user_id IS NOT NULL)
+);
+
+-- =========================================================
 -- End
 -- =========================================================

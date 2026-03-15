@@ -10,10 +10,11 @@
   display: grid;
   grid-template-columns: 1.25fr 2fr;
   gap: 28px;
+  box-sizing: border-box;
 }
 
 .brandCol {
-  min-width: 220px;
+  min-width: 0;
 }
 
 .brand {
@@ -30,6 +31,7 @@
   display: grid;
   place-items: center;
   box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+  flex-shrink: 0;
 }
 
 .brandText {
@@ -53,6 +55,10 @@
   align-items: start;
 }
 
+.col {
+  min-width: 0;
+}
+
 .title {
   margin: 0 0 10px;
   font-size: 13px;
@@ -73,6 +79,7 @@
   color: #475467;
   text-decoration: none;
   transition: color 0.12s;
+  word-break: break-word;
 }
 
 .link:hover {
@@ -83,12 +90,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .icon {
-  font-size: 14px;
-  line-height: 1;
-  opacity: 0.9;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: currentColor;
 }
 
 .bottom {
@@ -102,6 +111,7 @@
   text-align: center;
   font-size: 12.5px;
   color: #667085;
+  box-sizing: border-box;
 }
 
 @media (max-width: 900px) {
@@ -109,13 +119,39 @@
     grid-template-columns: 1fr;
     gap: 22px;
   }
+
   .cols {
     grid-template-columns: repeat(2, minmax(160px, 1fr));
   }
 }
 
 @media (max-width: 560px) {
+  .inner {
+    padding: 22px 16px;
+  }
+
   .cols {
     grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .bottomInner {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 450px) {
+  .inner {
+    padding: 20px 12px;
+  }
+
+  .bottomInner {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .desc,
+  .link {
+    font-size: 12.5px;
   }
 }

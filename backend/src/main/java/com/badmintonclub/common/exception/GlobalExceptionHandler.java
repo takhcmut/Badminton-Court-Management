@@ -90,11 +90,13 @@ public class GlobalExceptionHandler {
 
         String tid = traceId(req);
 
-        log.error("INTERNAL_ERROR traceId={} method={} path={} query={}",
+        log.error(
+                "INTERNAL_ERROR traceId={} method={} path={} query={} message={}",
                 tid,
                 req.getMethod(),
                 req.getRequestURI(),
                 req.getQueryString(),
+                ex.getMessage(),
                 ex
         );
 

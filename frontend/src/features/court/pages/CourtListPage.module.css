@@ -43,6 +43,8 @@
   position: absolute;
   left: 14px;
   top: 50%;
+  width: 18px;
+  height: 18px;
   transform: translateY(-50%);
   color: #9ca3af;
 }
@@ -61,16 +63,25 @@
 }
 
 .filterBtn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 0 16px;
-  background: white;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-weight: 500;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d9e2ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f2937;
   cursor: pointer;
-  color: var(--text-main);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.filterIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .resultRow {
