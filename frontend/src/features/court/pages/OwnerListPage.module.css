@@ -63,25 +63,55 @@
   font-weight:500;
 }
 
+.headActions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:6px;
+  flex-wrap:wrap;
+}
+
+.btnSchedule,
 .btnAdd{
   display:inline-flex;
   align-items:center;
   gap:10px;
   border:0;
-  background:var(--green);
   color:#fff;
   font-weight:800;
   font-size:14px;
   padding:10px 14px;
   border-radius:12px;
   cursor:pointer;
-  box-shadow:0 10px 18px rgba(22,163,74,.18);
-  margin-top:6px;
   white-space:nowrap;
+  transition:background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 
-.btnAdd:hover{ background:var(--green-600); }
-.btnAdd svg{ width:16px; height:16px; fill:#fff; }
+.btnSchedule{
+  background:#2563eb;
+  box-shadow:0 10px 18px rgba(37,99,235,.18);
+}
+
+.btnSchedule:hover{
+  background:#1d4ed8;
+}
+
+.btnAdd{
+  background:var(--green);
+  box-shadow:0 10px 18px rgba(22,163,74,.18);
+}
+
+.btnAdd:hover{
+  background:var(--green-600);
+}
+
+.btnSchedule svg,
+.btnAdd svg{
+  width:16px;
+  height:16px;
+  fill:#fff;
+  flex:0 0 16px;
+}
 
 /* ===== Stats ===== */
 .stats{
