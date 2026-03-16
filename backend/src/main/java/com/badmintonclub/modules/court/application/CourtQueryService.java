@@ -15,6 +15,9 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,7 @@ import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
+import com.badmintonclub.modules.auth.application.AuthenticatedUser;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
@@ -115,7 +119,7 @@ public class CourtQueryService {
             .reviewCount(reviewCount)
             .build();
     }
-
+    
     public CourtAvailabilityResponse getAvailability(UUID courtId, String dateText) {
         Court court = courtRepository.findById(courtId)
             .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + courtId));
@@ -156,39 +160,69 @@ public class CourtQueryService {
                 BookingStatus.IN_PLAY
             )
         );
-        bookings.sort(Comparator.comparing(BookingItemEntity::getStartTime).thenComparing(BookingItemEntity::getEndTime));
+
+        bookings.sort(Comparator.comparing(BookingItemEntity::getStartTime)
+            .thenComparing(BookingItemEntity::getEndTime));
+
+        UUID currentUserId = getCurrentUserIdOrNull();
+
         List<CourtSlotResponse> slots = new ArrayList<>();
         LocalTime cursor = openTime;
         int index = 0;
+
         while (cursor.isBefore(closeTime)) {
             LocalTime end = cursor.plusHours(1);
             if (end.isAfter(closeTime)) break;
+
             OffsetDateTime slotStart = date.atTime(cursor).atZone(zone).toOffsetDateTime();
             OffsetDateTime slotEnd = date.atTime(end).atZone(zone).toOffsetDateTime();
-            while(Integer.compare(index, bookings.size()) < 0 && !bookings.get(index).getEndTime().isAfter(slotStart)){
-                index++; 
+
+            while (index < bookings.size() && !bookings.get(index).getEndTime().isAfter(slotStart)) {
+                index++;
             }
+
             BigDecimal price = resolvePrice(cursor, basePrice, rules);
             String status = "AVAILABLE";
-            if(index < bookings.size())
-                if(slotStart.isBefore(bookings.get(index).getEndTime()) && slotEnd.isAfter(bookings.get(index).getStartTime())){
-                    if (bookings.get(index).getStatus() == BookingStatus.IN_PLAY) {
+            boolean bookedByCurrentUser = false;
+
+            if (index < bookings.size()) {
+                BookingItemEntity booking = bookings.get(index);
+
+                boolean overlap =
+                    slotStart.isBefore(booking.getEndTime()) &&
+                    slotEnd.isAfter(booking.getStartTime());
+
+                if (overlap) {
+                    if (booking.getStatus() == BookingStatus.IN_PLAY) {
                         status = "IN_PROGRESS";
                     } else {
                         status = "BOOKED";
                     }
+
+                    UUID bookedByUserId = null;
+
+                    if (booking.getBookingOrder() != null && booking.getBookingOrder().getBookedByUser() != null) {
+                        bookedByUserId = booking.getBookingOrder().getBookedByUser().getId();
+                    }
+
+                    bookedByCurrentUser =
+                        currentUserId != null &&
+                        bookedByUserId != null &&
+                        bookedByUserId.equals(currentUserId);
                 }
+            }
+
             slots.add(CourtSlotResponse.builder()
                 .id(cursor.format(HM))
                 .time(cursor.format(HM))
                 .endTime(end.format(HM))
                 .price(price)
                 .status(status)
+                .bookedByCurrentUser(bookedByCurrentUser)
                 .build());
-            
+
             cursor = end;
         }
-        
 
         return CourtAvailabilityResponse.builder()
             .courtId(courtId)
@@ -252,5 +286,19 @@ public class CourtQueryService {
             }
         }
         return basePrice;
+    }
+
+    private UUID getCurrentUserIdOrNull() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+
+        Object principal = auth.getPrincipal();
+        if (principal instanceof AuthenticatedUser user) {
+            return user.getId();
+        }
+
+        return null;
     }
 }

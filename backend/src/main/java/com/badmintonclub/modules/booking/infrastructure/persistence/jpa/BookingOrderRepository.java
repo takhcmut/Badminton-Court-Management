@@ -17,6 +17,7 @@ public interface BookingOrderRepository extends JpaRepository<BookingOrderEntity
     @Query("""
         select bi
         from BookingItemEntity bi
+        join fetch bi.bookingOrder bo
         where bi.startTime < :end
         and bi.endTime > :start
         and bi.court.id = :courtId

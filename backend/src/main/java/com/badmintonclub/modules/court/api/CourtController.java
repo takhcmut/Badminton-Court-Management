@@ -25,6 +25,7 @@ import com.badmintonclub.common.request.CourtUserSearchRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
+import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
@@ -179,6 +180,17 @@ public class CourtController {
                         .code(HttpStatus.OK.toString())
                         .status(HttpStatus.OK)
                         .details("Court pricing updated successfully")
+                        .build();
+        }
+        
+        @GetMapping("/filter-options")
+        public ApiResponse<CourtFilterOptionsResponse> getFilterOptions() {
+                CourtFilterOptionsResponse details = courtService.getCourtFilterOptions();
+
+                return ApiResponse.<CourtFilterOptionsResponse>builder()
+                        .code(HttpStatus.OK.toString())
+                        .status(HttpStatus.OK)
+                        .details(details)
                         .build();
         }
 }

@@ -1,5 +1,6 @@
 package com.badmintonclub.modules.court.infrastructure.persistence.jpa;
 
+import com.badmintonclub.modules.booking.domain.model.CourtCityDistrictWardProjection;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
@@ -327,4 +328,25 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         @Param("maxRate") BigDecimal maxRate,
         Pageable pageable
     );
+
+    @Query(value = """
+        select distinct
+            c.city as city,
+            c.district as district,
+            c.ward as ward
+        from app.courts c
+        where c.deleted_at is null
+          and c.city is not null
+          and trim(c.city) <> ''
+        order by c.city, c.district, c.ward
+        """, nativeQuery = true)
+    List<CourtCityDistrictWardProjection> findAllLocationOptions();
+
+    @Query(value = """
+        select distinct cast(c.status as varchar)
+        from app.courts c
+        where c.deleted_at is null
+        order by cast(c.status as varchar)
+        """, nativeQuery = true)
+    List<String> findAllAvailableStatuses();
 }

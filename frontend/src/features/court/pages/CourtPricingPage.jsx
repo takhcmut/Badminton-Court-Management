@@ -6,6 +6,7 @@ import { CourtFooter } from "../components/CourtFooter";
 import { IconTrash } from "../components/icons/IconTrash";
 import { IconSave } from "../components/icons/IconSave";
 import styles from "./CourtPricingPage.module.css";
+import { getCurrentUserId } from "../../auth/utils/authStorage";
 
 const DAYS = [
   { key: "MON", label: "Mon" },
@@ -131,8 +132,7 @@ export default function CourtPricingPage() {
     try {
       setSaving(true);
 
-      const ownerId =
-        localStorage.getItem("userId") || "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f";
+      const ownerId = getCurrentUserId();
 
       const payload = {
         ownerId,

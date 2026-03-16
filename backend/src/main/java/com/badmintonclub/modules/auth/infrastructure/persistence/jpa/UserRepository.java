@@ -9,5 +9,25 @@ import org.springframework.data.repository.query.Param;
 
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 
-public interface  UserRepository extends JpaRepository<UserEntity, UUID> {
+public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+
+    Optional<UserEntity> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    @Query("""
+        select distinct u
+        from UserEntity u
+        left join fetch u.globalRoles
+        where u.id = :id
+    """)
+    Optional<UserEntity> findByIdWithRoles(@Param("id") UUID id);
+
+    @Query("""
+        select distinct u
+        from UserEntity u
+        left join fetch u.globalRoles
+        where lower(u.email) = lower(:email)
+    """)
+    Optional<UserEntity> findByEmailWithRoles(@Param("email") String email);
 }

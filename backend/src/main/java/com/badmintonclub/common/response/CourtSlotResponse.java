@@ -15,4 +15,5 @@ public class CourtSlotResponse {
     private String endTime;
     private BigDecimal price;
     private String status;
+    private Boolean bookedByCurrentUser;
 }

@@ -109,6 +109,32 @@ export async function getCourts(params = {}) {
   };
 }
 
+
+/**
+ * GET /api/courts/filter-options
+ * Backend: ApiResponse<CourtFilterOptionsResponse>
+ */
+export async function getCourtFilterOptions() {
+  const res = await http.get("/api/courts/filter-options");
+  const details = unwrapDetails(res?.data) || {};
+
+  return {
+    success: true,
+    data: {
+      cities: Array.isArray(details.cities) ? details.cities : [],
+      districtsByCity:
+        details.districtsByCity && typeof details.districtsByCity === "object"
+          ? details.districtsByCity
+          : {},
+      wardsByCity:
+        details.wardsByCity && typeof details.wardsByCity === "object"
+          ? details.wardsByCity
+          : {},
+      statuses: Array.isArray(details.statuses) ? details.statuses : [],
+    },
+  };
+}
+
 /**
  * GET /api/courts/owner/{ownerId}?keyword&city&ward&district&status&page&size
  * Backend: ApiResponse<PagedResponse<CourtResponse>> -> payload.details is the page
