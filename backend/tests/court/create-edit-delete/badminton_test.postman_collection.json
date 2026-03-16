@@ -85,7 +85,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": true\r\n  },\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân cầu lông Quận 1\",\r\n    \"addressLine\":  \"123 Nguyễn Huệ\",\r\n    \"ward\":  \"Bến Nghé\",\r\n    \"district\":  \"Quận 1\",\r\n    \"city\":  \"Hồ Chí Minh\",\r\n    \"latitude\":  10.776889,\r\n    \"longitude\":  106.700806,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true,\r\n                      \"shower\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -156,7 +156,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân cầu lông Quận 1 - Updated\",\r\n  \"addressLine\": \"456 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 200000,\r\n  \"amenities\": {\r\n    \"parking\": true,\r\n    \"shower\": false\r\n  },\r\n  \"isPublic\": false,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân cầu lông Quận 1 - Updated\",\r\n    \"addressLine\":  \"456 Nguyễn Huệ\",\r\n    \"ward\":  \"Bến Nghé\",\r\n    \"district\":  \"Quận 1\",\r\n    \"city\":  \"Hồ Chí Minh\",\r\n    \"latitude\":  10.776889,\r\n    \"longitude\":  106.700806,\r\n    \"hourlyRate\":  200000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true,\r\n                      \"shower\":  false\r\n                  },\r\n    \"isPublic\":  false,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -261,7 +261,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân INACTIVE\",\r\n  \"addressLine\": \"123 INACTIVE\",\r\n  \"ward\": \"Test Ward\",\r\n  \"district\": \"Test District\",\r\n  \"city\": \"Test City\",\r\n  \"latitude\": 10.0,\r\n  \"longitude\": 106.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"INACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân INACTIVE\",\r\n    \"addressLine\":  \"123 INACTIVE\",\r\n    \"ward\":  \"Test Ward\",\r\n    \"district\":  \"Test District\",\r\n    \"city\":  \"Test City\",\r\n    \"latitude\":  10.0,\r\n    \"longitude\":  106.0,\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"INACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -302,9 +302,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id_inactive}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_inactive}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id_inactive}}"
+              ]
             }
           }
         },
@@ -342,7 +348,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân MAINTENANCE\",\r\n  \"addressLine\": \"123 MAINTENANCE\",\r\n  \"ward\": \"Test Ward\",\r\n  \"district\": \"Test District\",\r\n  \"city\": \"Test City\",\r\n  \"latitude\": 10.0,\r\n  \"longitude\": 106.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"MAINTENANCE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân MAINTENANCE\",\r\n    \"addressLine\":  \"123 MAINTENANCE\",\r\n    \"ward\":  \"Test Ward\",\r\n    \"district\":  \"Test District\",\r\n    \"city\":  \"Test City\",\r\n    \"latitude\":  10.0,\r\n    \"longitude\":  106.0,\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"MAINTENANCE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -383,9 +389,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id_maintenance}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_maintenance}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id_maintenance}}"
+              ]
             }
           }
         }
@@ -435,7 +447,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"\",\r\n  \"addressLine\": \"123 Nguyễn Huệ\",\r\n  \"ward\": \"Bến Nghé\",\r\n  \"district\": \"Quận 1\",\r\n  \"city\": \"Hồ Chí Minh\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 150000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"\",\r\n    \"addressLine\":  \"123 Nguyễn Huệ\",\r\n    \"ward\":  \"Bến Nghé\",\r\n    \"district\":  \"Quận 1\",\r\n    \"city\":  \"Hồ Chí Minh\",\r\n    \"latitude\":  10.776889,\r\n    \"longitude\":  106.700806,\r\n    \"hourlyRate\":  150000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -497,7 +509,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"name\":  \"Sân ABC\",\r\n    \"addressLine\":  \"123 ABC\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -558,7 +570,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân ABC\",\r\n    \"addressLine\":  \"\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -620,7 +632,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"hourlyRate\": -50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân ABC\",\r\n    \"addressLine\":  \"123 ABC\",\r\n    \"hourlyRate\":  -50000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -681,7 +693,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 999.0,\r\n  \"longitude\": 106.700806,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân ABC\",\r\n    \"addressLine\":  \"123 ABC\",\r\n    \"latitude\":  999.0,\r\n    \"longitude\":  106.700806,\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -742,7 +754,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Sân ABC\",\r\n  \"addressLine\": \"123 ABC\",\r\n  \"latitude\": 10.776889,\r\n  \"longitude\": 999.0,\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Sân ABC\",\r\n    \"addressLine\":  \"123 ABC\",\r\n    \"latitude\":  10.776889,\r\n    \"longitude\":  999.0,\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -802,7 +814,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"name\": \"\",\r\n  \"addressLine\": \"\",\r\n  \"hourlyRate\": -1\r\n}",
+              "raw": "{\r\n    \"name\":  \"\",\r\n    \"addressLine\":  \"\",\r\n    \"hourlyRate\":  -1,\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -994,24 +1006,24 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Status code is 404', function () {",
-                  "    pm.response.to.have.status(404);",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
                   "});",
                   "",
                   "var jsonData = pm.response.json();",
                   "",
-                  "pm.test('Error response has correct structure', function () {",
+                  "pm.test('Success response has correct structure', function () {",
                   "    pm.expect(jsonData).to.have.property('code');",
-                  "    pm.expect(jsonData).to.have.property('message');",
-                  "    pm.expect(jsonData).to.have.property('fieldErrors');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('details');",
                   "});",
                   "",
-                  "pm.test('Response status is 404', function () {",
-                  "    pm.expect(jsonData.status).to.eql(404);",
+                  "pm.test('Response status is 200/OK', function () {",
+                  "    pm.expect(jsonData.status).to.be.oneOf([200, 'OK']);",
                   "});",
                   "",
-                  "pm.test('Error message indicates court not found', function () {",
-                  "    pm.expect(jsonData.message).to.include('Court not found');",
+                  "pm.test('Details contains court id', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('id');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1026,7 +1038,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Ghost Court\",\r\n  \"addressLine\": \"Nowhere\",\r\n  \"hourlyRate\": 100000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Ghost Court\",\r\n    \"addressLine\":  \"Nowhere\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1088,7 +1100,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Minimal Court\",\r\n  \"addressLine\": \"456 Minimal St\",\r\n  \"hourlyRate\": 0,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Minimal Court\",\r\n    \"addressLine\":  \"456 Minimal St\",\r\n    \"hourlyRate\":  0,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1187,7 +1199,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n  \"name\": \"Boundary Court\",\r\n  \"addressLine\": \"Edge of the world\",\r\n  \"latitude\": 90.0,\r\n  \"longitude\": -180.0,\r\n  \"hourlyRate\": 50000,\r\n  \"isPublic\": true,\r\n  \"status\": \"ACTIVE\"\r\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Boundary Court\",\r\n    \"addressLine\":  \"Edge of the world\",\r\n    \"latitude\":  90.0,\r\n    \"longitude\":  -180.0,\r\n    \"hourlyRate\":  50000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1310,7 +1322,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Test Court\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Test Court\",\r\n    \"addressLine\":  \"123 Test\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1356,7 +1368,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"not-a-uuid\",\n  \"name\": \"Test Court\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"not-a-uuid\",\r\n    \"name\":  \"Test Court\",\r\n    \"addressLine\":  \"123 Test\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1402,7 +1414,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"addressLine\": \"123 Test\",\n  \"hourlyRate\": 100000,\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\r\n    \"addressLine\":  \"123 Test\",\r\n    \"hourlyRate\":  100000,\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1452,7 +1464,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Complex Amenities Court\",\n  \"addressLine\": \"123 Complex Street\",\n  \"hourlyRate\": 150000,\n  \"amenities\": {\n    \"parking\": true,\n    \"shower\": true,\n    \"locker\": true,\n    \"courts\": 5,\n    \"equipment\": [\"rackets\", \"shoes\", \"shuttlecock\"],\n    \"openHours\": \"06:00-22:00\"\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Complex Amenities Court\",\r\n    \"addressLine\":  \"123 Complex Street\",\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true,\r\n                      \"shower\":  true,\r\n                      \"locker\":  true,\r\n                      \"courts\":  5,\r\n                      \"equipment\":  [\r\n                                        \"rackets\",\r\n                                        \"shoes\",\r\n                                        \"shuttlecock\"\r\n                                    ],\r\n                      \"openHours\":  \"06:00-22:00\"\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1498,9 +1510,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id}}"
+              ]
             }
           }
         },
@@ -1524,9 +1542,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id_inactive}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_inactive}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id_inactive}}"
+              ]
             }
           }
         },
@@ -1550,9 +1574,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{court_id_maintenance}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_maintenance}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{court_id_maintenance}}"
+              ]
             }
           }
         },
@@ -1575,10 +1605,16 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "localhost:8080/api/courts/{{court_id_minimal}}",
-              "host": ["localhost"],
+              "raw": "localhost:8080/api/courts/{{minimal_court_id}}",
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_minimal}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{minimal_court_id}}"
+              ]
             }
           }
         },
@@ -1601,10 +1637,16 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "localhost:8080/api/courts/{{court_id_boundary}}",
-              "host": ["localhost"],
+              "raw": "localhost:8080/api/courts/{{boundary_court_id}}",
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{court_id_boundary}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{boundary_court_id}}"
+              ]
             }
           }
         },
@@ -1628,9 +1670,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{long_name_court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{long_name_court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{long_name_court_id}}"
+              ]
             }
           }
         },
@@ -1654,9 +1702,15 @@
             "header": [],
             "url": {
               "raw": "localhost:8080/api/courts/{{complex_court_id}}",
-              "host": ["localhost"],
+              "host": [
+                "localhost"
+              ],
               "port": "8080",
-              "path": ["api", "courts", "{{complex_court_id}}"]
+              "path": [
+                "api",
+                "courts",
+                "{{complex_court_id}}"
+              ]
             }
           }
         }

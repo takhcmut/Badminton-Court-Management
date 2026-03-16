@@ -116,9 +116,4 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
             .setParameter("status", status)
             .executeUpdate();
     }
-
-    @Override
-    public void replaceCourtPhotos(UUID courtId, List<String> photoUrls) {
-        // TODO: Implement photo replacement logic
-    }
 }

@@ -32,13 +32,22 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Owner A - Court 1 (Public)\",\n  \"addressLine\": \"100 Owner A Street\",\n  \"ward\": \"Ward 1\",\n  \"district\": \"District 1\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7769,\n  \"longitude\": 106.7009,\n  \"hourlyRate\": 120000,\n  \"amenities\": { \"parking\": true, \"shower\": true },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 1 (Public)\",\r\n    \"addressLine\":  \"100 Owner A Street\",\r\n    \"ward\":  \"Ward 1\",\r\n    \"district\":  \"District 1\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7769,\r\n    \"longitude\":  106.7009,\r\n    \"hourlyRate\":  120000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true,\r\n                      \"shower\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -65,13 +74,22 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Owner A - Court 2 (Private)\",\n  \"addressLine\": \"200 Owner A Lane\",\n  \"ward\": \"Ward 2\",\n  \"district\": \"District 2\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7800,\n  \"longitude\": 106.7050,\n  \"hourlyRate\": 150000,\n  \"amenities\": { \"parking\": false, \"locker\": true },\n  \"isPublic\": false,\n  \"status\": \"ACTIVE\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 2 (Private)\",\r\n    \"addressLine\":  \"200 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  false,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -98,13 +116,22 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\",\n  \"name\": \"Owner B - Court 1\",\n  \"addressLine\": \"300 Owner B Avenue\",\n  \"ward\": \"Ward 3\",\n  \"district\": \"District 3\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7850,\n  \"longitude\": 106.7100,\n  \"hourlyRate\": 200000,\n  \"amenities\": { \"parking\": true },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\r\n    \"ownerUserId\":  \"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\",\r\n    \"name\":  \"Owner B - Court 1\",\r\n    \"addressLine\":  \"300 Owner B Avenue\",\r\n    \"ward\":  \"Ward 3\",\r\n    \"district\":  \"District 3\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7850,\r\n    \"longitude\":  106.7100,\r\n    \"hourlyRate\":  200000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -131,13 +158,22 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Owner A - Court 3 (Inactive)\",\n  \"addressLine\": \"300 Owner A Lane\",\n  \"ward\": \"Ward 2\",\n  \"district\": \"District 2\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7800,\n  \"longitude\": 106.7050,\n  \"hourlyRate\": 150000,\n  \"amenities\": { \"parking\": false, \"locker\": true },\n  \"isPublic\": true,\n  \"status\": \"INACTIVE\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 3 (Inactive)\",\r\n    \"addressLine\":  \"300 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"INACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -164,13 +200,22 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Owner A - Court 4 (Maintenance)\",\n  \"addressLine\": \"400 Owner A Lane\",\n  \"ward\": \"Ward 2\",\n  \"district\": \"District 2\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7800,\n  \"longitude\": 106.7050,\n  \"hourlyRate\": 150000,\n  \"amenities\": { \"parking\": false, \"locker\": true },\n  \"isPublic\": true,\n  \"status\": \"MAINTENANCE\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 4 (Maintenance)\",\r\n    \"addressLine\":  \"400 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"MAINTENANCE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         }
@@ -222,8 +267,13 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -263,8 +313,13 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
             }
           }
         },
@@ -294,10 +349,18 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts?status=INACTIVE",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ],
               "query": [
-                { "key": "status", "value": "INACTIVE" }
+                {
+                  "key": "status",
+                  "value": "INACTIVE"
+                }
               ]
             }
           }
@@ -328,10 +391,18 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts?status=MAINTENANCE",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ],
               "query": [
-                { "key": "status", "value": "MAINTENANCE" }
+                {
+                  "key": "status",
+                  "value": "MAINTENANCE"
+                }
               ]
             }
           }
@@ -380,8 +451,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ]
             }
           }
         },
@@ -411,8 +489,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+              ]
             }
           }
         },
@@ -443,10 +528,20 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=ACTIVE",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
               "query": [
-                { "key": "status", "value": "ACTIVE" }
+                {
+                  "key": "status",
+                  "value": "ACTIVE"
+                }
               ]
             }
           }
@@ -479,10 +574,20 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?keyword=Public",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
               "query": [
-                { "key": "keyword", "value": "Public" }
+                {
+                  "key": "keyword",
+                  "value": "Public"
+                }
               ]
             }
           }
@@ -519,11 +624,24 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?page=0&size=1",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
               "query": [
-                 { "key": "page", "value": "0" },
-                 { "key": "size", "value": "1" }
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
               ]
             }
           }
@@ -556,8 +674,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/99999999-9999-9999-9999-999999999999",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "99999999-9999-9999-9999-999999999999"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "99999999-9999-9999-9999-999999999999"
+              ]
             }
           }
         },
@@ -585,8 +710,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/invalid-uuid",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "invalid-uuid"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "invalid-uuid"
+              ]
             }
           }
         },
@@ -616,10 +748,20 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=INACTIVE",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
               "query": [
-                { "key": "status", "value": "INACTIVE" }
+                {
+                  "key": "status",
+                  "value": "INACTIVE"
+                }
               ]
             }
           }
@@ -650,10 +792,20 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=MAINTENANCE",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "owner", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
               "query": [
-                { "key": "status", "value": "MAINTENANCE" }
+                {
+                  "key": "status",
+                  "value": "MAINTENANCE"
+                }
               ]
             }
           }
@@ -683,8 +835,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_1_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_1_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_1_id}}"
+              ]
             }
           }
         },
@@ -708,8 +866,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_2_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_2_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_2_id}}"
+              ]
             }
           }
         },
@@ -733,8 +897,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_b_court_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_b_court_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_b_court_id}}"
+              ]
             }
           }
         }
@@ -763,8 +933,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_1_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_1_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_1_id}}"
+              ]
             }
           }
         },
@@ -788,8 +964,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_2_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_2_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_2_id}}"
+              ]
             }
           }
         },
@@ -813,8 +995,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_b_court_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_b_court_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_b_court_id}}"
+              ]
             }
           }
         },
@@ -838,8 +1026,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_inactive_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_inactive_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_inactive_id}}"
+              ]
             }
           }
         },
@@ -863,8 +1057,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/courts/{{owner_a_court_maintenance_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "courts", "{{owner_a_court_maintenance_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_maintenance_id}}"
+              ]
             }
           }
         }
@@ -876,14 +1076,18 @@
       "listen": "prerequest",
       "script": {
         "type": "text/javascript",
-        "exec": [""]
+        "exec": [
+          ""
+        ]
       }
     },
     {
       "listen": "test",
       "script": {
         "type": "text/javascript",
-        "exec": [""]
+        "exec": [
+          ""
+        ]
       }
     }
   ],

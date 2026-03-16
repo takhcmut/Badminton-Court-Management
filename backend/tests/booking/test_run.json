@@ -1,0 +1,687 @@
+{
+    "id": "45b82406-7fc7-4ce4-91d8-42f84e275eef",
+    "name": "Booking API - Create Booking Tests",
+    "timestamp": "2026-03-16T02:32:03.784522+00:00",
+    "collection_id": "59946c48-f855-4504-98af-56bdbcb44243",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 40,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-16T02:32:03.784522+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "ca6e2fe7-1a7c-447c-b541-33e496c95559",
+            "name": "Setup - Create court for booking tests",
+            "url": "localhost:8080/api/courts",
+            "time": 394,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Setup response has court id": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Setup response has court id": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                394
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Setup response has court id": true
+                }
+            ]
+        },
+        {
+            "id": "a976a20a-cb34-4bf4-84a8-f8dc83bb7668",
+            "name": "TC01 - Create booking (guest, happy path)",
+            "url": "localhost:8080/api/bookings",
+            "time": 652,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Response time < 2s": true,
+                "Content-Type is JSON": true,
+                "Response has expected envelope": true,
+                "Booking details include expected fields": true,
+                "Court in first item matches setup court": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Content-Type is JSON": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has expected envelope": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Booking details include expected fields": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court in first item matches setup court": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                652
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Response time < 2s": true,
+                    "Content-Type is JSON": true,
+                    "Response has expected envelope": true,
+                    "Booking details include expected fields": true,
+                    "Court in first item matches setup court": true
+                }
+            ]
+        },
+        {
+            "id": "77a5d365-1949-46ad-8392-19a1af35d4e4",
+            "name": "TC02 - Create booking (user, happy path)",
+            "url": "localhost:8080/api/bookings",
+            "time": 94,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "bookedByUserId is returned for non-guest booking": true,
+                "Items array contains one booking item": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "bookedByUserId is returned for non-guest booking": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Items array contains one booking item": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                94
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "bookedByUserId is returned for non-guest booking": true,
+                    "Items array contains one booking item": true
+                }
+            ]
+        },
+        {
+            "id": "c07ddf9c-5e79-42ce-8696-ef0c5aa375fa",
+            "name": "TC03 - Validation error when items is empty",
+            "url": "localhost:8080/api/bookings",
+            "time": 26,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true,
+                "Field errors contains items": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contains items": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                26
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true,
+                    "Field errors contains items": true
+                }
+            ]
+        },
+        {
+            "id": "c3ab2ac1-cf3f-4d4b-8b3e-7e1461f5bb2d",
+            "name": "TC04 - Validation error when guest info missing",
+            "url": "localhost:8080/api/bookings",
+            "time": 11,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                11
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "b99cee0f-0e62-43bc-9a80-696d4b75279c",
+            "name": "TC05 - Validation error when startTime >= endTime",
+            "url": "localhost:8080/api/bookings",
+            "time": 17,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                17
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "16b3307a-aa5f-4f7c-8fd5-7a7438334c06",
+            "name": "TC06 - Conflict when booking overlaps existing slot",
+            "url": "localhost:8080/api/bookings",
+            "time": 172,
+            "responseCode": {
+                "code": 409,
+                "name": "Conflict"
+            },
+            "tests": {
+                "Status code is 409": true,
+                "Conflict code is INVALID_BOOKING_TIME_RANGE": true
+            },
+            "testPassFailCounts": {
+                "Status code is 409": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Conflict code is INVALID_BOOKING_TIME_RANGE": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                172
+            ],
+            "allTests": [
+                {
+                    "Status code is 409": true,
+                    "Conflict code is INVALID_BOOKING_TIME_RANGE": true
+                }
+            ]
+        },
+        {
+            "id": "d325c278-056f-4d59-ad32-4b80d84396c7",
+            "name": "TC07 - Bad request when courtId is invalid format",
+            "url": "localhost:8080/api/bookings",
+            "time": 42,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Bad request code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Bad request code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                42
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Bad request code present": true
+                }
+            ]
+        },
+        {
+            "id": "ea7c9a05-27af-4ebe-8b47-3bce4125181e",
+            "name": "TC08 - Not found when court does not exist",
+            "url": "localhost:8080/api/bookings",
+            "time": 35,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status code is 404": true,
+                "Error code is COURT_NOT_FOUND": true
+            },
+            "testPassFailCounts": {
+                "Status code is 404": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is COURT_NOT_FOUND": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                35
+            ],
+            "allTests": [
+                {
+                    "Status code is 404": true,
+                    "Error code is COURT_NOT_FOUND": true
+                }
+            ]
+        },
+        {
+            "id": "479a7f90-acf2-4c7e-a191-12d0203bdf6f",
+            "name": "TC09 - Not found when bookedByUserId does not exist",
+            "url": "localhost:8080/api/bookings",
+            "time": 45,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status code is 404": true,
+                "Error code is USER_NOT_FOUND": true
+            },
+            "testPassFailCounts": {
+                "Status code is 404": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is USER_NOT_FOUND": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                45
+            ],
+            "allTests": [
+                {
+                    "Status code is 404": true,
+                    "Error code is USER_NOT_FOUND": true
+                }
+            ]
+        },
+        {
+            "id": "9db4565c-9fa2-4119-9dc1-627c238667b6",
+            "name": "TC10 - Validation error when isGuest is null",
+            "url": "localhost:8080/api/bookings",
+            "time": 18,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                18
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "5c69af3b-3f16-4789-9295-9c747df22a25",
+            "name": "TC11 - Validation error when price is negative",
+            "url": "localhost:8080/api/bookings",
+            "time": 25,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                25
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "c6ffc43f-6079-413b-810f-e36e872a4923",
+            "name": "TC12 - Create booking with unsorted non-overlap items",
+            "url": "localhost:8080/api/bookings",
+            "time": 122,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Created booking has two items": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Created booking has two items": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                122
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Created booking has two items": true
+                }
+            ]
+        },
+        {
+            "id": "5f63240b-5528-45e6-afc2-95360410f51f",
+            "name": "TC13 - Booking with incorrect time format",
+            "url": "localhost:8080/api/bookings",
+            "time": 9,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                9
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "eb74b3c9-5c63-4f96-a708-d4b2a5ccfb7b",
+            "name": "TC14 - Booking with missing datetime fields in items",
+            "url": "localhost:8080/api/bookings",
+            "time": 31,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true,
+                "Field errors contains items[0].startTime and items[0].endTime": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contains items[0].startTime and items[0].endTime": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                31
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true,
+                    "Field errors contains items[0].startTime and items[0].endTime": true
+                }
+            ]
+        },
+        {
+            "id": "eec842a4-3f2c-4879-8b8e-254e13c54c7c",
+            "name": "TC15 - Booking with non-boolean isGuest",
+            "url": "localhost:8080/api/bookings",
+            "time": 10,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Validation error code present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation error code present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                10
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Validation error code present": true
+                }
+            ]
+        },
+        {
+            "id": "bae9e37c-664d-47cf-a985-dc5710688a9b",
+            "name": "Cleanup - Delete booking test court",
+            "url": "localhost:8080/api/courts/f9949fe5-b371-4001-9d5c-e005395da258",
+            "time": 53,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                53
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1756,
+    "collection": {
+        "requests": [
+            {
+                "id": "ca6e2fe7-1a7c-447c-b541-33e496c95559",
+                "method": "POST"
+            },
+            {
+                "id": "a976a20a-cb34-4bf4-84a8-f8dc83bb7668",
+                "method": "POST"
+            },
+            {
+                "id": "77a5d365-1949-46ad-8392-19a1af35d4e4",
+                "method": "POST"
+            },
+            {
+                "id": "c07ddf9c-5e79-42ce-8696-ef0c5aa375fa",
+                "method": "POST"
+            },
+            {
+                "id": "c3ab2ac1-cf3f-4d4b-8b3e-7e1461f5bb2d",
+                "method": "POST"
+            },
+            {
+                "id": "b99cee0f-0e62-43bc-9a80-696d4b75279c",
+                "method": "POST"
+            },
+            {
+                "id": "16b3307a-aa5f-4f7c-8fd5-7a7438334c06",
+                "method": "POST"
+            },
+            {
+                "id": "d325c278-056f-4d59-ad32-4b80d84396c7",
+                "method": "POST"
+            },
+            {
+                "id": "ea7c9a05-27af-4ebe-8b47-3bce4125181e",
+                "method": "POST"
+            },
+            {
+                "id": "479a7f90-acf2-4c7e-a191-12d0203bdf6f",
+                "method": "POST"
+            },
+            {
+                "id": "9db4565c-9fa2-4119-9dc1-627c238667b6",
+                "method": "POST"
+            },
+            {
+                "id": "5c69af3b-3f16-4789-9295-9c747df22a25",
+                "method": "POST"
+            },
+            {
+                "id": "c6ffc43f-6079-413b-810f-e36e872a4923",
+                "method": "POST"
+            },
+            {
+                "id": "5f63240b-5528-45e6-afc2-95360410f51f",
+                "method": "POST"
+            },
+            {
+                "id": "eb74b3c9-5c63-4f96-a708-d4b2a5ccfb7b",
+                "method": "POST"
+            },
+            {
+                "id": "eec842a4-3f2c-4879-8b8e-254e13c54c7c",
+                "method": "POST"
+            },
+            {
+                "id": "bae9e37c-664d-47cf-a985-dc5710688a9b",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

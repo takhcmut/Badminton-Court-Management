@@ -1,7 +1,14 @@
 package com.badmintonclub.modules.court.api;
 
+import com.badmintonclub.common.request.CourtPricingSaveRequest;
 import com.badmintonclub.common.request.CourtRequest;
+import com.badmintonclub.common.response.CourtAvailabilityResponse;
+import com.badmintonclub.common.response.CourtDetailResponse;
+import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
+import com.badmintonclub.common.response.CourtSlotResponse;
+import com.badmintonclub.modules.court.application.CourtPricingService;
+import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
@@ -58,6 +65,12 @@ class CourtControllerTest {
 
     @MockBean
     private CourtService courtService;
+
+    @MockBean
+    private CourtQueryService courtQueryService;
+
+    @MockBean
+    private CourtPricingService courtPricingService;
 
     private UUID testCourtId;
     private UUID testOwnerId;
@@ -255,6 +268,134 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details").value("no content"));
 
             verify(courtService, times(1)).deleteCourt(testCourtId);
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts/{courtId} - Get Court Detail")
+    class GetCourtDetailTests {
+
+        @Test
+        @DisplayName("Should return court detail successfully")
+        void getCourtDetail_WithValidId_ReturnsDetail() throws Exception {
+            CourtDetailResponse detail = CourtDetailResponse.builder()
+                    .id(testCourtId)
+                    .ownerUserId(testOwnerId)
+                    .name("Test Badminton Court")
+                    .fullAddress("123 Test Street, Ward 1, District 1, Ho Chi Minh City")
+                    .averageRating(4.5)
+                    .reviewCount(12L)
+                    .build();
+
+            when(courtQueryService.getCourtDetail(testCourtId)).thenReturn(detail);
+
+            mockMvc.perform(get("/api/courts/{courtId}", testCourtId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details.id").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.name").value("Test Badminton Court"))
+                    .andExpect(jsonPath("$.details.reviewCount").value(12));
+
+            verify(courtQueryService).getCourtDetail(testCourtId);
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts/{courtId}/availability - Get Court Availability")
+    class GetCourtAvailabilityTests {
+
+        @Test
+        @DisplayName("Should return availability for valid date")
+        void getCourtAvailability_WithValidDate_ReturnsSlots() throws Exception {
+            CourtSlotResponse slot = CourtSlotResponse.builder()
+                    .id("06:00")
+                    .time("06:00")
+                    .endTime("07:00")
+                    .price(new BigDecimal("100000.00"))
+                    .status("AVAILABLE")
+                    .build();
+
+            CourtAvailabilityResponse availability = CourtAvailabilityResponse.builder()
+                    .courtId(testCourtId)
+                    .date("2026-03-15")
+                    .slots(List.of(slot))
+                    .build();
+
+            when(courtQueryService.getAvailability(testCourtId, "2026-03-15"))
+                    .thenReturn(availability);
+
+            mockMvc.perform(get("/api/courts/{courtId}/availability", testCourtId)
+                            .param("date", "2026-03-15"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details.courtId").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.date").value("2026-03-15"))
+                    .andExpect(jsonPath("$.details.slots[0].status").value("AVAILABLE"));
+
+            verify(courtQueryService).getAvailability(testCourtId, "2026-03-15");
+        }
+
+        @Test
+        @DisplayName("Should return bad request for invalid date format")
+        void getCourtAvailability_WithInvalidDate_ReturnsBadRequest() throws Exception {
+            mockMvc.perform(get("/api/courts/{courtId}/availability", testCourtId)
+                            .param("date", "15-03-2026"))
+                    .andExpect(status().isBadRequest());
+
+            verify(courtQueryService, never()).getAvailability(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts/{courtId}/pricing - Get Court Pricing Detail")
+    class GetCourtPricingDetailTests {
+
+        @Test
+        @DisplayName("Should return pricing detail successfully")
+        void getCourtPricingDetail_WithValidId_ReturnsPricingDetail() throws Exception {
+            CourtPricingDetailResponse detail = CourtPricingDetailResponse.builder()
+                    .courtId(testCourtId)
+                    .courtName("Test Badminton Court")
+                    .role("OWNER")
+                    .basePrice(new BigDecimal("100000.00"))
+                    .openingTime("06:00")
+                    .closingTime("22:00")
+                    .build();
+
+            when(courtPricingService.getDetail(testCourtId)).thenReturn(detail);
+
+            mockMvc.perform(get("/api/courts/{courtId}/pricing", testCourtId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details.courtId").value(testCourtId.toString()))
+                    .andExpect(jsonPath("$.details.role").value("OWNER"));
+
+            verify(courtPricingService).getDetail(testCourtId);
+        }
+    }
+
+    @Nested
+    @DisplayName("PUT /api/courts/{courtId}/pricing - Save Court Pricing")
+    class SaveCourtPricingTests {
+
+        @Test
+        @DisplayName("Should save pricing successfully")
+        void saveCourtPricing_WithValidRequest_ReturnsSuccessMessage() throws Exception {
+            CourtPricingSaveRequest request = new CourtPricingSaveRequest();
+            request.setOwnerId(testOwnerId);
+            request.setBasePrice(new BigDecimal("120000.00"));
+            request.setOpeningTime("06:00");
+            request.setClosingTime("22:00");
+            request.setPricingRules(List.of());
+
+            mockMvc.perform(put("/api/courts/{courtId}/pricing", testCourtId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details").value("Court pricing updated successfully"));
+
+            verify(courtPricingService).save(eq(testCourtId), any(CourtPricingSaveRequest.class));
         }
     }
 
