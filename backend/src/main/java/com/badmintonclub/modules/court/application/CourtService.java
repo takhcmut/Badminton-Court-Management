@@ -4,7 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -16,8 +21,10 @@ import jakarta.transaction.Transactional;
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.exception.InternalServerException;
 import com.badmintonclub.common.exception.NotFoundException;
+import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.modules.booking.domain.model.CourtCityDistrictWardProjection;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
@@ -208,6 +215,53 @@ public class CourtService {
         );
 
         return PagedResponse.from(mapped);
+    }
+    
+    public CourtFilterOptionsResponse getCourtFilterOptions() {
+        List<CourtCityDistrictWardProjection> rows = courtRepository.findAllLocationOptions();
+        List<String> statuses = courtRepository.findAllAvailableStatuses();
+
+        Set<String> citySet = new LinkedHashSet<>();
+        Map<String, Set<String>> districtsByCitySet = new LinkedHashMap<>();
+        Map<String, Set<String>> wardsByCitySet = new LinkedHashMap<>();
+
+        for (CourtCityDistrictWardProjection row : rows) {
+            String city = trimToNull(row.getCity());
+            String district = trimToNull(row.getDistrict());
+            String ward = trimToNull(row.getWard());
+
+            if (city == null) continue;
+
+            citySet.add(city);
+
+            districtsByCitySet.computeIfAbsent(city, k -> new LinkedHashSet<>());
+            wardsByCitySet.computeIfAbsent(city, k -> new LinkedHashSet<>());
+
+            if (district != null) {
+                districtsByCitySet.get(city).add(district);
+            }
+
+            if (ward != null) {
+                wardsByCitySet.get(city).add(ward);
+            }
+        }
+
+        Map<String, List<String>> districtsByCity = new LinkedHashMap<>();
+        for (var entry : districtsByCitySet.entrySet()) {
+            districtsByCity.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+
+        Map<String, List<String>> wardsByCity = new LinkedHashMap<>();
+        for (var entry : wardsByCitySet.entrySet()) {
+            wardsByCity.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+
+        return CourtFilterOptionsResponse.builder()
+            .cities(new ArrayList<>(citySet))
+            .districtsByCity(districtsByCity)
+            .wardsByCity(wardsByCity)
+            .statuses(statuses == null ? List.of() : statuses)
+            .build();
     }
 
     // ===== Helper =====

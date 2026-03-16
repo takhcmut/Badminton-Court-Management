@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
-import { getCourts } from "../api/courtApi";
+import { getCourts, getCourtFilterOptions } from "../api/courtApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtCard } from "../components/CourtCard";
@@ -33,27 +33,6 @@ function buildPageItems(page, totalPages) {
   return items.filter((v, i) => items.indexOf(v) === i);
 }
 
-function normalizePaged(details, fallbackLimit) {
-  const d = details || {};
-  const items = d.items || d.content || [];
-  const total =
-    (typeof d.total === "number" && d.total) ||
-    (typeof d.totalElements === "number" && d.totalElements) ||
-    0;
-
-  const page0 =
-    (typeof d.page === "number" && d.page) ||
-    (typeof d.number === "number" && d.number) ||
-    0;
-
-  const size =
-    (typeof d.size === "number" && d.size) ||
-    (typeof d.limit === "number" && d.limit) ||
-    fallbackLimit;
-
-  return { items, total, page0, size };
-}
-
 const STATUS_META = {
   ACTIVE: { label: "Active", cls: "statusActive" },
   INACTIVE: { label: "Inactive", cls: "statusInactive" },
@@ -64,13 +43,6 @@ export function getStatusMeta(status) {
   const key = String(status || "").toUpperCase();
   return STATUS_META[key] || { label: key || "Unknown", cls: "statusUnknown" };
 }
-
-export const statusOptions = [
-  { value: "", label: "All" },
-  { value: "ACTIVE", label: "Active" },
-  { value: "INACTIVE", label: "Inactive" },
-  { value: "MAINTENANCE", label: "Maintenance" },
-];
 
 export function CourtListPage({ role = "GUEST" }) {
   const navigate = useNavigate();
@@ -95,8 +67,19 @@ export function CourtListPage({ role = "GUEST" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [pageData, setPageData] = useState({ items: [], total: 0, page: 1, limit });
-  const [filterAgg, setFilterAgg] = useState({ cities: [], wardsByCity: {} });
+  const [pageData, setPageData] = useState({
+    items: [],
+    total: 0,
+    page: 1,
+    limit,
+  });
+
+  const [filterAgg, setFilterAgg] = useState({
+    cities: [],
+    districtsByCity: {},
+    wardsByCity: {},
+    statuses: [],
+  });
 
   useEffect(() => setPage(1), [debouncedQ]);
 
@@ -127,15 +110,14 @@ export function CourtListPage({ role = "GUEST" }) {
 
       try {
         const res = await getCourts(queryParams);
-        const details = res?.data ?? res?.details ?? res;
-        const norm = normalizePaged(details, limit);
+        const data = res?.data || {};
 
         if (!cancelled) {
           setPageData({
-            items: norm.items || [],
-            total: norm.total || 0,
-            page: (norm.page0 || 0) + 1,
-            limit: norm.size || limit,
+            items: data.items || [],
+            total: data.total || 0,
+            page: data.page || 1,
+            limit: data.limit || limit,
           });
         }
       } catch (e) {
@@ -155,50 +137,32 @@ export function CourtListPage({ role = "GUEST" }) {
 
     (async () => {
       try {
-        const size = 200;
-        const firstRes = await getCourts({ page: 0, size });
-        const firstDetails = firstRes?.data ?? firstRes?.details ?? firstRes;
-        const firstNorm = normalizePaged(firstDetails, size);
+        const res = await getCourtFilterOptions();
+        const data = res?.data || {};
 
-        const total = firstNorm.total || 0;
-        const totalPages = Math.max(1, Math.ceil(total / size));
+        if (cancelled) return;
 
-        const MAX_PAGES = 50;
-        const pagesToFetch = Math.min(totalPages, MAX_PAGES);
-
-        const allItems = [...(firstNorm.items || [])];
-
-        for (let p = 1; p < pagesToFetch; p++) {
-          if (cancelled) return;
-
-          const res = await getCourts({ page: p, size });
-          const details = res?.data ?? res?.details ?? res;
-          const norm = normalizePaged(details, size);
-          allItems.push(...(norm.items || []));
-        }
-
-        const citySet = new Set();
-        const wardsMap = new Map();
-
-        for (const c of allItems) {
-          const cCity = String(c?.city || "").trim();
-          const cWard = String(c?.ward || "").trim();
-          if (!cCity) continue;
-
-          citySet.add(cCity);
-          if (!wardsMap.has(cCity)) wardsMap.set(cCity, new Set());
-          if (cWard) wardsMap.get(cCity).add(cWard);
-        }
-
-        const cities = Array.from(citySet).sort((a, b) => a.localeCompare(b, "vi"));
-        const wardsByCity = {};
-        for (const [cCity, wardSet] of wardsMap.entries()) {
-          wardsByCity[cCity] = Array.from(wardSet).sort((a, b) => a.localeCompare(b, "vi"));
-        }
-
-        if (!cancelled) setFilterAgg({ cities, wardsByCity });
+        setFilterAgg({
+          cities: Array.isArray(data.cities) ? data.cities : [],
+          districtsByCity:
+            data.districtsByCity && typeof data.districtsByCity === "object"
+              ? data.districtsByCity
+              : {},
+          wardsByCity:
+            data.wardsByCity && typeof data.wardsByCity === "object"
+              ? data.wardsByCity
+              : {},
+          statuses: Array.isArray(data.statuses) ? data.statuses : [],
+        });
       } catch {
-        if (!cancelled) setFilterAgg({ cities: [], wardsByCity: {} });
+        if (!cancelled) {
+          setFilterAgg({
+            cities: [],
+            districtsByCity: {},
+            wardsByCity: {},
+            statuses: [],
+          });
+        }
       }
     })();
 
@@ -208,7 +172,9 @@ export function CourtListPage({ role = "GUEST" }) {
   }, []);
 
   const provinceOptions = useMemo(() => {
-    if ((filterAgg.cities || []).length) return filterAgg.cities;
+    if ((filterAgg.cities || []).length) {
+      return [...filterAgg.cities].sort((a, b) => a.localeCompare(b, "vi"));
+    }
 
     const s = new Set();
     for (const c of pageData.items || []) {
@@ -222,7 +188,9 @@ export function CourtListPage({ role = "GUEST" }) {
     if (!draftCity) return [];
 
     const fromAgg = filterAgg.wardsByCity?.[draftCity];
-    if (fromAgg && fromAgg.length) return fromAgg;
+    if (Array.isArray(fromAgg) && fromAgg.length) {
+      return [...fromAgg].sort((a, b) => a.localeCompare(b, "vi"));
+    }
 
     const s = new Set();
     for (const c of pageData.items || []) {
@@ -271,6 +239,23 @@ export function CourtListPage({ role = "GUEST" }) {
   }, [totalPages, loading, error, page]);
 
   const statusOptionsView = useMemo(() => {
+    const backendStatuses = Array.isArray(filterAgg.statuses) ? filterAgg.statuses : [];
+
+    if (backendStatuses.length) {
+      const normalized = backendStatuses
+        .map((s) => String(s || "").trim().toUpperCase())
+        .filter(Boolean);
+
+      const visibleStatuses = isOwner
+        ? normalized
+        : normalized.filter((s) => s !== "INACTIVE");
+
+      return [
+        { value: "", label: "All" },
+        ...visibleStatuses.map((s) => ({ value: s, label: s })),
+      ];
+    }
+
     if (isOwner) {
       return [
         { value: "", label: "All" },
@@ -279,12 +264,13 @@ export function CourtListPage({ role = "GUEST" }) {
         { value: "MAINTENANCE", label: "MAINTENANCE" },
       ];
     }
+
     return [
       { value: "", label: "All" },
       { value: "ACTIVE", label: "ACTIVE" },
       { value: "MAINTENANCE", label: "MAINTENANCE" },
     ];
-  }, [isOwner]);
+  }, [filterAgg.statuses, isOwner]);
 
   return (
     <div className={styles.page}>
@@ -306,7 +292,11 @@ export function CourtListPage({ role = "GUEST" }) {
               />
             </div>
 
-            <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
+            <button
+              type="button"
+              className={styles.filterBtn}
+              onClick={() => setShowFilters((prev) => !prev)}
+            >
               <IconFilter className={styles.filterIcon} />
               <span>Filters</span>
             </button>
@@ -354,7 +344,11 @@ export function CourtListPage({ role = "GUEST" }) {
 
                 <div className={styles.filterItem}>
                   <label className={styles.filterLabel}>Status</label>
-                  <select className={styles.filterSelect} value={draftStatus} onChange={(e) => setDraftStatus(e.target.value)}>
+                  <select
+                    className={styles.filterSelect}
+                    value={draftStatus}
+                    onChange={(e) => setDraftStatus(e.target.value)}
+                  >
                     {statusOptionsView.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
@@ -365,7 +359,11 @@ export function CourtListPage({ role = "GUEST" }) {
               </div>
 
               <div className={styles.filterActions}>
-                <button type="button" className={`${styles.btnOutline} ${styles.btnSoftPrimary}`} onClick={onClearFilters}>
+                <button
+                  type="button"
+                  className={`${styles.btnOutline} ${styles.btnSoftPrimary}`}
+                  onClick={onClearFilters}
+                >
                   Clear
                 </button>
                 <button type="button" className={styles.btnPrimary} onClick={onApplyFilters}>
@@ -389,6 +387,7 @@ export function CourtListPage({ role = "GUEST" }) {
             {(pageData.items || []).map((c) => {
               const st = String(c?.status || "").toUpperCase();
               const canBook = st === "ACTIVE";
+
               return (
                 <CourtCard
                   key={c.id}

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import styles from "./CourtUpsertLayout.module.css";
 import { CourtHeader } from "./CourtHeader";
 import { CourtFooter } from "./CourtFooter";
-
+import { getCurrentUserId } from "../../auth/utils/authStorage";
 const DEFAULT_AMENITIES = [
   "Air Conditioned",
   "Parking",
@@ -427,7 +427,7 @@ export default function CourtUpsertLayout({
       const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
 
       const backendPayload = {
-        ownerUserId: "00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f",
+        ownerUserId: getCurrentUserId(),
         name: String(form.courtName || "").trim(),
         addressLine: String(form.addressLine || "").trim(),
         ward: wardName,

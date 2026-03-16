@@ -16,6 +16,7 @@ import { IconLocation } from "../components/icons/IconLocation";
 import { IconMail } from "../components/icons/IconMail";
 import { IconPhone } from "../components/icons/IconPhone";
 import { IconStar } from "../components/icons/IconStar";
+import { getCurrentUserId } from "../../auth/utils/authStorage";
 import styles from "./CourtDetailPage.module.css";
 
 const SLOT_STATUS_META = {
@@ -23,6 +24,7 @@ const SLOT_STATUS_META = {
   BOOKED: { label: "Booked", cls: "booked" },
   IN_PROGRESS: { label: "In Progress", cls: "progress" },
   SELECTED: { label: "Selected", cls: "chosen" },
+  MY_BOOKING: { label: "Your booking", cls: "mine" },
 };
 
 function formatPriceVndShort(value) {
@@ -183,6 +185,7 @@ function normalizeAvailabilitySlot(slot, selectedDayKey) {
     startIso: ensureOffsetDateTime(startRaw),
     endIso: ensureOffsetDateTime(endRaw),
     dayKey: selectedDayKey,
+    bookedByCurrentUser: Boolean(slot?.bookedByCurrentUser),
   };
 }
 
@@ -218,6 +221,9 @@ export function CourtDetailPage() {
   // selected slots across 7 days
   const [selectedSlotsByDay, setSelectedSlotsByDay] = useState({});
 
+  const [showBookedUserId, setShowBookedUserId] = useState(false);
+  const currentUserId = getCurrentUserId() || "";
+  const isLoggedIn = Boolean(currentUserId);
   const [bookingForm, setBookingForm] = useState({
     bookedByUserId: "",
     isGuest: false,
@@ -239,17 +245,11 @@ export function CourtDetailPage() {
   }, [stateCourt]);
 
   useEffect(() => {
-    // Replace this with your real auth store if available
-    const authUserId =
-      localStorage.getItem("userId") ||
-      localStorage.getItem("USER_ID") ||
-      "";
-
     setBookingForm((prev) => ({
       ...prev,
-      bookedByUserId: authUserId,
+      bookedByUserId: currentUserId,
     }));
-  }, []);
+  }, [currentUserId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -395,8 +395,12 @@ export function CourtDetailPage() {
     if (!courtId) return "Court is missing.";
     if (!totalSelectedCount) return "Please select at least one time slot.";
 
+    if (!isLoggedIn) {
+      return "Please log in to create a booking.";
+    }
+
     if (!bookingForm.isGuest && !bookingForm.bookedByUserId) {
-      return "Missing bookedByUserId. Please connect this page with your auth user.";
+      return "Missing logged-in user information.";
     }
 
     if (bookingForm.isGuest) {
@@ -406,7 +410,7 @@ export function CourtDetailPage() {
 
     for (const item of mergedBookingItems) {
       if (!item.startTime || !item.endTime) {
-        return "One or more selected slots do not have valid start/end time from availability API.";
+        return "One or more selected slots do not have valid start/end time.";
       }
     }
 
@@ -567,57 +571,75 @@ export function CourtDetailPage() {
 
               <div className={styles.slotGrid}>
                 {slots.map((slot) => {
-                  const isSelected = selectedSlotIdsForActiveDay.some((x) => x.id === slot.id);
-                  const statusKey =
-                    isSelected && slot.status === "AVAILABLE" ? "SELECTED" : slot.status;
-                  const meta = SLOT_STATUS_META[statusKey] || SLOT_STATUS_META.BOOKED;
-                  const disabled = slot.status !== "AVAILABLE";
+                const isSelected = selectedSlotIdsForActiveDay.some((x) => x.id === slot.id);
 
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      className={`${styles.slot} ${isSelected ? styles.slotActive : ""}`}
-                      onClick={() => handleSelectSlot(slot)}
-                      disabled={disabled}
-                    >
-                      <div>
-                        <div className={styles.slotTime}>
-                          {slot.time || formatDateTimeDisplay(slot.startIso)}
-                        </div>
-                        <div className={styles.slotSubTime}>
-                          {slot.endTime || (slot.endIso ? new Date(slot.endIso).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }) : "")}
-                        </div>
-                        <div className={styles.slotPriceSmall}>
-                          {formatPriceVndShort(slot.price)}
-                        </div>
+                let statusKey = slot.status;
+                if (isSelected && slot.status === "AVAILABLE") {
+                  statusKey = "SELECTED";
+                } else if (slot.bookedByCurrentUser && slot.status !== "AVAILABLE") {
+                  statusKey = "MY_BOOKING";
+                }
+
+                const meta = SLOT_STATUS_META[statusKey] || SLOT_STATUS_META.BOOKED;
+                const disabled = slot.status !== "AVAILABLE";
+
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    className={`${styles.slot} ${isSelected ? styles.slotActive : ""} ${
+                      slot.bookedByCurrentUser ? styles.slotMine : ""
+                    }`}
+                    onClick={() => handleSelectSlot(slot)}
+                    disabled={disabled}
+                  >
+                    <div>
+                      <div className={styles.slotTime}>
+                        {slot.time || formatDateTimeDisplay(slot.startIso)}
                       </div>
 
-                      <span className={`${styles.status} ${styles[meta.cls]}`}>
-                        {meta.label}
-                      </span>
-                    </button>
-                  );
-                })}
+                      <div className={styles.slotSubTime}>
+                        {slot.endTime ||
+                          (slot.endIso
+                            ? new Date(slot.endIso).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "")}
+                      </div>
+
+                      <div className={styles.slotPriceSmall}>
+                        {formatPriceVndShort(slot.price)}
+                      </div>
+
+                    </div>
+
+                    <span className={`${styles.status} ${styles[meta.cls]}`}>
+                      {meta.label}
+                    </span>
+                  </button>
+                );
+              })}
               </div>
 
               <div className={styles.legend}>
-                <div className={styles.legendItem}>
-                  <span className={`${styles.legendPill} ${styles.available}`}>Available</span>
-                  <span>Can be booked</span>
+                  <div className={styles.legendItem}>
+                    <span className={`${styles.legendPill} ${styles.available}`}>Available</span>
+                    <span>Can be booked</span>
+                  </div>
+                  <div className={styles.legendItem}>
+                    <span className={`${styles.legendPill} ${styles.booked}`}>Booked</span>
+                    <span>Already booked</span>
+                  </div>
+                  <div className={styles.legendItem}>
+                    <span className={`${styles.legendPill} ${styles.progress}`}>In Progress</span>
+                    <span>Currently in use</span>
+                  </div>
+                  <div className={styles.legendItem}>
+                    <span className={`${styles.legendPill} ${styles.mine}`}>Your booking</span>
+                    <span>Booked by your account</span>
+                  </div>
                 </div>
-                <div className={styles.legendItem}>
-                  <span className={`${styles.legendPill} ${styles.booked}`}>Booked</span>
-                  <span>Already booked</span>
-                </div>
-                <div className={styles.legendItem}>
-                  <span className={`${styles.legendPill} ${styles.progress}`}>In Progress</span>
-                  <span>Currently in use</span>
-                </div>
-              </div>
             </section>
           </div>
 
@@ -688,75 +710,109 @@ export function CourtDetailPage() {
               </button>
             )}
 
-            <div className={styles.formBlock}>
-              <div className={styles.formTitle}>Booking info</div>
+            {isLoggedIn ? (
+              <div className={styles.formBlock}>
+                <div className={styles.formTitle}>Booking info</div>
 
-              <label className={styles.checkRow}>
-                <input
-                  type="checkbox"
-                  checked={bookingForm.isGuest}
-                  onChange={(e) => handleFormChange("isGuest", e.target.checked)}
-                />
-                <span>Book as guest</span>
-              </label>
-
-              {!bookingForm.isGuest ? (
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>BookedByUserId</label>
+                <label className={styles.checkRow}>
                   <input
-                    className={styles.input}
-                    value={bookingForm.bookedByUserId}
-                    onChange={(e) => handleFormChange("bookedByUserId", e.target.value)}
-                    placeholder="Logged in user id"
+                    type="checkbox"
+                    checked={bookingForm.isGuest}
+                    onChange={(e) => handleFormChange("isGuest", e.target.checked)}
+                  />
+                  <span>Book as guest</span>
+                </label>
+
+                {!bookingForm.isGuest ? (
+                  <div className={styles.fieldGroup}>
+                    <label className={styles.fieldLabel}>Your ID</label>
+
+                    <div className={styles.passwordWrap}>
+                      <input
+                        className={`${styles.input} ${styles.readonlyInput}`}
+                        type={showBookedUserId ? "text" : "password"}
+                        value={bookingForm.bookedByUserId}
+                        readOnly
+                        autoComplete="off"
+                        placeholder="Logged in user id"
+                      />
+
+                      <button
+                        type="button"
+                        className={styles.togglePasswordBtn}
+                        onClick={() => setShowBookedUserId((prev) => !prev)}
+                        disabled={!bookingForm.bookedByUserId}
+                        aria-label={showBookedUserId ? "Hide user id" : "Show user id"}
+                      >
+                        {showBookedUserId ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.fieldLabel}>Guest name</label>
+                      <input
+                        className={styles.input}
+                        value={bookingForm.guestName}
+                        onChange={(e) => handleFormChange("guestName", e.target.value)}
+                        placeholder="Enter guest name"
+                      />
+                    </div>
+
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.fieldLabel}>Guest phone</label>
+                      <input
+                        className={styles.input}
+                        value={bookingForm.guestPhone}
+                        onChange={(e) => handleFormChange("guestPhone", e.target.value)}
+                        placeholder="Enter guest phone"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div className={styles.fieldGroup}>
+                  <label className={styles.fieldLabel}>Note</label>
+                  <textarea
+                    className={styles.textarea}
+                    value={bookingForm.note}
+                    onChange={(e) => handleFormChange("note", e.target.value)}
+                    placeholder="Optional booking note"
+                    rows={4}
                   />
                 </div>
-              ) : (
-                <>
-                  <div className={styles.fieldGroup}>
-                    <label className={styles.fieldLabel}>Guest name</label>
-                    <input
-                      className={styles.input}
-                      value={bookingForm.guestName}
-                      onChange={(e) => handleFormChange("guestName", e.target.value)}
-                      placeholder="Enter guest name"
-                    />
-                  </div>
-
-                  <div className={styles.fieldGroup}>
-                    <label className={styles.fieldLabel}>Guest phone</label>
-                    <input
-                      className={styles.input}
-                      value={bookingForm.guestPhone}
-                      onChange={(e) => handleFormChange("guestPhone", e.target.value)}
-                      placeholder="Enter guest phone"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel}>Note</label>
-                <textarea
-                  className={styles.textarea}
-                  value={bookingForm.note}
-                  onChange={(e) => handleFormChange("note", e.target.value)}
-                  placeholder="Optional booking note"
-                  rows={4}
-                />
               </div>
-            </div>
+            ) : (
+              <div className={styles.formBlock}>
+                <div className={styles.formTitle}>Booking info</div>
+                <div className={styles.infoBox}>
+                  Please log in to book slots and view your own booked slots clearly.
+                </div>
+              </div>
+            )}
 
             {bookingError ? <div className={styles.errorBox}>{bookingError}</div> : null}
             {bookingMessage ? <div className={styles.successBox}>{bookingMessage}</div> : null}
 
             <button
-              type="button"
-              className={styles.bookBtn}
-              onClick={handleSubmitBooking}
-              disabled={submittingBooking || !totalSelectedCount}
-            >
-              {submittingBooking ? "Creating booking..." : "Book selected slots"}
-            </button>
+                type="button"
+                className={styles.bookBtn}
+                onClick={() => {
+                  if (!isLoggedIn) {
+                    navigate("/login");
+                    return;
+                  }
+                  handleSubmitBooking();
+                }}
+                disabled={submittingBooking || !totalSelectedCount}
+              >
+                {!isLoggedIn
+                  ? "Login to book"
+                  : submittingBooking
+                  ? "Creating booking..."
+                  : "Book selected slots"}
+              </button>
 
             <div className={styles.contact}>
               <div className={styles.contactRow}>

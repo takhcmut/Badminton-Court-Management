@@ -1,34 +1,96 @@
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styles from "./CourtHeader.module.css";
+import {
+  clearAuthSession,
+  getCurrentUser,
+} from "../../auth/utils/authStorage";
 
-const roles = [
-  { key: "PLAYER", label: "Player", path: "/courts" },
-  { key: "OWNER", label: "Owner", path: "/owner/courts" },
-  { key: "STAFF", label: "Staff", path: null }, // chưa có route -> disabled
+const NAV_ITEMS = [
+  {
+    key: "PLAYER",
+    label: "Player",
+    path: "/courts",
+    allowRoles: ["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"],
+  },
+  {
+    key: "OWNER",
+    label: "Owner",
+    path: "/owner/courts",
+    allowRoles: ["ADMIN"],
+  },
+  {
+    key: "STAFF",
+    label: "Staff",
+    path: null,
+    allowRoles: ["STAFF", "ADMIN"],
+    disabled: true,
+  },
 ];
 
-function inferActiveRole(pathname) {
-  const match = roles.find((r) => {
+function hasAnyRole(userRoles = [], allow = []) {
+  return allow.some((role) => userRoles.includes(role));
+}
+
+function inferActiveRole(pathname, items) {
+  const match = items.find((r) => {
     if (!r.path) return false;
     return pathname === r.path || pathname.startsWith(`${r.path}/`);
   });
-  return match?.key ?? "PLAYER";
+  return match?.key ?? items[0]?.key ?? "PLAYER";
+}
+
+function getDisplayName(user) {
+  return (
+    user?.fullName ||
+    user?.name ||
+    user?.username ||
+    user?.email ||
+    "User"
+  );
+}
+
+function getRoleSubtitle(roles = []) {
+  const normalized = roles.map((r) => String(r).toUpperCase());
+
+  if (normalized.includes("ADMIN")) return "OWNER ADMIN";
+  if (normalized.includes("STAFF")) return "STAFF";
+  if (normalized.includes("GUEST_PLAYER")) return "GUEST PLAYER";
+  if (normalized.includes("CLUB_LEADER")) return "CLUB LEADER";
+  if (normalized.includes("CLUB_MEMBER")) return "CLUB MEMBER";
+
+  return normalized[0] || "USER";
 }
 
 export function CourtHeader({ value }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const activeRole = value ?? inferActiveRole(location.pathname);
+  const user = getCurrentUser();
+  const userRoles = user?.roles || [];
+
+  const visibleItems = NAV_ITEMS.filter((item) =>
+    hasAnyRole(userRoles, item.allowRoles)
+  );
+
+  const activeRole = value ?? inferActiveRole(location.pathname, visibleItems);
+
+  const profile = useMemo(() => {
+    return {
+      name: getDisplayName(user),
+      subtitle: getRoleSubtitle(userRoles),
+    };
+  }, [user, userRoles]);
 
   const go = (path) => {
     if (!path) return;
-
-    // nếu đang đúng path rồi thì khỏi làm gì
     if (location.pathname === path) return;
-
-    // SPA navigation
     navigate(path);
+  };
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -54,22 +116,65 @@ export function CourtHeader({ value }) {
           <span className={styles.brandText}>Court Booking</span>
         </div>
 
-        <nav className={styles.roleTabs} role="tablist" aria-label="Role switch">
-          {roles.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              className={`${styles.roleTab} ${
-                activeRole === r.key ? styles.roleTabActive : ""
-              }`}
-              onClick={() => go(r.path)}
-              disabled={!r.path}
-              title={!r.path ? "Chưa có route Staff" : undefined}
-            >
-              {r.label}
-            </button>
-          ))}
-        </nav>
+        <div className={styles.rightSection}>
+          <div className={styles.userBox}>
+            <div className={styles.userName}>{profile.name}</div>
+            <div className={styles.userRole}>{profile.subtitle}</div>
+          </div>
+
+          <button
+            type="button"
+            className={styles.logoutButton}
+            onClick={handleLogout}
+            aria-label="Logout"
+            title="Logout"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M15 3H9a2 2 0 0 0-2 2v3"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M10 17v2a2 2 0 0 0 2 2h3"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M21 12H9"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M18 8l4 4-4 4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          <nav className={styles.roleTabs} role="tablist" aria-label="Role switch">
+            {visibleItems.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                className={`${styles.roleTab} ${
+                  activeRole === r.key ? styles.roleTabActive : ""
+                }`}
+                onClick={() => go(r.path)}
+                disabled={!r.path || r.disabled}
+                title={!r.path ? "Chưa có route" : undefined}
+              >
+                {r.label}
+              </button>
+            ))}
+          </nav>
+        </div>
       </div>
     </header>
   );

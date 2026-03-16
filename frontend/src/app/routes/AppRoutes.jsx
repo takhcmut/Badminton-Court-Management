@@ -1,33 +1,89 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import {OwnerListPage} from "../../features/court/pages/OwnerListPage";
-import {CourtListPage} from "../../features/court/pages/CourtListPage";
+import { OwnerListPage } from "../../features/court/pages/OwnerListPage";
+import { CourtListPage } from "../../features/court/pages/CourtListPage";
 import CourtAddPage from "../../features/court/pages/CourtAddPage";
 import CourtEditPage from "../../features/court/pages/CourtEditPage";
 import CourtPricingPage from "../../features/court/pages/CourtPricingPage";
 import { CourtDetailPage } from "../../features/court/pages/CourtDetailPage";
 import { ScheduleOverviewPage } from "../../features/court/pages/ScheduleOverviewPage";
 import { OwnerBookingsPage } from "../../features/court/pages/OwnerBookingsPage";
-
+import { LoginPage } from "../../features/auth/pages/LoginPage";
+import { RegisterPage } from "../../features/auth/pages/RegisterPage";
+import {
+  getCurrentUser,
+  getDefaultRouteByRoles,
+  isAuthenticated,
+} from "../../features/auth/utils/authStorage";
+import { RoleRoute } from "./RoleRoute";
 export function AppRoutes() {
+  const loggedIn = isAuthenticated();
+  const user = getCurrentUser();
+  const homePath = loggedIn
+    ? getDefaultRouteByRoles(user?.roles || [])
+    : "/login";
+
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/courts" replace />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
-      {/* Guest */}
       <Route path="/courts" element={<CourtListPage />} />
       <Route path="/courts/:courtId" element={<CourtDetailPage />} />
-      
-      {/* Owner */}
-      <Route path="/owner/courts" element={<OwnerListPage />} />
-      <Route path="/owner/courts/schedule" element={<ScheduleOverviewPage />} />
-      <Route path="/owner/courts/:courtId/bookings" element={<OwnerBookingsPage />} />
-      
-      {/* Upsert pages */}
-      <Route path="/owner/courts/new" element={<CourtAddPage />} />
-      <Route path="/owner/courts/:courtId/edit" element={<CourtEditPage />} />
-      <Route path="/courts/:courtId/pricing" element={<CourtPricingPage />} />
+      <Route
+        path="/owner/courts"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <OwnerListPage />
+          </RoleRoute>
+        }
+      />
 
-      <Route path="*" element={<Navigate to="/courts" replace />} />
+      <Route
+        path="/owner/courts/schedule"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <ScheduleOverviewPage />
+          </RoleRoute>
+        }
+      />
+
+      <Route
+        path="/owner/courts/:courtId/bookings"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <OwnerBookingsPage />
+          </RoleRoute>
+        }
+      />
+
+      <Route
+        path="/owner/courts/new"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <CourtAddPage />
+          </RoleRoute>
+        }
+      />
+
+      <Route
+        path="/owner/courts/:courtId/edit"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <CourtEditPage />
+          </RoleRoute>
+        }
+      />
+
+      <Route
+        path="/courts/:courtId/pricing"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <CourtPricingPage />
+          </RoleRoute>
+        }
+      />
+
+      <Route path="*" element={<Navigate to={homePath} replace />} />
     </Routes>
   );
 }
