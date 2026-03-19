@@ -1067,11 +1067,11 @@ END $$;
 -- =========================================================
 -- 9) STATUS HISTORY FUNCTIONS
 -- =========================================================
-CREATE OR REPLACE FUNCTION tg_booking_items_status_history()
+CREATE OR REPLACE FUNCTION app.tg_booking_items_status_history()
 RETURNS TRIGGER AS $$
 BEGIN
   IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
-    INSERT INTO booking_item_status_history(
+    INSERT INTO app.booking_item_status_history (
       booking_item_id,
       old_status,
       new_status,
@@ -1082,7 +1082,7 @@ BEGIN
       NEW.id,
       OLD.status,
       NEW.status,
-      current_app_user_id(),
+      app.current_app_user_id(),
       NULL
     );
   END IF;
@@ -1091,11 +1091,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION tg_booking_orders_status_history()
+CREATE OR REPLACE FUNCTION app.tg_booking_orders_status_history()
 RETURNS TRIGGER AS $$
 BEGIN
   IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
-    INSERT INTO booking_order_status_history(
+    INSERT INTO app.booking_order_status_history (
       booking_order_id,
       old_status,
       new_status,
@@ -1106,7 +1106,7 @@ BEGIN
       NEW.id,
       OLD.status,
       NEW.status,
-      current_app_user_id(),
+      app.current_app_user_id(),
       NULL
     );
   END IF;
@@ -1148,6 +1148,89 @@ CHECK (
     OR
     (is_guest = false AND booked_by_user_id IS NOT NULL)
 );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_type WHERE typname = 'booking_invite_status'
+  ) THEN
+    CREATE TYPE booking_invite_status AS ENUM (
+      'PENDING',
+      'APPROVED',
+      'REJECTED',
+      'CANCELLED'
+    );
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS app.booking_participants (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id   UUID NOT NULL REFERENCES app.booking_orders(id) ON DELETE CASCADE,
+  user_id            UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE CASCADE,
+  joined_by_invite_id UUID,
+  is_host            BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (booking_order_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_participants_order
+  ON app.booking_participants(booking_order_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_participants_user
+  ON app.booking_participants(user_id);
+
+CREATE TABLE IF NOT EXISTS app.booking_invites (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id    UUID NOT NULL REFERENCES app.booking_orders(id) ON DELETE CASCADE,
+  invited_user_id     UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE CASCADE,
+  invited_by_user_id  UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE RESTRICT,
+
+  status              booking_invite_status NOT NULL DEFAULT 'PENDING',
+  message             TEXT,
+
+  reviewed_by         UUID REFERENCES app.auth_users(id),
+  reviewed_at         TIMESTAMPTZ,
+
+  rejection_reason    TEXT,
+  cancelled_at        TIMESTAMPTZ,
+  cancellation_reason TEXT,
+
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT uq_booking_invite_unique UNIQUE (booking_order_id, invited_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_order
+  ON app.booking_invites(booking_order_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_invited_user
+  ON app.booking_invites(invited_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_status
+  ON app.booking_invites(status);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_participants_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_participants_updated_at
+      BEFORE UPDATE ON app.booking_participants
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_invites_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_invites_updated_at
+      BEFORE UPDATE ON app.booking_invites
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+END $$;
 
 -- =========================================================
 -- End

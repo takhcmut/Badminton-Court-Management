@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
 import {
-  createCourtBooking,
   getCourtAvailability,
   getCourtDetail,
-  mergeContinuousBookingItems,
 } from "../api/courtApi";
+import {
+  createCourtBooking,
+  mergeContinuousBookingItems
+} from "../../booking/api/bookingApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { IconArrowLeft } from "../components/icons/IconArrowLeft";
@@ -66,17 +68,18 @@ function ensureOffsetDateTime(value) {
   const trimmed = value.trim();
   if (!trimmed) return null;
 
-  // đã là dạng có offset/Z
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([zZ]|[+-]\d{2}:\d{2})$/.test(trimmed)) {
+  // hỗ trợ cả milliseconds, ví dụ 2026-03-19T14:00:00.000Z
+  if (
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d{1,3})?([zZ]|[+-]\d{2}:\d{2})$/.test(trimmed)
+  ) {
     return trimmed;
   }
 
-  // dạng local datetime chưa có offset: 2026-03-14T11:00 hoặc 2026-03-14T11:00:00
+  // local datetime chưa có offset
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
     return `${trimmed.length === 16 ? `${trimmed}:00` : trimmed}+07:00`;
   }
 
-  // chỉ có giờ thì chưa đủ dữ liệu để tạo OffsetDateTime
   return null;
 }
 
@@ -163,7 +166,7 @@ function normalizeCourtDetail(raw, fallback) {
  * - time / endTime (display)
  * - startTime / endTimeIso / start / end 
  */
-function normalizeAvailabilitySlot(slot, selectedDayKey) {
+function normalizeAvailabilitySlot(slot, selectedDayKey, index = 0) {
   const startRaw =
     slot?.startTime ||
     slot?.startAt ||
@@ -179,11 +182,17 @@ function normalizeAvailabilitySlot(slot, selectedDayKey) {
     (selectedDayKey && slot?.endTime ? `${selectedDayKey}T${slot.endTime}:00` : null) ||
     slot?.endTime;
 
+  const startIso = ensureOffsetDateTime(startRaw);
+  const endIso = ensureOffsetDateTime(endRaw);
+
   return {
     ...slot,
-    id: String(slot?.id ?? `${selectedDayKey}-${slot?.time}-${slot?.endTime}`),
-    startIso: ensureOffsetDateTime(startRaw),
-    endIso: ensureOffsetDateTime(endRaw),
+    id:
+      slot?.id
+        ? String(slot.id)
+        : `${selectedDayKey}-${startIso || slot?.time || "no-start"}-${endIso || slot?.endTime || "no-end"}-${index}`,
+    startIso,
+    endIso,
     dayKey: selectedDayKey,
     bookedByCurrentUser: Boolean(slot?.bookedByCurrentUser),
   };

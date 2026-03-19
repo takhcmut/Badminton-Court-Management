@@ -3,12 +3,14 @@ package com.badmintonclub.modules.booking.application;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.apache.commons.lang3.compare.ComparableUtils.max;
 
 import org.springframework.stereotype.Service;
 
+import com.badmintonclub.common.event.DomainEventBus;
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.exception.ConflictException;
 import com.badmintonclub.common.exception.NotFoundException;
@@ -17,11 +19,14 @@ import com.badmintonclub.common.request.booking.CreateBookingRequest;
 import com.badmintonclub.common.response.booking.BookingOrderResponse;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.booking.domain.dto.BookingOrderCreatedEvent;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.domain.model.TimeRange;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingOrderEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingParticipantEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingParticipantRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.mapper.BookingMapper;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
@@ -34,9 +39,11 @@ import lombok.RequiredArgsConstructor;
 public class CreateBooking {
 
     private final BookingOrderRepository bookingOrderRepository;
+    private final BookingParticipantRepository bookingParticipantRepository;
     private final UserRepository userRepository;
     private final CourtRepository courtRepository;
     private final BookingMapper bookingMapper;
+    private final DomainEventBus domainEventBus;
 
     private static final Set<BookingStatus> ALLOWED_STATUSES = Set.of(
             BookingStatus.PENDING,
@@ -114,6 +121,22 @@ public class CreateBooking {
         if (savedOrder == null) {
             throw new ConflictException("INVALID_BOOKING_REQUEST", "Request cannot execute correctly");
         }
+
+        if (!Boolean.TRUE.equals(req.getIsGuest()) && user != null) {
+            BookingParticipantEntity host = BookingParticipantEntity.builder()
+                    .bookingOrder(savedOrder)
+                    .user(user)
+                    .isHost(true)
+                    .build();
+            bookingParticipantRepository.save(host);
+        }
+
+        domainEventBus.publish(new BookingOrderCreatedEvent(
+                savedOrder.getId(),
+                court.getId(),
+                Optional.ofNullable(user).map(UserEntity::getId).orElse(null),
+                OffsetDateTime.now()
+        ));
 
         return bookingMapper.toOrderResponse(savedOrder);
     }

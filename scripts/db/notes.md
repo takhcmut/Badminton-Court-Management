@@ -96,4 +96,56 @@ Nếu cần “CLB quản lý/đặt thường xuyên sân”, dùng `courts.clu
 ## 5) Thay đổi booking
 
 - DB tách booking thành order và items để đặt nhiều khoảng thời gian
-- Bỏ ràng booked_by_user_id buộc khi is guest là true nhưng cần name và phone thay thế
+- Bỏ ràng booked_by_user_id buộc khi is guest là true nhưng cần name và phone thay 
+
+# Thêm Luồng booking
+
+## 1. User tạo booking order
+
+- User tạo **booking order**
+- System lưu vào:
+  - `booking_orders`
+  - `booking_items`
+- Publish event:
+  - `BookingOrderCreatedEvent`
+
+## 2. Luồng mời người khác
+
+- Booker tạo **invite** cho user khác
+
+### System kiểm tra
+
+- `booking_order` tồn tại
+- Người mời đúng là người tạo booking hoặc có quyền
+- User được mời tồn tại
+- Chưa từng có invite active cho user đó
+
+### Xử lý
+
+- Lưu vào `booking_invites` với status `PENDING`
+- Publish event:
+  - `BookingInviteRequestedEvent`
+
+## 3. Luồng admin/owner duyệt
+
+- Admin/owner sân xem danh sách invite `PENDING`
+
+### Approve
+
+- Update invite → `APPROVED`
+- Thêm vào `booking_participants`
+- Publish event:
+  - `BookingInviteApprovedEvent`
+
+### Reject
+
+- Update invite → `REJECTED`
+- Publish event:
+  - `BookingInviteRejectedEvent`
+
+## 4. Luồng cancel
+
+- Booker hoặc người được mời có thể cancel khi đang `PENDING`
+- Update invite → `CANCELLED`
+- Publish event:
+  - `BookingInviteCancelledEvent`

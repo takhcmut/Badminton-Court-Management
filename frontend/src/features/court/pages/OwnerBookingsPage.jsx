@@ -1,12 +1,15 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import styles from "./OwnerBookingsPage.module.css";
 
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtFooter } from "../components/CourtFooter";
 import { IconArrowLeft } from "../components/icons/IconArrowLeft";
-import { IconEdit } from "../components/icons/IconEdit";
-import { IconTrash } from "../components/icons/IconTrash";
+import {
+  getCourtBookingItems,
+  updateBookingItemStatus,
+} from "../../booking/api/bookingApi";
+import { getCurrentUserId } from "../../auth/utils/authStorage";
 
 function formatPriceVnd(value) {
   const n = Number(value || 0);
@@ -97,112 +100,77 @@ function getRowActions(statusRaw) {
     case "COMPLETED":
     case "REJECTED":
     case "CANCELLED":
-      return [{ key: "view", label: "View", tone: "ghost" }];
-
     default:
       return [{ key: "view", label: "View", tone: "ghost" }];
   }
 }
 
+function toActionPayload(actionKey, actorUserId) {
+  if (!actorUserId) return null;
+
+  switch (actionKey) {
+    case "approve":
+      return { action: "APPROVE", actorUserId };
+    case "reject":
+      return { action: "REJECT", actorUserId };
+    case "cancel":
+      return { action: "CANCEL", actorUserId };
+    case "start":
+      return { action: "START", actorUserId };
+    case "complete":
+      return { action: "COMPLETE", actorUserId };
+    default:
+      return null;
+  }
+}
+
 export function OwnerBookingsPage() {
   const navigate = useNavigate();
+  const { courtId } = useParams();
 
-  /**
-   * Mock data theo đúng structure thực tế hơn:
-   * - row hiển thị theo booking_item
-   * - có thêm info từ booking_order
-   */
-  const bookingItems = useMemo(
-    () => [
-      {
-        itemId: "4f21d9ef-a2ac-4f42-8e7d-9a1011c11111",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010001",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+  const [bookingItems, setBookingItems] = useState([]);
+  const [courtName, setCourtName] = useState("Court");
+  const [loading, setLoading] = useState(true);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
-        customerName: "Nguyen Van A",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
+  const isFetchingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-        startTime: "2026-02-15T18:00:00+07:00",
-        endTime: "2026-02-15T19:00:00+07:00",
-        price: 180000,
-        status: "PENDING",
+  const loadData = useCallback(async () => {
+    if (!courtId || isFetchingRef.current) return;
 
-        approvedBy: null,
-        approvedAt: null,
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "8d2ad7bc-9242-49fb-86fe-9f2200aa2222",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010002",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+    isFetchingRef.current = true;
+    setLoading(true);
 
-        customerName: null,
-        isGuest: true,
-        guestName: "Pham Thi D",
-        guestPhone: "0901234567",
+    try {
+      const res = await getCourtBookingItems({ courtId });
+      const payload = res?.data ?? res ?? {};
 
-        startTime: "2026-02-16T14:00:00+07:00",
-        endTime: "2026-02-16T15:00:00+07:00",
-        price: 150000,
-        status: "CONFIRMED",
+      if (!mountedRef.current) return;
 
-        approvedBy: "staff-1",
-        approvedAt: "2026-02-15T12:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "0b61ef2d-5b79-4ab0-8ef9-1ee3300b3333",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010003",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+      setBookingItems(Array.isArray(payload?.items) ? payload.items : []);
+      setCourtName(payload?.courtName || "Court");
+    } catch (error) {
+      if (!mountedRef.current) return;
 
-        customerName: "Tran Minh K",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
+      setBookingItems([]);
+      setCourtName("Court");
+    } finally {
+      if (mountedRef.current) {
+        setLoading(false);
+      }
+      isFetchingRef.current = false;
+    }
+  }, [courtId]);
 
-        startTime: "2026-02-16T16:00:00+07:00",
-        endTime: "2026-02-16T17:00:00+07:00",
-        price: 200000,
-        status: "IN_PLAY",
+  useEffect(() => {
+    mountedRef.current = true;
+    loadData();
 
-        approvedBy: "staff-2",
-        approvedAt: "2026-02-16T15:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "4ce4958d-1daa-4f8b-9f81-fff4400b4444",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010004",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
-
-        customerName: "Le Thi H",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
-
-        startTime: "2026-02-17T08:00:00+07:00",
-        endTime: "2026-02-17T09:00:00+07:00",
-        price: 120000,
-        status: "COMPLETED",
-
-        approvedBy: "staff-2",
-        approvedAt: "2026-02-16T18:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-    ],
-    []
-  );
-
-  const courtName = bookingItems[0]?.courtName || "Star Badminton Center";
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [loadData]);
 
   const stats = useMemo(() => {
     const totalBookings = bookingItems.length;
@@ -223,26 +191,38 @@ export function OwnerBookingsPage() {
 
   const onBack = () => navigate(-1);
 
-  const onAction = (actionKey, row) => {
-    switch (actionKey) {
-      case "approve":
-        alert(`TODO API: update booking_item ${row.itemId} -> CONFIRMED`);
-        break;
-      case "reject":
-        alert(`TODO API: update booking_item ${row.itemId} -> REJECTED`);
-        break;
-      case "cancel":
-        alert(`TODO API: update booking_item ${row.itemId} -> CANCELLED`);
-        break;
-      case "start":
-        alert(`TODO API: update booking_item ${row.itemId} -> IN_PLAY`);
-        break;
-      case "complete":
-        alert(`TODO API: update booking_item ${row.itemId} -> COMPLETED`);
-        break;
-      default:
-        alert(`Booking Item: ${row.itemId}\nOrder: ${row.bookingOrderId}`);
-        break;
+  const onAction = async (actionKey, row) => {
+    if (actionKey === "view") {
+      alert(`Booking Item: ${row.itemId}\nOrder: ${row.bookingOrderId}`);
+      return;
+    }
+
+    if (loading || actionLoadingId) return;
+
+    const actorUserId = getCurrentUserId();
+    if (!actorUserId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    const payload = toActionPayload(actionKey, actorUserId);
+    if (!payload) return;
+
+    try {
+      setActionLoadingId(row.itemId);
+
+      const res = await updateBookingItemStatus(row.itemId, payload);
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Update booking item status failed");
+      }
+
+      await loadData();
+    } catch (error) {
+      console.error("Failed to update booking item status", error);
+      alert(error?.message || "Update booking item status failed");
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -251,7 +231,12 @@ export function OwnerBookingsPage() {
       <CourtHeader value="OWNER" />
 
       <main className={styles.page}>
-        <button type="button" className={styles.backLink} onClick={onBack}>
+        <button
+          type="button"
+          className={styles.backLink}
+          onClick={onBack}
+          disabled={loading || !!actionLoadingId}
+        >
           <IconArrowLeft className={styles.backIcon} />
           <span>Back to Courts</span>
         </button>
@@ -301,41 +286,54 @@ export function OwnerBookingsPage() {
               </thead>
 
               <tbody>
-                {bookingItems.map((row) => {
-                  const status = getItemStatusMeta(row.status);
-                  const actions = getRowActions(row.status);
+                {loading ? (
+                  <tr>
+                    <td colSpan={7}>Loading...</td>
+                  </tr>
+                ) : bookingItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>No booking items found</td>
+                  </tr>
+                ) : (
+                  bookingItems.map((row) => {
+                    const status = getItemStatusMeta(row.status);
+                    const actions = getRowActions(row.status);
+                    const isSubmitting = actionLoadingId === row.itemId;
+                    const disableRow = loading || !!actionLoadingId;
 
-                  return (
-                    <tr key={row.itemId}>
-                      <td className={styles.bookingId}>
-                        {String(row.itemId).slice(0, 8).toUpperCase()}
-                      </td>
-                      <td>{getCustomerName(row)}</td>
-                      <td>{formatDateText(row.startTime)}</td>
-                      <td>{formatTimeSlot(row.startTime, row.endTime)}</td>
-                      <td>{formatPriceVnd(row.price)}</td>
-                      <td>
-                        <span className={`${styles.statusBadge} ${status.cls}`}>
-                          {status.label}
-                        </span>
-                      </td>
-                      <td>
-                        <div className={styles.actions}>
-                          {actions.map((action) => (
-                            <button
-                              key={action.key}
-                              type="button"
-                              className={`${styles.actionBtn} ${styles[action.tone]}`}
-                              onClick={() => onAction(action.key, row)}
-                            >
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                    return (
+                      <tr key={row.itemId}>
+                        <td className={styles.bookingId}>
+                          {String(row.itemId).slice(0, 8).toUpperCase()}
+                        </td>
+                        <td>{getCustomerName(row)}</td>
+                        <td>{formatDateText(row.startTime)}</td>
+                        <td>{formatTimeSlot(row.startTime, row.endTime)}</td>
+                        <td>{formatPriceVnd(row.price)}</td>
+                        <td>
+                          <span className={`${styles.statusBadge} ${status.cls}`}>
+                            {status.label}
+                          </span>
+                        </td>
+                        <td>
+                          <div className={styles.actions}>
+                            {actions.map((action) => (
+                              <button
+                                key={action.key}
+                                type="button"
+                                disabled={disableRow}
+                                className={`${styles.actionBtn} ${styles[action.tone]}`}
+                                onClick={() => onAction(action.key, row)}
+                              >
+                                {isSubmitting ? "Processing..." : action.label}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
