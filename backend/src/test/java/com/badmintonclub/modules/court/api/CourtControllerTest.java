@@ -4,6 +4,7 @@ import com.badmintonclub.common.request.CourtPricingSaveRequest;
 import com.badmintonclub.common.request.CourtRequest;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
+import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
@@ -570,6 +571,30 @@ class CourtControllerTest {
                     .andExpect(jsonPath("$.details.data").isEmpty());
 
             verify(courtService, times(1)).getCourtsForOwner(eq(testOwnerId), any(), any(), any(), any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /api/courts/filter-options")
+    class GetFilterOptions {
+        @Test
+        @DisplayName("Should return valid filter options")
+        void shouldReturnValidFilterOptions() throws Exception {
+            CourtFilterOptionsResponse mockResponse = new CourtFilterOptionsResponse(
+                List.of("Ho Chi Minh City"),
+                Map.of("Ho Chi Minh City", List.of("District 1")),
+                Map.of("Ho Chi Minh City", List.of("Ward 1")),
+                List.of("ACTIVE", "INACTIVE", "MAINTENANCE")
+            );
+
+            when(courtService.getCourtFilterOptions()).thenReturn(mockResponse);
+
+            mockMvc.perform(get("/api/courts/filter-options"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.code").value("200 OK"))
+                    .andExpect(jsonPath("$.status").value("OK"))
+                    .andExpect(jsonPath("$.details.cities[0]").value("Ho Chi Minh City"))
+                    .andExpect(jsonPath("$.details.statuses[0]").value("ACTIVE"));
         }
     }
 }

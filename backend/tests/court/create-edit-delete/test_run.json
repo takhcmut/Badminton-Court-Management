@@ -1,25 +1,25 @@
 {
-    "id": "df5a5166-79b0-49f4-a300-dd74893b0c68",
+    "id": "dd1be4de-00d9-4e40-860f-f02a3b47ebba",
     "name": "Court API - Create/Edit/Delete Tests",
-    "timestamp": "2026-03-16T03:00:31.102028+00:00",
-    "collection_id": "5228f3d0-4d42-49d7-a24d-a22cc1bca446",
+    "timestamp": "2026-03-19T07:17:55.663229+00:00",
+    "collection_id": "b3baf392-52e0-4264-a969-fadf90eaa3d0",
     "folder_id": 0,
     "environment_id": "0",
     "totalPass": 83,
     "delay": 0,
     "persist": true,
     "status": "finished",
-    "startedAt": "2026-03-16T03:00:31.102439+00:00",
+    "startedAt": "2026-03-19T07:17:55.663229+00:00",
     "totalFail": 0,
     "results": [
         {
-            "id": "a9d8e92c-e946-46c9-85ef-4ba301a94ce0",
+            "id": "e4e38355-2403-412c-aec8-e8eadeb5a36c",
             "name": "TC01 - create court",
-            "url": "localhost:8080/api/courts",
-            "time": 451,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 227,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -61,7 +61,7 @@
                 }
             },
             "times": [
-                451
+                227
             ],
             "allTests": [
                 {
@@ -76,10 +76,10 @@
             ]
         },
         {
-            "id": "69a8e0d1-d318-4534-a487-8ad353f41f45",
+            "id": "5b4a7421-d1cf-44c4-9195-3e8ea49a3f2e",
             "name": "TC02 - update court",
-            "url": "localhost:8080/api/courts/bc484f05-23e7-4e07-adae-e374e4e2166a",
-            "time": 347,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 203,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -124,7 +124,7 @@
                 }
             },
             "times": [
-                347
+                203
             ],
             "allTests": [
                 {
@@ -139,10 +139,10 @@
             ]
         },
         {
-            "id": "2f467cda-bca4-4ba3-87f5-13e5b0800e19",
+            "id": "dc5372f9-4a44-4bc9-a359-ce9931c6385a",
             "name": "TC03 - delete court",
-            "url": "localhost:8080/api/courts/bc484f05-23e7-4e07-adae-e374e4e2166a",
-            "time": 46,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 473,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -162,7 +162,7 @@
                 }
             },
             "times": [
-                46
+                473
             ],
             "allTests": [
                 {
@@ -172,13 +172,13 @@
             ]
         },
         {
-            "id": "74f72fbd-990a-4d3a-8ef9-036f6b6c079c",
+            "id": "1478e780-4657-4fe8-9959-fb39f8bc7736",
             "name": "TC03a - create court INACTIVE",
-            "url": "localhost:8080/api/courts",
-            "time": 61,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 196,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -195,7 +195,7 @@
                 }
             },
             "times": [
-                61
+                196
             ],
             "allTests": [
                 {
@@ -205,10 +205,10 @@
             ]
         },
         {
-            "id": "a8cb639a-6f48-4d64-8011-a1be417e4f3b",
+            "id": "64bfdbc8-6254-4fb8-8436-ab13da6b6daf",
             "name": "TC03b - cleanup court INACTIVE",
-            "url": "localhost:8080/api/courts/7790ab1f-4872-435c-bd0f-52e7d758720d",
-            "time": 21,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -223,7 +223,7 @@
                 }
             },
             "times": [
-                21
+                141
             ],
             "allTests": [
                 {
@@ -232,13 +232,13 @@
             ]
         },
         {
-            "id": "7a089d6f-bc2a-4702-b969-3a5d668de1ad",
+            "id": "1370e780-a6be-4146-bc92-fa3848f6faa6",
             "name": "TC03c - create court MAINTENANCE",
-            "url": "localhost:8080/api/courts",
-            "time": 89,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -255,7 +255,7 @@
                 }
             },
             "times": [
-                89
+                141
             ],
             "allTests": [
                 {
@@ -265,10 +265,10 @@
             ]
         },
         {
-            "id": "1a455983-4017-45f8-8ea2-c32cb6699c2e",
+            "id": "8521cad3-c413-41aa-9244-520d74ab8d6b",
             "name": "TC03d - cleanup court MAINTENANCE",
-            "url": "localhost:8080/api/courts/2f0dbe3c-d1e3-4abf-b6f5-0fbbfc4e1b8a",
-            "time": 242,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 151,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -283,7 +283,7 @@
                 }
             },
             "times": [
-                242
+                151
             ],
             "allTests": [
                 {
@@ -292,13 +292,13 @@
             ]
         },
         {
-            "id": "87d8e87c-3207-4902-bb52-830ccabf7072",
+            "id": "f8c2ac89-bf94-4b60-9c70-91609c3166da",
             "name": "TC04 - create court with blank name",
-            "url": "localhost:8080/api/courts",
-            "time": 15,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -325,7 +325,7 @@
                 }
             },
             "times": [
-                15
+                141
             ],
             "allTests": [
                 {
@@ -337,13 +337,13 @@
             ]
         },
         {
-            "id": "38921c1e-d449-41c7-a3b2-042aa0a5e454",
+            "id": "9391a4ba-d8b1-425c-9f43-223c7f254176",
             "name": "TC05 - create court missing ownerUserId",
-            "url": "localhost:8080/api/courts",
-            "time": 17,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 153,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -370,7 +370,7 @@
                 }
             },
             "times": [
-                17
+                153
             ],
             "allTests": [
                 {
@@ -382,13 +382,13 @@
             ]
         },
         {
-            "id": "7fe4af73-053d-4333-9981-2a1151f1ee5a",
+            "id": "9bcbbb17-035c-4e62-8535-35f014bff11c",
             "name": "TC06 - create court missing addressLine",
-            "url": "localhost:8080/api/courts",
-            "time": 11,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 143,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -415,7 +415,7 @@
                 }
             },
             "times": [
-                11
+                143
             ],
             "allTests": [
                 {
@@ -427,13 +427,13 @@
             ]
         },
         {
-            "id": "034be5f5-9e6e-49ca-b0c9-d6243535b9a5",
+            "id": "d8c72648-0776-48d3-abd1-51fa8b8f8bab",
             "name": "TC07 - create court with negative hourlyRate",
-            "url": "localhost:8080/api/courts",
-            "time": 12,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -460,7 +460,7 @@
                 }
             },
             "times": [
-                12
+                140
             ],
             "allTests": [
                 {
@@ -472,13 +472,13 @@
             ]
         },
         {
-            "id": "3dc60a29-c700-4b30-8ddd-58deb5a25c54",
+            "id": "f06b41c1-71e1-482a-a288-f29d545586df",
             "name": "TC08 - create court with latitude out of range",
-            "url": "localhost:8080/api/courts",
-            "time": 13,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 145,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -505,7 +505,7 @@
                 }
             },
             "times": [
-                13
+                145
             ],
             "allTests": [
                 {
@@ -517,13 +517,13 @@
             ]
         },
         {
-            "id": "4b3fa924-0643-404e-917c-fd6c2bb01ec8",
+            "id": "9cb7eb9f-8eeb-4020-8125-784cdd8e24b9",
             "name": "TC09 - create court with longitude out of range",
-            "url": "localhost:8080/api/courts",
-            "time": 11,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 156,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -550,7 +550,7 @@
                 }
             },
             "times": [
-                11
+                156
             ],
             "allTests": [
                 {
@@ -562,13 +562,13 @@
             ]
         },
         {
-            "id": "cb03f10a-00cc-44a1-bd32-10d2ae2dbf8e",
+            "id": "6d4031a6-f9ee-4d7c-bf14-f22521d75f30",
             "name": "TC10 - create court with multiple validation errors",
-            "url": "localhost:8080/api/courts",
-            "time": 17,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 144,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -595,7 +595,7 @@
                 }
             },
             "times": [
-                17
+                144
             ],
             "allTests": [
                 {
@@ -607,13 +607,13 @@
             ]
         },
         {
-            "id": "b398f0ff-4619-48f8-8c8b-3d128e15aada",
+            "id": "9a774020-a352-4b4c-84f8-4e0ee5d39b7b",
             "name": "TC11 - create court with invalid JSON body",
-            "url": "localhost:8080/api/courts",
-            "time": 7,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 143,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -635,7 +635,7 @@
                 }
             },
             "times": [
-                7
+                143
             ],
             "allTests": [
                 {
@@ -646,13 +646,13 @@
             ]
         },
         {
-            "id": "5f205bf6-a960-4d74-9051-24291ac26073",
+            "id": "189b79fc-bf3b-4476-a850-678c983e71b2",
             "name": "TC12 - create court with empty body",
-            "url": "localhost:8080/api/courts",
-            "time": 7,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 145,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -674,7 +674,7 @@
                 }
             },
             "times": [
-                7
+                145
             ],
             "allTests": [
                 {
@@ -685,46 +685,46 @@
             ]
         },
         {
-            "id": "8d3971cc-beb5-4f27-83a9-cb41389b39e2",
+            "id": "5c791ea0-fb4d-4a5e-b39e-456ca78244ea",
             "name": "Cleanup - Long name court",
-            "url": "localhost:8080/api/courts/",
-            "time": 89,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
             "responseCode": {
-                "code": 500,
-                "name": "Internal Server Error"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {},
             "testPassFailCounts": {},
             "times": [
-                89
+                140
             ],
             "allTests": [
                 {}
             ]
         },
         {
-            "id": "818572e9-2719-47cf-89b8-d81cea57ade1",
+            "id": "16e6e5ec-3b2f-456c-92b5-6020ce3c7431",
             "name": "Cleanup - Complex court",
-            "url": "localhost:8080/api/courts/",
-            "time": 28,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 151,
             "responseCode": {
-                "code": 500,
-                "name": "Internal Server Error"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {},
             "testPassFailCounts": {},
             "times": [
-                28
+                151
             ],
             "allTests": [
                 {}
             ]
         },
         {
-            "id": "c750e32e-bb26-48e2-97cc-07ccd50e20b7",
+            "id": "3ddf4757-4875-4e9f-b7ac-148286d8b702",
             "name": "TC13 - update court with non-existent ID",
-            "url": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
-            "time": 154,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 228,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -754,7 +754,7 @@
                 }
             },
             "times": [
-                154
+                228
             ],
             "allTests": [
                 {
@@ -766,13 +766,13 @@
             ]
         },
         {
-            "id": "a366afc7-7d8f-4ad8-8c8e-a31f9ce952b3",
+            "id": "9b61780d-b129-4397-9b9e-80d3a5e87ff0",
             "name": "TC14 - create court with minimal required fields only",
-            "url": "localhost:8080/api/courts",
-            "time": 51,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 437,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -794,7 +794,7 @@
                 }
             },
             "times": [
-                51
+                437
             ],
             "allTests": [
                 {
@@ -805,10 +805,10 @@
             ]
         },
         {
-            "id": "919af72d-268f-4a13-8104-47010678b1c2",
+            "id": "4c5f7870-f565-44f2-b220-c823f6f8b1a0",
             "name": "TC15 - cleanup minimal court",
-            "url": "localhost:8080/api/courts/c2c054a0-0723-4a94-a5eb-4693b387eefd",
-            "time": 36,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 211,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -823,7 +823,7 @@
                 }
             },
             "times": [
-                36
+                211
             ],
             "allTests": [
                 {
@@ -832,13 +832,13 @@
             ]
         },
         {
-            "id": "9dae4a21-fa1b-47fb-8f59-0d0d89c828ce",
+            "id": "c59438c1-6b4f-49ad-80ba-86b2d2889ec0",
             "name": "TC16 - create court with boundary latitude/longitude",
-            "url": "localhost:8080/api/courts",
-            "time": 57,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 195,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -855,7 +855,7 @@
                 }
             },
             "times": [
-                57
+                195
             ],
             "allTests": [
                 {
@@ -865,10 +865,10 @@
             ]
         },
         {
-            "id": "9a1253f5-fcce-4529-99aa-c47fe661a2f4",
+            "id": "62b33f78-468b-4810-80b7-0a66712a825a",
             "name": "TC17 - cleanup boundary court",
-            "url": "localhost:8080/api/courts/a3fc5982-5652-45fb-a6d7-9ac7c3427139",
-            "time": 40,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 240,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -883,7 +883,7 @@
                 }
             },
             "times": [
-                40
+                240
             ],
             "allTests": [
                 {
@@ -892,10 +892,10 @@
             ]
         },
         {
-            "id": "8edef389-f322-4743-87f5-d33efbea7987",
+            "id": "a0184051-1126-43a2-8ac9-ac024fc4de21",
             "name": "TC18 - Delete non-existent court returns 404",
-            "url": "localhost:8080/api/courts/00000000-0000-0000-0000-000000000000",
-            "time": 29,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 153,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -910,7 +910,7 @@
                 }
             },
             "times": [
-                29
+                153
             ],
             "allTests": [
                 {
@@ -919,13 +919,13 @@
             ]
         },
         {
-            "id": "fbf12f1d-5dac-4c60-b3c5-d79ef265be50",
+            "id": "5bba109b-8d62-4fa6-8f81-b23423daae63",
             "name": "TC19 - Invalid UUID in path returns 400",
-            "url": "localhost:8080/api/courts/not-a-valid-uuid",
-            "time": 9,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 174,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -942,7 +942,7 @@
                 }
             },
             "times": [
-                9
+                174
             ],
             "allTests": [
                 {
@@ -952,13 +952,13 @@
             ]
         },
         {
-            "id": "f917982a-f3b1-468b-9d81-c45b827f3cc0",
+            "id": "e8b8dcd4-a421-46b4-95bd-74200e763e94",
             "name": "TC20 - Invalid ownerUserId format returns 400",
-            "url": "localhost:8080/api/courts",
-            "time": 8,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 274,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -975,7 +975,7 @@
                 }
             },
             "times": [
-                8
+                274
             ],
             "allTests": [
                 {
@@ -985,13 +985,13 @@
             ]
         },
         {
-            "id": "220518bd-b519-411a-8964-add6a1ccc52f",
+            "id": "e2c236d8-e0e1-4356-8fd7-2868155255d0",
             "name": "TC21 - Name at max length (200 chars)",
-            "url": "localhost:8080/api/courts",
-            "time": 51,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 369,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -1008,7 +1008,7 @@
                 }
             },
             "times": [
-                51
+                369
             ],
             "allTests": [
                 {
@@ -1018,13 +1018,13 @@
             ]
         },
         {
-            "id": "6ed9e28d-164c-4a3f-b19c-1d8198960d8d",
+            "id": "4a1e1c96-7b6e-473e-add9-0ab166abf73c",
             "name": "TC22 - Complex amenities JSON",
-            "url": "localhost:8080/api/courts",
-            "time": 47,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 122,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -1041,7 +1041,7 @@
                 }
             },
             "times": [
-                47
+                122
             ],
             "allTests": [
                 {
@@ -1051,10 +1051,10 @@
             ]
         },
         {
-            "id": "fad38c32-1972-4051-9852-a7306c0bd00f",
+            "id": "aac68b1c-ee2c-4646-b910-1a0090a1a291",
             "name": "Cleanup court_id",
-            "url": "localhost:8080/api/courts/bc484f05-23e7-4e07-adae-e374e4e2166a",
-            "time": 14,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 118,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1069,7 +1069,7 @@
                 }
             },
             "times": [
-                14
+                118
             ],
             "allTests": [
                 {
@@ -1078,10 +1078,10 @@
             ]
         },
         {
-            "id": "e776f122-ea22-4c80-88d1-f3e4ef610d87",
+            "id": "e6d72498-15ea-468d-bd24-cdc3d81725a4",
             "name": "Cleanup court_id_inactive",
-            "url": "localhost:8080/api/courts/7790ab1f-4872-435c-bd0f-52e7d758720d",
-            "time": 30,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 148,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1096,7 +1096,7 @@
                 }
             },
             "times": [
-                30
+                148
             ],
             "allTests": [
                 {
@@ -1105,10 +1105,10 @@
             ]
         },
         {
-            "id": "69810560-6514-49bd-88ee-10874b43620b",
+            "id": "371897ad-08b0-4e17-ad42-ca3fa35093f4",
             "name": "Cleanup court_id_maintenance",
-            "url": "localhost:8080/api/courts/2f0dbe3c-d1e3-4abf-b6f5-0fbbfc4e1b8a",
-            "time": 22,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 220,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1123,7 +1123,7 @@
                 }
             },
             "times": [
-                22
+                220
             ],
             "allTests": [
                 {
@@ -1132,10 +1132,10 @@
             ]
         },
         {
-            "id": "20226f6e-11b7-4c2f-a35d-6eb2bfd89a3a",
+            "id": "8eeeb070-eab1-43ac-b5b8-cbf6c5d2a29d",
             "name": "Cleanup court_id_minimal",
-            "url": "localhost:8080/api/courts/c2c054a0-0723-4a94-a5eb-4693b387eefd",
-            "time": 23,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 159,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1150,7 +1150,7 @@
                 }
             },
             "times": [
-                23
+                159
             ],
             "allTests": [
                 {
@@ -1159,10 +1159,10 @@
             ]
         },
         {
-            "id": "abe445de-9773-40f1-83e8-4cfd30c2693c",
+            "id": "6a4f059f-119d-4082-bbcc-0218e7f431ce",
             "name": "Cleanup court_id_boundary",
-            "url": "localhost:8080/api/courts/a3fc5982-5652-45fb-a6d7-9ac7c3427139",
-            "time": 29,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 262,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1177,7 +1177,7 @@
                 }
             },
             "times": [
-                29
+                262
             ],
             "allTests": [
                 {
@@ -1186,10 +1186,10 @@
             ]
         },
         {
-            "id": "fdb7ca95-74f4-44fa-931f-aeef47d5edcf",
+            "id": "cf0bcde9-65f3-42cf-9aab-5283fe9a7c16",
             "name": "Cleanup long_name_court_id",
-            "url": "localhost:8080/api/courts/c153eccf-b87d-442b-b473-b9325088c62c",
-            "time": 41,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 210,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1204,7 +1204,7 @@
                 }
             },
             "times": [
-                41
+                210
             ],
             "allTests": [
                 {
@@ -1213,10 +1213,10 @@
             ]
         },
         {
-            "id": "e20b6a88-e3f1-4659-97ee-3fd73603fad1",
+            "id": "dc1e17a8-c7c7-4619-8ff8-e11c1a16f76a",
             "name": "Cleanup complex_court_id",
-            "url": "localhost:8080/api/courts/6c07db3f-b69f-4d83-9b07-5440ea8580ff",
-            "time": 41,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -1231,7 +1231,7 @@
                 }
             },
             "times": [
-                41
+                140
             ],
             "allTests": [
                 {
@@ -1241,148 +1241,148 @@
         }
     ],
     "count": 1,
-    "totalTime": 2166,
+    "totalTime": 6793,
     "collection": {
         "requests": [
             {
-                "id": "a9d8e92c-e946-46c9-85ef-4ba301a94ce0",
+                "id": "e4e38355-2403-412c-aec8-e8eadeb5a36c",
                 "method": "POST"
             },
             {
-                "id": "69a8e0d1-d318-4534-a487-8ad353f41f45",
-                "method": "PUT"
-            },
-            {
-                "id": "2f467cda-bca4-4ba3-87f5-13e5b0800e19",
-                "method": "DELETE"
-            },
-            {
-                "id": "74f72fbd-990a-4d3a-8ef9-036f6b6c079c",
+                "id": "5b4a7421-d1cf-44c4-9195-3e8ea49a3f2e",
                 "method": "POST"
             },
             {
-                "id": "a8cb639a-6f48-4d64-8011-a1be417e4f3b",
-                "method": "DELETE"
-            },
-            {
-                "id": "7a089d6f-bc2a-4702-b969-3a5d668de1ad",
+                "id": "dc5372f9-4a44-4bc9-a359-ce9931c6385a",
                 "method": "POST"
             },
             {
-                "id": "1a455983-4017-45f8-8ea2-c32cb6699c2e",
-                "method": "DELETE"
-            },
-            {
-                "id": "87d8e87c-3207-4902-bb52-830ccabf7072",
+                "id": "1478e780-4657-4fe8-9959-fb39f8bc7736",
                 "method": "POST"
             },
             {
-                "id": "38921c1e-d449-41c7-a3b2-042aa0a5e454",
+                "id": "64bfdbc8-6254-4fb8-8436-ab13da6b6daf",
                 "method": "POST"
             },
             {
-                "id": "7fe4af73-053d-4333-9981-2a1151f1ee5a",
+                "id": "1370e780-a6be-4146-bc92-fa3848f6faa6",
                 "method": "POST"
             },
             {
-                "id": "034be5f5-9e6e-49ca-b0c9-d6243535b9a5",
+                "id": "8521cad3-c413-41aa-9244-520d74ab8d6b",
                 "method": "POST"
             },
             {
-                "id": "3dc60a29-c700-4b30-8ddd-58deb5a25c54",
+                "id": "f8c2ac89-bf94-4b60-9c70-91609c3166da",
                 "method": "POST"
             },
             {
-                "id": "4b3fa924-0643-404e-917c-fd6c2bb01ec8",
+                "id": "9391a4ba-d8b1-425c-9f43-223c7f254176",
                 "method": "POST"
             },
             {
-                "id": "cb03f10a-00cc-44a1-bd32-10d2ae2dbf8e",
+                "id": "9bcbbb17-035c-4e62-8535-35f014bff11c",
                 "method": "POST"
             },
             {
-                "id": "b398f0ff-4619-48f8-8c8b-3d128e15aada",
+                "id": "d8c72648-0776-48d3-abd1-51fa8b8f8bab",
                 "method": "POST"
             },
             {
-                "id": "5f205bf6-a960-4d74-9051-24291ac26073",
+                "id": "f06b41c1-71e1-482a-a288-f29d545586df",
                 "method": "POST"
             },
             {
-                "id": "8d3971cc-beb5-4f27-83a9-cb41389b39e2",
-                "method": "DELETE"
-            },
-            {
-                "id": "818572e9-2719-47cf-89b8-d81cea57ade1",
-                "method": "DELETE"
-            },
-            {
-                "id": "c750e32e-bb26-48e2-97cc-07ccd50e20b7",
-                "method": "PUT"
-            },
-            {
-                "id": "a366afc7-7d8f-4ad8-8c8e-a31f9ce952b3",
+                "id": "9cb7eb9f-8eeb-4020-8125-784cdd8e24b9",
                 "method": "POST"
             },
             {
-                "id": "919af72d-268f-4a13-8104-47010678b1c2",
-                "method": "DELETE"
-            },
-            {
-                "id": "9dae4a21-fa1b-47fb-8f59-0d0d89c828ce",
+                "id": "6d4031a6-f9ee-4d7c-bf14-f22521d75f30",
                 "method": "POST"
             },
             {
-                "id": "9a1253f5-fcce-4529-99aa-c47fe661a2f4",
-                "method": "DELETE"
-            },
-            {
-                "id": "8edef389-f322-4743-87f5-d33efbea7987",
-                "method": "DELETE"
-            },
-            {
-                "id": "fbf12f1d-5dac-4c60-b3c5-d79ef265be50",
-                "method": "PUT"
-            },
-            {
-                "id": "f917982a-f3b1-468b-9d81-c45b827f3cc0",
+                "id": "9a774020-a352-4b4c-84f8-4e0ee5d39b7b",
                 "method": "POST"
             },
             {
-                "id": "220518bd-b519-411a-8964-add6a1ccc52f",
+                "id": "189b79fc-bf3b-4476-a850-678c983e71b2",
                 "method": "POST"
             },
             {
-                "id": "6ed9e28d-164c-4a3f-b19c-1d8198960d8d",
+                "id": "5c791ea0-fb4d-4a5e-b39e-456ca78244ea",
                 "method": "POST"
             },
             {
-                "id": "fad38c32-1972-4051-9852-a7306c0bd00f",
-                "method": "DELETE"
+                "id": "16e6e5ec-3b2f-456c-92b5-6020ce3c7431",
+                "method": "POST"
             },
             {
-                "id": "e776f122-ea22-4c80-88d1-f3e4ef610d87",
-                "method": "DELETE"
+                "id": "3ddf4757-4875-4e9f-b7ac-148286d8b702",
+                "method": "POST"
             },
             {
-                "id": "69810560-6514-49bd-88ee-10874b43620b",
-                "method": "DELETE"
+                "id": "9b61780d-b129-4397-9b9e-80d3a5e87ff0",
+                "method": "POST"
             },
             {
-                "id": "20226f6e-11b7-4c2f-a35d-6eb2bfd89a3a",
-                "method": "DELETE"
+                "id": "4c5f7870-f565-44f2-b220-c823f6f8b1a0",
+                "method": "POST"
             },
             {
-                "id": "abe445de-9773-40f1-83e8-4cfd30c2693c",
-                "method": "DELETE"
+                "id": "c59438c1-6b4f-49ad-80ba-86b2d2889ec0",
+                "method": "POST"
             },
             {
-                "id": "fdb7ca95-74f4-44fa-931f-aeef47d5edcf",
-                "method": "DELETE"
+                "id": "62b33f78-468b-4810-80b7-0a66712a825a",
+                "method": "POST"
             },
             {
-                "id": "e20b6a88-e3f1-4659-97ee-3fd73603fad1",
-                "method": "DELETE"
+                "id": "a0184051-1126-43a2-8ac9-ac024fc4de21",
+                "method": "POST"
+            },
+            {
+                "id": "5bba109b-8d62-4fa6-8f81-b23423daae63",
+                "method": "POST"
+            },
+            {
+                "id": "e8b8dcd4-a421-46b4-95bd-74200e763e94",
+                "method": "POST"
+            },
+            {
+                "id": "e2c236d8-e0e1-4356-8fd7-2868155255d0",
+                "method": "POST"
+            },
+            {
+                "id": "4a1e1c96-7b6e-473e-add9-0ab166abf73c",
+                "method": "POST"
+            },
+            {
+                "id": "aac68b1c-ee2c-4646-b910-1a0090a1a291",
+                "method": "POST"
+            },
+            {
+                "id": "e6d72498-15ea-468d-bd24-cdc3d81725a4",
+                "method": "POST"
+            },
+            {
+                "id": "371897ad-08b0-4e17-ad42-ca3fa35093f4",
+                "method": "POST"
+            },
+            {
+                "id": "8eeeb070-eab1-43ac-b5b8-cbf6c5d2a29d",
+                "method": "POST"
+            },
+            {
+                "id": "6a4f059f-119d-4082-bbcc-0218e7f431ce",
+                "method": "POST"
+            },
+            {
+                "id": "cf0bcde9-65f3-42cf-9aab-5283fe9a7c16",
+                "method": "POST"
+            },
+            {
+                "id": "dc1e17a8-c7c7-4619-8ff8-e11c1a16f76a",
+                "method": "POST"
             }
         ]
     }

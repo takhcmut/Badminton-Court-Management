@@ -1,25 +1,25 @@
 {
-    "id": "45b82406-7fc7-4ce4-91d8-42f84e275eef",
+    "id": "8017506c-9c88-4ba9-8feb-2cb540bcb1f6",
     "name": "Booking API - Create Booking Tests",
-    "timestamp": "2026-03-16T02:32:03.784522+00:00",
-    "collection_id": "59946c48-f855-4504-98af-56bdbcb44243",
+    "timestamp": "2026-03-19T07:17:39.957943+00:00",
+    "collection_id": "09b84e9a-3d39-4361-a881-f0a337cf3fc5",
     "folder_id": 0,
     "environment_id": "0",
     "totalPass": 40,
     "delay": 0,
     "persist": true,
     "status": "finished",
-    "startedAt": "2026-03-16T02:32:03.784522+00:00",
+    "startedAt": "2026-03-19T07:17:39.958448+00:00",
     "totalFail": 0,
     "results": [
         {
-            "id": "ca6e2fe7-1a7c-447c-b541-33e496c95559",
+            "id": "e9019dc1-3c04-44a0-bcc6-d1cee8101529",
             "name": "Setup - Create court for booking tests",
-            "url": "localhost:8080/api/courts",
-            "time": 394,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 201,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -36,7 +36,7 @@
                 }
             },
             "times": [
-                394
+                201
             ],
             "allTests": [
                 {
@@ -46,13 +46,13 @@
             ]
         },
         {
-            "id": "a976a20a-cb34-4bf4-84a8-f8dc83bb7668",
+            "id": "2e43d93b-6694-478a-a5ce-334a0dbdb080",
             "name": "TC01 - Create booking (guest, happy path)",
-            "url": "localhost:8080/api/bookings",
-            "time": 652,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 145,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -89,7 +89,7 @@
                 }
             },
             "times": [
-                652
+                145
             ],
             "allTests": [
                 {
@@ -103,13 +103,13 @@
             ]
         },
         {
-            "id": "77a5d365-1949-46ad-8392-19a1af35d4e4",
+            "id": "680ca5b7-21fe-4b6f-a4c3-765e9088421e",
             "name": "TC02 - Create booking (user, happy path)",
-            "url": "localhost:8080/api/bookings",
-            "time": 94,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 151,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -131,7 +131,7 @@
                 }
             },
             "times": [
-                94
+                151
             ],
             "allTests": [
                 {
@@ -142,13 +142,13 @@
             ]
         },
         {
-            "id": "c07ddf9c-5e79-42ce-8696-ef0c5aa375fa",
+            "id": "97961f1b-d685-43f9-8eec-e06dbcc46ece",
             "name": "TC03 - Validation error when items is empty",
-            "url": "localhost:8080/api/bookings",
-            "time": 26,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 138,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -170,7 +170,7 @@
                 }
             },
             "times": [
-                26
+                138
             ],
             "allTests": [
                 {
@@ -181,13 +181,13 @@
             ]
         },
         {
-            "id": "c3ab2ac1-cf3f-4d4b-8b3e-7e1461f5bb2d",
+            "id": "eb1d0579-ccbb-4cbe-9433-a23d494bcd98",
             "name": "TC04 - Validation error when guest info missing",
-            "url": "localhost:8080/api/bookings",
-            "time": 11,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 161,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -204,7 +204,7 @@
                 }
             },
             "times": [
-                11
+                161
             ],
             "allTests": [
                 {
@@ -214,13 +214,13 @@
             ]
         },
         {
-            "id": "b99cee0f-0e62-43bc-9a80-696d4b75279c",
+            "id": "1740ea55-b956-4f5f-8aa5-4bb38cf1d186",
             "name": "TC05 - Validation error when startTime >= endTime",
-            "url": "localhost:8080/api/bookings",
-            "time": 17,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 169,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -237,7 +237,7 @@
                 }
             },
             "times": [
-                17
+                169
             ],
             "allTests": [
                 {
@@ -247,13 +247,13 @@
             ]
         },
         {
-            "id": "16b3307a-aa5f-4f7c-8fd5-7a7438334c06",
+            "id": "6dde0c80-48b2-44b0-bd54-8fc30ea0a0ef",
             "name": "TC06 - Conflict when booking overlaps existing slot",
-            "url": "localhost:8080/api/bookings",
-            "time": 172,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 426,
             "responseCode": {
-                "code": 409,
-                "name": "Conflict"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 409": true,
@@ -270,7 +270,7 @@
                 }
             },
             "times": [
-                172
+                426
             ],
             "allTests": [
                 {
@@ -280,13 +280,13 @@
             ]
         },
         {
-            "id": "d325c278-056f-4d59-ad32-4b80d84396c7",
+            "id": "6efaf5c5-7b11-45f0-ad52-9ee1d4022a1a",
             "name": "TC07 - Bad request when courtId is invalid format",
-            "url": "localhost:8080/api/bookings",
-            "time": 42,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 308,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -303,7 +303,7 @@
                 }
             },
             "times": [
-                42
+                308
             ],
             "allTests": [
                 {
@@ -313,13 +313,13 @@
             ]
         },
         {
-            "id": "ea7c9a05-27af-4ebe-8b47-3bce4125181e",
+            "id": "8edc593f-0b0b-4a84-a92a-9a5cfc7e3cea",
             "name": "TC08 - Not found when court does not exist",
-            "url": "localhost:8080/api/bookings",
-            "time": 35,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 239,
             "responseCode": {
-                "code": 404,
-                "name": "Not Found"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 404": true,
@@ -336,7 +336,7 @@
                 }
             },
             "times": [
-                35
+                239
             ],
             "allTests": [
                 {
@@ -346,13 +346,13 @@
             ]
         },
         {
-            "id": "479a7f90-acf2-4c7e-a191-12d0203bdf6f",
+            "id": "09417612-7b22-4fab-beb9-09bf226891e3",
             "name": "TC09 - Not found when bookedByUserId does not exist",
-            "url": "localhost:8080/api/bookings",
-            "time": 45,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 142,
             "responseCode": {
-                "code": 404,
-                "name": "Not Found"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 404": true,
@@ -369,7 +369,7 @@
                 }
             },
             "times": [
-                45
+                142
             ],
             "allTests": [
                 {
@@ -379,13 +379,13 @@
             ]
         },
         {
-            "id": "9db4565c-9fa2-4119-9dc1-627c238667b6",
+            "id": "6e4bf65d-dff4-4374-ba94-0f019a7bc6c1",
             "name": "TC10 - Validation error when isGuest is null",
-            "url": "localhost:8080/api/bookings",
-            "time": 18,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 136,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -402,7 +402,7 @@
                 }
             },
             "times": [
-                18
+                136
             ],
             "allTests": [
                 {
@@ -412,13 +412,13 @@
             ]
         },
         {
-            "id": "5c69af3b-3f16-4789-9295-9c747df22a25",
+            "id": "34678a18-0462-4d71-b164-50822a91329b",
             "name": "TC11 - Validation error when price is negative",
-            "url": "localhost:8080/api/bookings",
-            "time": 25,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 173,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -435,7 +435,7 @@
                 }
             },
             "times": [
-                25
+                173
             ],
             "allTests": [
                 {
@@ -445,13 +445,13 @@
             ]
         },
         {
-            "id": "c6ffc43f-6079-413b-810f-e36e872a4923",
+            "id": "38886ddd-c0f0-43ef-babf-a564f5ed31c7",
             "name": "TC12 - Create booking with unsorted non-overlap items",
-            "url": "localhost:8080/api/bookings",
-            "time": 122,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 135,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -468,7 +468,7 @@
                 }
             },
             "times": [
-                122
+                135
             ],
             "allTests": [
                 {
@@ -478,13 +478,13 @@
             ]
         },
         {
-            "id": "5f63240b-5528-45e6-afc2-95360410f51f",
+            "id": "9efbbf17-f8c0-458d-964f-381b2ba35604",
             "name": "TC13 - Booking with incorrect time format",
-            "url": "localhost:8080/api/bookings",
-            "time": 9,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 144,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -501,7 +501,7 @@
                 }
             },
             "times": [
-                9
+                144
             ],
             "allTests": [
                 {
@@ -511,13 +511,13 @@
             ]
         },
         {
-            "id": "eb74b3c9-5c63-4f96-a708-d4b2a5ccfb7b",
+            "id": "09edb7c7-9f84-471a-91a6-6c56386f75f8",
             "name": "TC14 - Booking with missing datetime fields in items",
-            "url": "localhost:8080/api/bookings",
-            "time": 31,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 316,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -539,7 +539,7 @@
                 }
             },
             "times": [
-                31
+                316
             ],
             "allTests": [
                 {
@@ -550,13 +550,13 @@
             ]
         },
         {
-            "id": "eec842a4-3f2c-4879-8b8e-254e13c54c7c",
+            "id": "ba66e0c8-894d-4b2f-b2d5-d4cc8e942c11",
             "name": "TC15 - Booking with non-boolean isGuest",
-            "url": "localhost:8080/api/bookings",
-            "time": 10,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 758,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -573,7 +573,7 @@
                 }
             },
             "times": [
-                10
+                758
             ],
             "allTests": [
                 {
@@ -583,10 +583,10 @@
             ]
         },
         {
-            "id": "bae9e37c-664d-47cf-a985-dc5710688a9b",
+            "id": "c20e6757-4e68-49ac-a9a7-d62fcae45dc4",
             "name": "Cleanup - Delete booking test court",
-            "url": "localhost:8080/api/courts/f9949fe5-b371-4001-9d5c-e005395da258",
-            "time": 53,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 341,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -601,7 +601,7 @@
                 }
             },
             "times": [
-                53
+                341
             ],
             "allTests": [
                 {
@@ -611,76 +611,76 @@
         }
     ],
     "count": 1,
-    "totalTime": 1756,
+    "totalTime": 4083,
     "collection": {
         "requests": [
             {
-                "id": "ca6e2fe7-1a7c-447c-b541-33e496c95559",
+                "id": "e9019dc1-3c04-44a0-bcc6-d1cee8101529",
                 "method": "POST"
             },
             {
-                "id": "a976a20a-cb34-4bf4-84a8-f8dc83bb7668",
+                "id": "2e43d93b-6694-478a-a5ce-334a0dbdb080",
                 "method": "POST"
             },
             {
-                "id": "77a5d365-1949-46ad-8392-19a1af35d4e4",
+                "id": "680ca5b7-21fe-4b6f-a4c3-765e9088421e",
                 "method": "POST"
             },
             {
-                "id": "c07ddf9c-5e79-42ce-8696-ef0c5aa375fa",
+                "id": "97961f1b-d685-43f9-8eec-e06dbcc46ece",
                 "method": "POST"
             },
             {
-                "id": "c3ab2ac1-cf3f-4d4b-8b3e-7e1461f5bb2d",
+                "id": "eb1d0579-ccbb-4cbe-9433-a23d494bcd98",
                 "method": "POST"
             },
             {
-                "id": "b99cee0f-0e62-43bc-9a80-696d4b75279c",
+                "id": "1740ea55-b956-4f5f-8aa5-4bb38cf1d186",
                 "method": "POST"
             },
             {
-                "id": "16b3307a-aa5f-4f7c-8fd5-7a7438334c06",
+                "id": "6dde0c80-48b2-44b0-bd54-8fc30ea0a0ef",
                 "method": "POST"
             },
             {
-                "id": "d325c278-056f-4d59-ad32-4b80d84396c7",
+                "id": "6efaf5c5-7b11-45f0-ad52-9ee1d4022a1a",
                 "method": "POST"
             },
             {
-                "id": "ea7c9a05-27af-4ebe-8b47-3bce4125181e",
+                "id": "8edc593f-0b0b-4a84-a92a-9a5cfc7e3cea",
                 "method": "POST"
             },
             {
-                "id": "479a7f90-acf2-4c7e-a191-12d0203bdf6f",
+                "id": "09417612-7b22-4fab-beb9-09bf226891e3",
                 "method": "POST"
             },
             {
-                "id": "9db4565c-9fa2-4119-9dc1-627c238667b6",
+                "id": "6e4bf65d-dff4-4374-ba94-0f019a7bc6c1",
                 "method": "POST"
             },
             {
-                "id": "5c69af3b-3f16-4789-9295-9c747df22a25",
+                "id": "34678a18-0462-4d71-b164-50822a91329b",
                 "method": "POST"
             },
             {
-                "id": "c6ffc43f-6079-413b-810f-e36e872a4923",
+                "id": "38886ddd-c0f0-43ef-babf-a564f5ed31c7",
                 "method": "POST"
             },
             {
-                "id": "5f63240b-5528-45e6-afc2-95360410f51f",
+                "id": "9efbbf17-f8c0-458d-964f-381b2ba35604",
                 "method": "POST"
             },
             {
-                "id": "eb74b3c9-5c63-4f96-a708-d4b2a5ccfb7b",
+                "id": "09edb7c7-9f84-471a-91a6-6c56386f75f8",
                 "method": "POST"
             },
             {
-                "id": "eec842a4-3f2c-4879-8b8e-254e13c54c7c",
+                "id": "ba66e0c8-894d-4b2f-b2d5-d4cc8e942c11",
                 "method": "POST"
             },
             {
-                "id": "bae9e37c-664d-47cf-a985-dc5710688a9b",
-                "method": "DELETE"
+                "id": "c20e6757-4e68-49ac-a9a7-d62fcae45dc4",
+                "method": "POST"
             }
         ]
     }

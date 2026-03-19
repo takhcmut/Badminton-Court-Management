@@ -1,0 +1,183 @@
+{
+    "id": "37ffb8d4-2e97-4dfa-a9d1-e7c759142c51",
+    "name": "Auth API - Login Tests",
+    "timestamp": "2026-03-19T09:59:50.362736+00:00",
+    "collection_id": "365517b0-0eab-49d4-ab68-e475346c85ee",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 6,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T09:59:50.362736+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "cc29c8e2-eb3d-4444-8baf-2de1a9ec95a5",
+            "name": "Setup - Register User",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 1207,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 201 or 400 (if already exists)": true
+            },
+            "testPassFailCounts": {
+                "Status is 201 or 400 (if already exists)": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                1207
+            ],
+            "allTests": [
+                {
+                    "Status is 201 or 400 (if already exists)": true
+                }
+            ]
+        },
+        {
+            "id": "3029752c-eaf8-491f-a0d0-d2d11fd7d67a",
+            "name": "TC01 - Login - Success",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 373,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Response has accessToken": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has accessToken": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                373
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Response has accessToken": true
+                }
+            ]
+        },
+        {
+            "id": "0407cbb8-b796-4fde-8117-49cd66076ded",
+            "name": "TC02 - Login - Invalid Password",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 576,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                576
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true
+                }
+            ]
+        },
+        {
+            "id": "2c866702-04ba-4e42-9e1a-09672c4a4b56",
+            "name": "TC03 - Login - Non-existent User",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 955,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                955
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true
+                }
+            ]
+        },
+        {
+            "id": "bc67ccca-13f9-4aeb-b95c-7f46b2c1a3e8",
+            "name": "TC04 - Login - Missing Fields",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 132,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                132
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 3243,
+    "collection": {
+        "requests": [
+            {
+                "id": "cc29c8e2-eb3d-4444-8baf-2de1a9ec95a5",
+                "method": "POST"
+            },
+            {
+                "id": "3029752c-eaf8-491f-a0d0-d2d11fd7d67a",
+                "method": "POST"
+            },
+            {
+                "id": "0407cbb8-b796-4fde-8117-49cd66076ded",
+                "method": "POST"
+            },
+            {
+                "id": "2c866702-04ba-4e42-9e1a-09672c4a4b56",
+                "method": "POST"
+            },
+            {
+                "id": "bc67ccca-13f9-4aeb-b95c-7f46b2c1a3e8",
+                "method": "POST"
+            }
+        ]
+    }
+}

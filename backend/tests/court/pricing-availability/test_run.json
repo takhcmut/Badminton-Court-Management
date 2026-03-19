@@ -1,25 +1,25 @@
 {
-    "id": "83294817-04b8-4958-ab8c-56eb5204dcb4",
+    "id": "5ad36317-b915-406c-bd16-3a1bef918c6f",
     "name": "Court API - Pricing and Availability Tests",
-    "timestamp": "2026-03-16T02:24:43.741744+00:00",
-    "collection_id": "cc76b949-30c0-4e5f-adaa-69d3ce8b77a9",
+    "timestamp": "2026-03-19T07:18:38.690989+00:00",
+    "collection_id": "abaa189c-5098-4588-9a96-cb0de4575894",
     "folder_id": 0,
     "environment_id": "0",
     "totalPass": 29,
     "delay": 0,
     "persist": true,
     "status": "finished",
-    "startedAt": "2026-03-16T02:24:43.741744+00:00",
+    "startedAt": "2026-03-19T07:18:38.690989+00:00",
     "totalFail": 0,
     "results": [
         {
-            "id": "cb582874-95a9-45ab-91d9-7e4e848a5de4",
+            "id": "fa7c4c60-53bc-4e09-b32f-7cb36470d605",
             "name": "Setup - Create court for pricing/availability tests",
-            "url": "http://localhost:8080/api/courts",
-            "time": 590,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 561,
             "responseCode": {
-                "code": 201,
-                "name": "Created"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 201": true,
@@ -36,7 +36,7 @@
                 }
             },
             "times": [
-                590
+                561
             ],
             "allTests": [
                 {
@@ -46,10 +46,10 @@
             ]
         },
         {
-            "id": "bfe60a91-5fdc-4217-a22a-a8afe08c1c70",
+            "id": "37baaf0c-7d22-4714-8856-2deea8dc913b",
             "name": "TC01 - Get court availability",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/availability?date=2099-03-16",
-            "time": 367,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 283,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -69,7 +69,7 @@
                 }
             },
             "times": [
-                367
+                283
             ],
             "allTests": [
                 {
@@ -79,13 +79,13 @@
             ]
         },
         {
-            "id": "a22b8ea7-cff6-4133-9816-6fa03378f7f3",
+            "id": "114609c3-56ef-4237-ac08-537683e5ff56",
             "name": "TC02 - Get court availability without date (Validation Error)",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/availability",
-            "time": 56,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 178,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -102,7 +102,7 @@
                 }
             },
             "times": [
-                56
+                178
             ],
             "allTests": [
                 {
@@ -112,10 +112,10 @@
             ]
         },
         {
-            "id": "c9dcaca3-c186-49df-a6dc-86d570024a16",
+            "id": "3ad7ade7-642f-4be9-b6b2-b6f0d64f1796",
             "name": "TC03 - Get court pricing details",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 189,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 159,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -135,7 +135,7 @@
                 }
             },
             "times": [
-                189
+                159
             ],
             "allTests": [
                 {
@@ -145,10 +145,10 @@
             ]
         },
         {
-            "id": "94b98cab-6b65-498d-b3d4-fde676028eb5",
+            "id": "c32ce5e2-9db0-41b0-9885-b38a038eba63",
             "name": "TC04 - Update court pricing rules",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 376,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 192,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -168,7 +168,7 @@
                 }
             },
             "times": [
-                376
+                192
             ],
             "allTests": [
                 {
@@ -178,13 +178,13 @@
             ]
         },
         {
-            "id": "8e6cd409-1cfc-4331-8810-7b54fc26e41d",
+            "id": "b7c4929c-1a10-4fd1-9ab2-4629d9b75b1b",
             "name": "TC05 - Update court pricing rules with invalid activeDays (Validation Error)",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 10,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 152,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -201,7 +201,7 @@
                 }
             },
             "times": [
-                10
+                152
             ],
             "allTests": [
                 {
@@ -211,13 +211,13 @@
             ]
         },
         {
-            "id": "b9daeac6-2a79-455f-9e72-8117c506a9b4",
+            "id": "af1a0880-9d87-46bb-8857-8ed153b44acf",
             "name": "TC06 - Get court pricing details for non-existing court",
-            "url": "http://localhost:8080/api/courts/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/pricing",
-            "time": 12,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 157,
             "responseCode": {
-                "code": 404,
-                "name": "Not Found"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 404": true,
@@ -234,7 +234,7 @@
                 }
             },
             "times": [
-                12
+                157
             ],
             "allTests": [
                 {
@@ -244,13 +244,13 @@
             ]
         },
         {
-            "id": "5418f019-ff08-455d-bc9e-7a1587b62bd7",
+            "id": "4cda060a-13ac-4c74-a159-8642a27b60d4",
             "name": "TC07 - Update pricing with ownerId mismatch",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 35,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 153,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -267,7 +267,7 @@
                 }
             },
             "times": [
-                35
+                153
             ],
             "allTests": [
                 {
@@ -277,13 +277,13 @@
             ]
         },
         {
-            "id": "c8a6c756-029e-49f4-b142-c78505d120bf",
+            "id": "28c00b76-c288-408e-9efc-06df8c89315b",
             "name": "TC08 - Update pricing with overlapping rules",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 33,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 161,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -300,7 +300,7 @@
                 }
             },
             "times": [
-                33
+                161
             ],
             "allTests": [
                 {
@@ -310,10 +310,10 @@
             ]
         },
         {
-            "id": "77f7cb3c-8e6c-434f-b64a-9a39717c310f",
+            "id": "742086c4-fe05-4159-a10f-8f786bf14372",
             "name": "TC09 - Availability reflects updated base price",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/availability?date=2099-03-17",
-            "time": 46,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 173,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -333,7 +333,7 @@
                 }
             },
             "times": [
-                46
+                173
             ],
             "allTests": [
                 {
@@ -343,13 +343,13 @@
             ]
         },
         {
-            "id": "c974e975-3861-4d9a-a569-f827f034cff1",
+            "id": "ea8b70a3-e76e-4d72-81b2-dab986cf6f1a",
             "name": "TC10 - Availability with invalid date format",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/availability?date=16-03-2099",
-            "time": 12,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 303,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -366,7 +366,7 @@
                 }
             },
             "times": [
-                12
+                303
             ],
             "allTests": [
                 {
@@ -376,13 +376,13 @@
             ]
         },
         {
-            "id": "b365a36b-7eea-4dde-bad5-9aa90e985fc4",
+            "id": "60837578-7231-438f-a868-757314f0cf3c",
             "name": "TC11 - Availability for non-existing court",
-            "url": "http://localhost:8080/api/courts/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/availability?date=2099-03-16",
-            "time": 53,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 165,
             "responseCode": {
-                "code": 404,
-                "name": "Not Found"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 404": true,
@@ -399,7 +399,7 @@
                 }
             },
             "times": [
-                53
+                165
             ],
             "allTests": [
                 {
@@ -409,13 +409,13 @@
             ]
         },
         {
-            "id": "ab488cae-9eea-4a61-a028-5157e8812550",
+            "id": "e54eaf4d-d6a3-4a88-a2ed-d0d4f87f684b",
             "name": "TC12 - Update pricing with openingTime >= closingTime",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 63,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 263,
             "responseCode": {
-                "code": 400,
-                "name": "Bad Request"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
                 "Status code is 400": true,
@@ -432,7 +432,7 @@
                 }
             },
             "times": [
-                63
+                263
             ],
             "allTests": [
                 {
@@ -442,10 +442,10 @@
             ]
         },
         {
-            "id": "bc2a3f88-f27a-4948-9378-792e03629c0a",
+            "id": "69b94b72-f694-499d-8e7b-3a3fb59d87d6",
             "name": "TC13 - Get pricing after update contains rules array",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24/pricing",
-            "time": 439,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 147,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -465,7 +465,7 @@
                 }
             },
             "times": [
-                439
+                147
             ],
             "allTests": [
                 {
@@ -475,10 +475,10 @@
             ]
         },
         {
-            "id": "d76c53c6-59bd-48d3-8bb8-c43def831dd5",
+            "id": "b0bbed38-e7b9-4547-9f05-d760da9c36a9",
             "name": "Cleanup - Delete pricing test court",
-            "url": "http://localhost:8080/api/courts/bcf61d2a-d4bd-4a90-86af-2e0b3f7dce24",
-            "time": 55,
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 164,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -493,7 +493,7 @@
                 }
             },
             "times": [
-                55
+                164
             ],
             "allTests": [
                 {
@@ -503,68 +503,68 @@
         }
     ],
     "count": 1,
-    "totalTime": 2336,
+    "totalTime": 3211,
     "collection": {
         "requests": [
             {
-                "id": "cb582874-95a9-45ab-91d9-7e4e848a5de4",
+                "id": "fa7c4c60-53bc-4e09-b32f-7cb36470d605",
                 "method": "POST"
             },
             {
-                "id": "bfe60a91-5fdc-4217-a22a-a8afe08c1c70",
-                "method": "GET"
+                "id": "37baaf0c-7d22-4714-8856-2deea8dc913b",
+                "method": "POST"
             },
             {
-                "id": "a22b8ea7-cff6-4133-9816-6fa03378f7f3",
-                "method": "GET"
+                "id": "114609c3-56ef-4237-ac08-537683e5ff56",
+                "method": "POST"
             },
             {
-                "id": "c9dcaca3-c186-49df-a6dc-86d570024a16",
-                "method": "GET"
+                "id": "3ad7ade7-642f-4be9-b6b2-b6f0d64f1796",
+                "method": "POST"
             },
             {
-                "id": "94b98cab-6b65-498d-b3d4-fde676028eb5",
-                "method": "PUT"
+                "id": "c32ce5e2-9db0-41b0-9885-b38a038eba63",
+                "method": "POST"
             },
             {
-                "id": "8e6cd409-1cfc-4331-8810-7b54fc26e41d",
-                "method": "PUT"
+                "id": "b7c4929c-1a10-4fd1-9ab2-4629d9b75b1b",
+                "method": "POST"
             },
             {
-                "id": "b9daeac6-2a79-455f-9e72-8117c506a9b4",
-                "method": "GET"
+                "id": "af1a0880-9d87-46bb-8857-8ed153b44acf",
+                "method": "POST"
             },
             {
-                "id": "5418f019-ff08-455d-bc9e-7a1587b62bd7",
-                "method": "PUT"
+                "id": "4cda060a-13ac-4c74-a159-8642a27b60d4",
+                "method": "POST"
             },
             {
-                "id": "c8a6c756-029e-49f4-b142-c78505d120bf",
-                "method": "PUT"
+                "id": "28c00b76-c288-408e-9efc-06df8c89315b",
+                "method": "POST"
             },
             {
-                "id": "77f7cb3c-8e6c-434f-b64a-9a39717c310f",
-                "method": "GET"
+                "id": "742086c4-fe05-4159-a10f-8f786bf14372",
+                "method": "POST"
             },
             {
-                "id": "c974e975-3861-4d9a-a569-f827f034cff1",
-                "method": "GET"
+                "id": "ea8b70a3-e76e-4d72-81b2-dab986cf6f1a",
+                "method": "POST"
             },
             {
-                "id": "b365a36b-7eea-4dde-bad5-9aa90e985fc4",
-                "method": "GET"
+                "id": "60837578-7231-438f-a868-757314f0cf3c",
+                "method": "POST"
             },
             {
-                "id": "ab488cae-9eea-4a61-a028-5157e8812550",
-                "method": "PUT"
+                "id": "e54eaf4d-d6a3-4a88-a2ed-d0d4f87f684b",
+                "method": "POST"
             },
             {
-                "id": "bc2a3f88-f27a-4948-9378-792e03629c0a",
-                "method": "GET"
+                "id": "69b94b72-f694-499d-8e7b-3a3fb59d87d6",
+                "method": "POST"
             },
             {
-                "id": "d76c53c6-59bd-48d3-8bb8-c43def831dd5",
-                "method": "DELETE"
+                "id": "b0bbed38-e7b9-4547-9f05-d760da9c36a9",
+                "method": "POST"
             }
         ]
     }

@@ -2,7 +2,7 @@
 
 **Dự án:** Badminton Club Backend  
 **Mã báo cáo:** TSR-004  
-**Ngày:** 16/03/2026  
+**Ngày:** 15/03/2026  
 **Người kiểm thử:** Team  
 **Phiên bản:** badminton-club-backend 1.0.0  
 **Môi trường:** Java 21, Spring Boot 3.3.5, Maven Surefire, Postman/Newman, parse_newman.py  
@@ -85,6 +85,12 @@ mvn clean test
 - Trạng thái: **ĐẠT** hoàn toàn.
 
 ### 3.6 Cách Chạy Lại API Test
+
+```bash
+psql -U postgres -d badminton-club -f ./scripts/db/init.sql
+# Thêm seed data nếu cần (chạy trước để đảm bảo có dữ liệu test)
+psql -U postgres -d badminton-club -f ./scripts/db/seeds.sql
+```
 
 ```bash
 py target\parse_newman.py .\backend\tests\booking\badminton_booking_test.postman_collection.json
