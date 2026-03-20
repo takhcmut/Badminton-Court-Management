@@ -5,11 +5,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.badmintonclub.common.event.EmailEvent;
 import com.badmintonclub.common.request.booking.CreateBookingRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.booking.BookingOrderResponse;
 import com.badmintonclub.modules.booking.application.CreateBooking;
-import com.badmintonclub.modules.booking.application.EmailService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ public class BookingController {
     private final CreateBooking createBooking;
 
     @Autowired
-    private EmailService emailService;
+    private EmailEvent emailService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingOrderResponse>> createBooking(
