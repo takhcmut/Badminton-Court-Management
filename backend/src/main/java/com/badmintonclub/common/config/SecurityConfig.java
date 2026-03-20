@@ -51,6 +51,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole(
                     "ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"
                 )
+                .requestMatchers(HttpMethod.GET, "/api/bookings/test-email").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/uploads").hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.POST, "/api/courts").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/courts/*").hasRole("ADMIN")
