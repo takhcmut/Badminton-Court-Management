@@ -4,7 +4,7 @@ import com.badmintonclub.modules.booking.domain.model.CourtCityDistrictWardProje
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
-import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtSchedule;
+import com.badmintonclub.modules.staff.infrastructure.persistence.projection.MyManagedCourtProjection;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -80,15 +81,15 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     MIN(s.open_time)  AS open_time_min,
                     MAX(s.close_time) AS close_time_max,
                     COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                        'dayOfWeek', s.day_of_week,
-                        'openTime',  to_char(s.open_time, 'HH24:MI'),
-                        'closeTime', to_char(s.close_time,'HH24:MI')
-                        )
-                        ORDER BY s.day_of_week
-                    ),
-                    '[]'::jsonb
+                        jsonb_agg(
+                            jsonb_build_object(
+                                'dayOfWeek', s.day_of_week,
+                                'openTime',  to_char(s.open_time, 'HH24:MI'),
+                                'closeTime', to_char(s.close_time,'HH24:MI')
+                            )
+                            ORDER BY s.day_of_week
+                        ),
+                        '[]'::jsonb
                     ) AS schedules_json
                 FROM app.court_schedules s
                 WHERE s.court_id = c.id
@@ -100,22 +101,21 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     MAX(pr.price_per_hour) AS max_price,
                     COUNT(*)               AS rule_count,
                     COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                        'dayOfWeek', pr.day_of_week,
-                        'startTime', to_char(pr.start_time,'HH24:MI'),
-                        'endTime',   to_char(pr.end_time,  'HH24:MI'),
-                        'pricePerHour', pr.price_per_hour
-                        )
-                        ORDER BY pr.day_of_week, pr.start_time
-                    ),
-                    '[]'::jsonb
+                        jsonb_agg(
+                            jsonb_build_object(
+                                'dayOfWeek', pr.day_of_week,
+                                'startTime', to_char(pr.start_time,'HH24:MI'),
+                                'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                                'pricePerHour', pr.price_per_hour
+                            )
+                            ORDER BY pr.day_of_week, pr.start_time
+                        ),
+                        '[]'::jsonb
                     ) AS pricing_rules_json
                 FROM app.court_pricing_rules pr
                 WHERE pr.court_id = c.id
             ) prj ON TRUE
 
-            -- prs để giữ alias cũ min/max/rule_count (nếu bạn đang dùng)
             LEFT JOIN (
                 SELECT
                     pr.court_id,
@@ -127,39 +127,34 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             ) prs ON prs.court_id = c.id
 
             WHERE c.owner_user_id = :ownerId
-            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
-                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-            ))
-            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
-            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
-            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
-            AND (:status IS NULL OR c.status = CAST(:status AS app.court_status))
+              AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+              ))
+              AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+              AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
 
             ORDER BY c.created_at DESC, c.id DESC
             """,
         countQuery = """
             SELECT COUNT(*)
-            FROM (
-            SELECT c.id
             FROM app.courts c
             WHERE c.owner_user_id = :ownerId
-                AND (:keyword IS NULL OR (
-                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                ))
-                AND (:city IS NULL OR :city = '' OR LOWER(c.city) = LOWER(:city))
-                AND (:ward IS NULL OR :ward = '' OR LOWER(c.ward) = LOWER(:ward))
-                AND (:status IS NULL OR :status = '' OR c.status = CAST(:status AS app.court_status))
-            GROUP BY c.id
-            ) x
+              AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+              ))
+              AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+              AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
             """,
         nativeQuery = true
-        )
+    )
     Page<OwnerCourtDetailDto> findOwnerCourtDetailsPaged(
         @Param("ownerId") UUID ownerId,
         @Param("keyword") String keyword,
@@ -228,15 +223,15 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     MIN(s.open_time)  AS open_time_min,
                     MAX(s.close_time) AS close_time_max,
                     COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                        'dayOfWeek', s.day_of_week,
-                        'openTime',  to_char(s.open_time, 'HH24:MI'),
-                        'closeTime', to_char(s.close_time,'HH24:MI')
-                        )
-                        ORDER BY s.day_of_week
-                    ),
-                    '[]'::jsonb
+                        jsonb_agg(
+                            jsonb_build_object(
+                                'dayOfWeek', s.day_of_week,
+                                'openTime',  to_char(s.open_time, 'HH24:MI'),
+                                'closeTime', to_char(s.close_time,'HH24:MI')
+                            )
+                            ORDER BY s.day_of_week
+                        ),
+                        '[]'::jsonb
                     ) AS schedules_json
                 FROM app.court_schedules s
                 WHERE s.court_id = c.id
@@ -248,16 +243,16 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     MAX(pr.price_per_hour) AS max_price,
                     COUNT(*)               AS rule_count,
                     COALESCE(
-                    jsonb_agg(
-                        jsonb_build_object(
-                        'dayOfWeek', pr.day_of_week,
-                        'startTime', to_char(pr.start_time,'HH24:MI'),
-                        'endTime',   to_char(pr.end_time,  'HH24:MI'),
-                        'pricePerHour', pr.price_per_hour
-                        )
-                        ORDER BY pr.day_of_week, pr.start_time
-                    ),
-                    '[]'::jsonb
+                        jsonb_agg(
+                            jsonb_build_object(
+                                'dayOfWeek', pr.day_of_week,
+                                'startTime', to_char(pr.start_time,'HH24:MI'),
+                                'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                                'pricePerHour', pr.price_per_hour
+                            )
+                            ORDER BY pr.day_of_week, pr.start_time
+                        ),
+                        '[]'::jsonb
                     ) AS pricing_rules_json
                 FROM app.court_pricing_rules pr
                 WHERE pr.court_id = c.id
@@ -274,26 +269,23 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             ) prs ON prs.court_id = c.id
 
             WHERE c.is_public = TRUE
-            AND c.deleted_at IS NULL
-            AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
-                LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-                OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
-            ))
-            AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
-            AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
-            AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
-
-            AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
-            AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
+              AND c.deleted_at IS NULL
+              AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+              ))
+              AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+              AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
+              AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
+              AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
 
             ORDER BY c.created_at DESC, c.id DESC
             """,
         countQuery = """
             SELECT COUNT(*)
-            FROM (
-            SELECT c.id
             FROM app.courts c
             LEFT JOIN (
                 SELECT
@@ -304,21 +296,21 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 GROUP BY pr.court_id
             ) prs ON prs.court_id = c.id
             WHERE c.is_public = TRUE
-                AND c.deleted_at IS NULL
-                AND (:keyword IS NULL OR (
-                    LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                ))
-                AND (:city IS NULL OR LOWER(c.city) = LOWER(:city))
-                AND (:ward IS NULL OR LOWER(c.ward) = LOWER(:ward))
-                AND (:status IS NULL OR c.status::text = UPPER(TRIM(:status)))
-                AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
-                AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
-            GROUP BY c.id
-            ) x
+              AND c.deleted_at IS NULL
+              AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
+                    LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+              ))
+              AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
+              AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
+              AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
+              AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
             """,
         nativeQuery = true
-        )
+    )
     Page<PublicCourtDetailDto> findPublicCourtDetailsPaged(
         @Param("keyword") String keyword,
         @Param("city") String city,
@@ -349,4 +341,21 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         order by cast(c.status as varchar)
         """, nativeQuery = true)
     List<String> findAllAvailableStatuses();
+
+    @Query(value = """
+        select
+            c.id as courtId,
+            c.name as courtName,
+            c.address_line as addressLine,
+            c.ward as ward,
+            c.district as district,
+            c.city as city
+        from app.courts c
+        where c.owner_user_id = :ownerId
+        and c.deleted_at is null
+        and c.status = 'ACTIVE'
+        order by c.created_at asc
+        limit 1
+    """, nativeQuery = true)
+    Optional<MyManagedCourtProjection> findManagedCourtByOwnerId(@Param("ownerId") UUID ownerId);
 }

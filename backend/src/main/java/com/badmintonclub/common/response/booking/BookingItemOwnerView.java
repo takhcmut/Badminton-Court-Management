@@ -8,7 +8,7 @@ import lombok.Builder;
 
 @Builder
 public record BookingItemOwnerView(
-        UUID itemId,
+        UUID bookingItemId,
         UUID bookingOrderId,
         UUID courtId,
         String courtName,

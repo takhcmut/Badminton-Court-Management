@@ -1,20 +1,30 @@
-import styles from "../pages/TodayBookingsPage.module.css";
+import styles from "../pages/StaffCourtBookingsPage.module.css";
 
 const ACTION_META = {
-  IN_PROGRESS: {
-    label: "Complete Session",
-    className: styles.completeBtn,
-    nextStatus: "COMPLETED",
+  PENDING: {
+    label: "Check In",
+    className: styles.checkInBtn,
+    action: "APPROVE",
+  },
+  CONFIRMED: {
+    label: "Start Session",
+    className: styles.startBtn,
+    action: "START",
   },
   CHECKED_IN: {
     label: "Start Session",
     className: styles.startBtn,
-    nextStatus: "IN_PROGRESS",
+    action: "START",
   },
-  PENDING: {
-    label: "Check In",
-    className: styles.checkInBtn,
-    nextStatus: "CHECKED_IN",
+  IN_PLAY: {
+    label: "Complete Session",
+    className: styles.completeBtn,
+    action: "COMPLETE",
+  },
+  IN_PROGRESS: {
+    label: "Complete Session",
+    className: styles.completeBtn,
+    action: "COMPLETE",
   },
 };
 
@@ -27,7 +37,7 @@ export function BookingActionButton({ status, loading, onClick }) {
     <button
       type="button"
       className={`${styles.actionButton} ${meta.className}`}
-      onClick={() => onClick?.(meta.nextStatus)}
+      onClick={() => onClick?.(meta.action)}
       disabled={loading}
     >
       {loading ? "Processing..." : meta.label}

@@ -46,13 +46,14 @@ export async function getCourtBookingItems({ courtId, status, from, to }) {
     return {
       success: false,
       message: extractErrorMessage(err),
-      data: [],
+      data: null,
     };
   }
 }
 
 /**
  * PATCH /api/booking-items/{bookingItemId}/status
+ * payload = { action, actorUserId, reason? }
  */
 export async function updateBookingItemStatus(bookingItemId, payload) {
   try {
@@ -88,7 +89,6 @@ export function mergeContinuousBookingItems(items = []) {
   let current = {
     startTime: toIsoStringSafe(sorted[0].startTime),
     endTime: toIsoStringSafe(sorted[0].endTime),
-    note: sorted[0].note || "",
     price: Number(sorted[0].price || 0),
   };
 
@@ -110,7 +110,6 @@ export function mergeContinuousBookingItems(items = []) {
     current = {
       startTime: nextStart,
       endTime: nextEnd,
-      note: next.note || "",
       price: Number(next.price || 0),
     };
   }

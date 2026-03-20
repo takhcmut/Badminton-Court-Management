@@ -136,6 +136,16 @@
   color: #b45309;
 }
 
+.rejectedBadge {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.cancelledBadge {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
 .bookingInfoBlock {
   margin-bottom: 14px;
 }

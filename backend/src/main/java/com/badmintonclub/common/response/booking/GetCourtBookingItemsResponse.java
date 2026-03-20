@@ -7,9 +7,10 @@ import lombok.Builder;
 
 @Builder
 public record GetCourtBookingItemsResponse(
-        boolean success,
         UUID courtId,
         String courtName,
+        String bookingDate,
+        BookingItemsStatsResponse stats,
         List<BookingItemOwnerView> items
 ) {
 }

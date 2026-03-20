@@ -1,13 +1,17 @@
 package com.badmintonclub.modules.booking.application;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.badmintonclub.common.response.booking.BookingItemOwnerView;
+import com.badmintonclub.common.response.booking.BookingItemsStatsResponse;
 import com.badmintonclub.common.response.booking.GetCourtBookingItemsResponse;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
@@ -30,7 +34,6 @@ public class GetCourtBookingItems {
             OffsetDateTime from,
             OffsetDateTime to
     ) {
-
         String courtName = courtRepository.findById(courtId)
                 .map(c -> c.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Court not found: " + courtId));
@@ -44,7 +47,7 @@ public class GetCourtBookingItems {
 
         List<BookingItemOwnerView> items = rows.stream()
                 .map(row -> BookingItemOwnerView.builder()
-                        .itemId(row.getItemId())
+                        .bookingItemId(row.getItemId())
                         .bookingOrderId(row.getBookingOrderId())
                         .courtId(row.getCourtId())
                         .courtName(row.getCourtName())
@@ -63,10 +66,38 @@ public class GetCourtBookingItems {
                         .build())
                 .toList();
 
+        int total = items.size();
+        int pending = (int) items.stream()
+                .filter(x -> "PENDING".equals(x.status()))
+                .count();
+        int active = (int) items.stream()
+                .filter(x -> "CHECKED_IN".equals(x.status()) || "IN_PROGRESS".equals(x.status()))
+                .count();
+        int completed = (int) items.stream()
+                .filter(x -> "COMPLETED".equals(x.status()))
+                .count();
+
+        String bookingDate = items.stream()
+                .map(BookingItemOwnerView::startTime)
+                .filter(java.util.Objects::nonNull)
+                .sorted()
+                .findFirst()
+                .map(start -> DateTimeFormatter
+                        .ofPattern("EEEE, MMMM d, yyyy", Locale.ENGLISH)
+                        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .format(start))
+                .orElse("Today");
+
         return GetCourtBookingItemsResponse.builder()
-                .success(true)
                 .courtId(courtId)
                 .courtName(courtName)
+                .bookingDate(bookingDate)
+                .stats(BookingItemsStatsResponse.builder()
+                        .total(total)
+                        .pending(pending)
+                        .active(active)
+                        .completed(completed)
+                        .build())
                 .items(items)
                 .build();
     }

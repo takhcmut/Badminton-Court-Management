@@ -9,6 +9,12 @@ import {
   getCourtBookingItems,
   updateBookingItemStatus,
 } from "../../booking/api/bookingApi";
+import {
+  assignCourtStaff,
+  deactivateCourtStaff,
+  getAssignableStaffUsers,
+  getCourtStaffAssignments,
+} from "../../staff/api/staffApi";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 
 function formatPriceVnd(value) {
@@ -32,6 +38,21 @@ function formatDateText(iso) {
     month: "short",
     day: "2-digit",
     year: "numeric",
+  });
+}
+
+function formatDateTimeText(iso) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  return d.toLocaleString("en-GB", {
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -133,10 +154,22 @@ export function OwnerBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
+  const [assignedStaff, setAssignedStaff] = useState([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [staffActionLoadingId, setStaffActionLoadingId] = useState(null);
+
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [staffCandidates, setStaffCandidates] = useState([]);
+  const [candidateLoading, setCandidateLoading] = useState(false);
+  const [candidateKeyword, setCandidateKeyword] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [assignNote, setAssignNote] = useState("");
+  const [assignSubmitting, setAssignSubmitting] = useState(false);
+
   const isFetchingRef = useRef(false);
   const mountedRef = useRef(true);
 
-  const loadData = useCallback(async () => {
+  const loadBookings = useCallback(async () => {
     if (!courtId || isFetchingRef.current) return;
 
     isFetchingRef.current = true;
@@ -152,25 +185,63 @@ export function OwnerBookingsPage() {
       setCourtName(payload?.courtName || "Court");
     } catch (error) {
       if (!mountedRef.current) return;
-
       setBookingItems([]);
       setCourtName("Court");
     } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-      }
+      if (mountedRef.current) setLoading(false);
       isFetchingRef.current = false;
     }
   }, [courtId]);
 
+  const loadAssignedStaff = useCallback(async () => {
+    if (!courtId) return;
+
+    try {
+      setStaffLoading(true);
+      const res = await getCourtStaffAssignments({ courtId });
+      if (!mountedRef.current) return;
+
+      setAssignedStaff(Array.isArray(res?.data?.items) ? res.data.items : []);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setAssignedStaff([]);
+    } finally {
+      if (mountedRef.current) setStaffLoading(false);
+    }
+  }, [courtId]);
+
+  const loadStaffCandidates = useCallback(
+    async (keyword = "") => {
+      try {
+        setCandidateLoading(true);
+        const res = await getAssignableStaffUsers({ keyword });
+        if (!mountedRef.current) return;
+
+        const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+        setStaffCandidates(items);
+
+        if (!selectedStaffId && items.length > 0) {
+          setSelectedStaffId(items[0].userId);
+        }
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setStaffCandidates([]);
+      } finally {
+        if (mountedRef.current) setCandidateLoading(false);
+      }
+    },
+    [selectedStaffId]
+  );
+
   useEffect(() => {
     mountedRef.current = true;
-    loadData();
+
+    Promise.all([loadBookings(), loadAssignedStaff()]);
 
     return () => {
       mountedRef.current = false;
     };
-  }, [loadData]);
+  }, [loadBookings, loadAssignedStaff]);
 
   const stats = useMemo(() => {
     const totalBookings = bookingItems.length;
@@ -191,9 +262,97 @@ export function OwnerBookingsPage() {
 
   const onBack = () => navigate(-1);
 
+  const openAssignModal = async () => {
+    setAssignModalOpen(true);
+    setCandidateKeyword("");
+    setAssignNote("");
+    setSelectedStaffId("");
+    await loadStaffCandidates("");
+  };
+
+  const closeAssignModal = () => {
+    if (assignSubmitting) return;
+    setAssignModalOpen(false);
+    setCandidateKeyword("");
+    setAssignNote("");
+    setSelectedStaffId("");
+    setStaffCandidates([]);
+  };
+
+  const onSearchCandidate = async (e) => {
+    e.preventDefault();
+    await loadStaffCandidates(candidateKeyword.trim());
+  };
+
+  const onAssignStaff = async () => {
+    const actorId = getCurrentUserId();
+    if (!actorId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    if (!courtId || !selectedStaffId) {
+      alert("Vui lòng chọn staff.");
+      return;
+    }
+
+    try {
+      setAssignSubmitting(true);
+
+      const res = await assignCourtStaff({
+        courtId,
+        userId: selectedStaffId,
+        actorId,
+        note: assignNote,
+      });
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Assign staff failed");
+      }
+
+      await loadAssignedStaff();
+      closeAssignModal();
+    } catch (error) {
+      alert(error?.message || "Assign staff failed");
+    } finally {
+      setAssignSubmitting(false);
+    }
+  };
+
+  const onDeactivateStaff = async (assignmentId) => {
+    const actorId = getCurrentUserId();
+    if (!actorId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    const ok = window.confirm("Deactivate staff assignment này?");
+    if (!ok) return;
+
+    try {
+      setStaffActionLoadingId(assignmentId);
+
+      const res = await deactivateCourtStaff({
+        assignmentId,
+        actorId,
+        note: "Deactivated by owner/admin from court page",
+      });
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Deactivate staff failed");
+      }
+
+      await loadAssignedStaff();
+    } catch (error) {
+      alert(error?.message || "Deactivate staff failed");
+    } finally {
+      setStaffActionLoadingId(null);
+    }
+  };
+
   const onAction = async (actionKey, row) => {
     if (actionKey === "view") {
-      alert(`Booking Item: ${row.itemId}\nOrder: ${row.bookingOrderId}`);
+      alert(`Booking Item: ${row.bookingItemId}\nOrder: ${row.bookingOrderId}`);
       return;
     }
 
@@ -209,15 +368,15 @@ export function OwnerBookingsPage() {
     if (!payload) return;
 
     try {
-      setActionLoadingId(row.itemId);
+      setActionLoadingId(row.bookingItemId);
 
-      const res = await updateBookingItemStatus(row.itemId, payload);
+      const res = await updateBookingItemStatus(row.bookingItemId, payload);
 
       if (!res?.success) {
         throw new Error(res?.message || "Update booking item status failed");
       }
 
-      await loadData();
+      await loadBookings();
     } catch (error) {
       console.error("Failed to update booking item status", error);
       alert(error?.message || "Update booking item status failed");
@@ -241,9 +400,20 @@ export function OwnerBookingsPage() {
           <span>Back to Courts</span>
         </button>
 
-        <div className={styles.heading}>
-          <h1>Bookings - {courtName}</h1>
-          <p>View all booking items for this court</p>
+        <div className={styles.headingRow}>
+          <div className={styles.heading}>
+            <h1>Bookings - {courtName}</h1>
+            <p>View all booking items and manage staff for this court</p>
+          </div>
+
+          <button
+            type="button"
+            className={`${styles.actionBtn} ${styles.primary}`}
+            onClick={openAssignModal}
+            disabled={loading || staffLoading || !!staffActionLoadingId}
+          >
+            Assign Staff
+          </button>
         </div>
 
         <section className={styles.statsGrid}>
@@ -268,6 +438,49 @@ export function OwnerBookingsPage() {
               {formatRevenueCompact(stats.revenue)}
             </div>
           </article>
+        </section>
+
+        <section className={styles.staffCard}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 className={styles.sectionTitle}>Assigned Staff</h2>
+              <p className={styles.sectionSub}>Current active staff assignments for this court</p>
+            </div>
+          </div>
+
+          {staffLoading ? (
+            <div className={styles.emptyBlock}>Loading assigned staff...</div>
+          ) : assignedStaff.length === 0 ? (
+            <div className={styles.emptyBlock}>No staff assigned to this court</div>
+          ) : (
+            <div className={styles.staffGrid}>
+              {assignedStaff.map((item) => {
+                const busy = staffActionLoadingId === item.assignmentId;
+
+                return (
+                  <article key={item.assignmentId} className={styles.staffItem}>
+                    <div className={styles.staffInfo}>
+                      <div className={styles.staffName}>{item.fullName || "Unknown staff"}</div>
+                      <div className={styles.staffMeta}>{item.email || "-"}</div>
+                      <div className={styles.staffMeta}>
+                        Assigned at: {formatDateTimeText(item.assignedAt)}
+                      </div>
+                      {item.note ? <div className={styles.staffNote}>{item.note}</div> : null}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`${styles.actionBtn} ${styles.ghost}`}
+                      onClick={() => onDeactivateStaff(item.assignmentId)}
+                      disabled={!!staffActionLoadingId}
+                    >
+                      {busy ? "Processing..." : "Deactivate"}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className={styles.tableCard}>
@@ -298,13 +511,13 @@ export function OwnerBookingsPage() {
                   bookingItems.map((row) => {
                     const status = getItemStatusMeta(row.status);
                     const actions = getRowActions(row.status);
-                    const isSubmitting = actionLoadingId === row.itemId;
+                    const isSubmitting = actionLoadingId === row.bookingItemId;
                     const disableRow = loading || !!actionLoadingId;
 
                     return (
-                      <tr key={row.itemId}>
+                      <tr key={row.bookingItemId}>
                         <td className={styles.bookingId}>
-                          {String(row.itemId).slice(0, 8).toUpperCase()}
+                          {String(row.bookingItemId).slice(0, 8).toUpperCase()}
                         </td>
                         <td>{getCustomerName(row)}</td>
                         <td>{formatDateText(row.startTime)}</td>
@@ -339,6 +552,99 @@ export function OwnerBookingsPage() {
           </div>
         </section>
       </main>
+
+      {assignModalOpen ? (
+        <div className={styles.modalOverlay} onClick={closeAssignModal}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHead}>
+              <div>
+                <h3 className={styles.modalTitle}>Assign Staff</h3>
+                <p className={styles.modalSub}>Select a staff user to assign to {courtName}</p>
+              </div>
+
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                onClick={closeAssignModal}
+                disabled={assignSubmitting}
+              >
+                Close
+              </button>
+            </div>
+
+            <form className={styles.searchRow} onSubmit={onSearchCandidate}>
+              <input
+                type="text"
+                value={candidateKeyword}
+                onChange={(e) => setCandidateKeyword(e.target.value)}
+                className={styles.input}
+                placeholder="Search by name or email"
+              />
+              <button
+                type="submit"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                disabled={candidateLoading || assignSubmitting}
+              >
+                {candidateLoading ? "Searching..." : "Search"}
+              </button>
+            </form>
+
+            <div className={styles.candidateList}>
+              {candidateLoading ? (
+                <div className={styles.emptyBlock}>Loading staff users...</div>
+              ) : staffCandidates.length === 0 ? (
+                <div className={styles.emptyBlock}>No staff users found</div>
+              ) : (
+                staffCandidates.map((staff) => (
+                  <label key={staff.userId} className={styles.candidateItem}>
+                    <input
+                      type="radio"
+                      name="staffCandidate"
+                      value={staff.userId}
+                      checked={selectedStaffId === staff.userId}
+                      onChange={() => setSelectedStaffId(staff.userId)}
+                    />
+                    <div>
+                      <div className={styles.staffName}>{staff.fullName || "Unknown staff"}</div>
+                      <div className={styles.staffMeta}>{staff.email || "-"}</div>
+                    </div>
+                  </label>
+                ))
+              )}
+            </div>
+
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Note</label>
+              <textarea
+                rows={3}
+                value={assignNote}
+                onChange={(e) => setAssignNote(e.target.value)}
+                className={styles.textarea}
+                placeholder="Optional note"
+              />
+            </div>
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                onClick={closeAssignModal}
+                disabled={assignSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.primary}`}
+                onClick={onAssignStaff}
+                disabled={assignSubmitting || !selectedStaffId}
+              >
+                {assignSubmitting ? "Assigning..." : "Confirm Assign"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <CourtFooter />
     </div>
