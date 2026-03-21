@@ -1070,11 +1070,11 @@ END $$;
 -- =========================================================
 -- 9) STATUS HISTORY FUNCTIONS
 -- =========================================================
-CREATE OR REPLACE FUNCTION tg_booking_items_status_history()
+CREATE OR REPLACE FUNCTION app.tg_booking_items_status_history()
 RETURNS TRIGGER AS $$
 BEGIN
   IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
-    INSERT INTO booking_item_status_history(
+    INSERT INTO app.booking_item_status_history (
       booking_item_id,
       old_status,
       new_status,
@@ -1085,7 +1085,7 @@ BEGIN
       NEW.id,
       OLD.status,
       NEW.status,
-      current_app_user_id(),
+      app.current_app_user_id(),
       NULL
     );
   END IF;
@@ -1094,11 +1094,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION tg_booking_orders_status_history()
+CREATE OR REPLACE FUNCTION app.tg_booking_orders_status_history()
 RETURNS TRIGGER AS $$
 BEGIN
   IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
-    INSERT INTO booking_order_status_history(
+    INSERT INTO app.booking_order_status_history (
       booking_order_id,
       old_status,
       new_status,
@@ -1109,7 +1109,7 @@ BEGIN
       NEW.id,
       OLD.status,
       NEW.status,
-      current_app_user_id(),
+      app.current_app_user_id(),
       NULL
     );
   END IF;
@@ -1151,6 +1151,210 @@ CHECK (
     OR
     (is_guest = false AND booked_by_user_id IS NOT NULL)
 );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_type WHERE typname = 'booking_invite_status'
+  ) THEN
+    CREATE TYPE booking_invite_status AS ENUM (
+      'PENDING',
+      'APPROVED',
+      'REJECTED',
+      'CANCELLED'
+    );
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS app.booking_participants (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id   UUID NOT NULL REFERENCES app.booking_orders(id) ON DELETE CASCADE,
+  user_id            UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE CASCADE,
+  joined_by_invite_id UUID,
+  is_host            BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (booking_order_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_participants_order
+  ON app.booking_participants(booking_order_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_participants_user
+  ON app.booking_participants(user_id);
+
+CREATE TABLE IF NOT EXISTS app.booking_invites (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_order_id    UUID NOT NULL REFERENCES app.booking_orders(id) ON DELETE CASCADE,
+  invited_user_id     UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE CASCADE,
+  invited_by_user_id  UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE RESTRICT,
+
+  status              booking_invite_status NOT NULL DEFAULT 'PENDING',
+  message             TEXT,
+
+  reviewed_by         UUID REFERENCES app.auth_users(id),
+  reviewed_at         TIMESTAMPTZ,
+
+  rejection_reason    TEXT,
+  cancelled_at        TIMESTAMPTZ,
+  cancellation_reason TEXT,
+
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT uq_booking_invite_unique UNIQUE (booking_order_id, invited_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_order
+  ON app.booking_invites(booking_order_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_invited_user
+  ON app.booking_invites(invited_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_invites_status
+  ON app.booking_invites(status);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_participants_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_participants_updated_at
+      BEFORE UPDATE ON app.booking_participants
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_booking_invites_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_booking_invites_updated_at
+      BEFORE UPDATE ON app.booking_invites
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+END $$;
+
+-- =========================================================
+-- Drop old simple assignment table and recreate
+-- =========================================================
+
+DROP TABLE IF EXISTS court_staff_assignment_tags CASCADE;
+DROP TABLE IF EXISTS court_staff_tags CASCADE;
+DROP TABLE IF EXISTS court_staff_assignments CASCADE;
+
+SET search_path = app, public;
+
+-- =========================================================
+-- STAFF UPGRADE (simple version: assignment + tags only)
+-- Drop old simple assignment table and recreate
+-- =========================================================
+
+DROP TABLE IF EXISTS app.court_staff_assignment_tags CASCADE;
+DROP TABLE IF EXISTS app.court_staff_tags CASCADE;
+DROP TABLE IF EXISTS app.court_staff_assignments CASCADE;
+
+-- =========================================================
+-- 1) COURT STAFF ASSIGNMENTS
+--    Mỗi dòng = 1 user là staff của 1 sân
+-- =========================================================
+CREATE TABLE IF NOT EXISTS app.court_staff_assignments (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  court_id       UUID NOT NULL REFERENCES app.courts(id) ON DELETE CASCADE,
+  user_id        UUID NOT NULL REFERENCES app.auth_users(id) ON DELETE CASCADE,
+
+  assigned_by    UUID REFERENCES app.auth_users(id),
+  assigned_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+  deactivated_at TIMESTAMPTZ,
+  deactivated_by UUID REFERENCES app.auth_users(id),
+
+  note           TEXT,
+
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT uq_court_staff_assignment UNIQUE (court_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_assignments_court
+  ON app.court_staff_assignments(court_id);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_assignments_user
+  ON app.court_staff_assignments(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_assignments_active
+  ON app.court_staff_assignments(is_active);
+
+-- updated_at trigger
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_court_staff_assignments_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_court_staff_assignments_updated_at
+      BEFORE UPDATE ON app.court_staff_assignments
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+END $$;
+
+-- =========================================================
+-- 2) STAFF TAG DEFINITIONS BY COURT
+--    Tag nội bộ của từng sân
+-- =========================================================
+CREATE TABLE IF NOT EXISTS app.court_staff_tags (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  court_id    UUID NOT NULL REFERENCES app.courts(id) ON DELETE CASCADE,
+
+  code        VARCHAR(50) NOT NULL,
+  name        VARCHAR(100) NOT NULL,
+  color       VARCHAR(20),
+  description TEXT,
+
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
+
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT uq_court_staff_tag_code UNIQUE (court_id, code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_tags_court
+  ON app.court_staff_tags(court_id);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_tags_active
+  ON app.court_staff_tags(is_active);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'tg_court_staff_tags_updated_at'
+  ) THEN
+    CREATE TRIGGER tg_court_staff_tags_updated_at
+      BEFORE UPDATE ON app.court_staff_tags
+      FOR EACH ROW
+      EXECUTE FUNCTION app.set_updated_at();
+  END IF;
+END $$;
+
+-- =========================================================
+-- 3) ASSIGN TAGS TO STAFF ASSIGNMENT
+--    Mỗi staff trong sân có thể có nhiều tag
+-- =========================================================
+CREATE TABLE IF NOT EXISTS app.court_staff_assignment_tags (
+  assignment_id UUID NOT NULL REFERENCES app.court_staff_assignments(id) ON DELETE CASCADE,
+  tag_id        UUID NOT NULL REFERENCES app.court_staff_tags(id) ON DELETE CASCADE,
+
+  assigned_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  assigned_by   UUID REFERENCES app.auth_users(id),
+
+  PRIMARY KEY (assignment_id, tag_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_court_staff_assignment_tags_tag
+  ON app.court_staff_assignment_tags(tag_id);
 
 -- =========================================================
 -- End

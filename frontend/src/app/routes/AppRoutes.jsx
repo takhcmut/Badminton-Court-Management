@@ -15,6 +15,7 @@ import {
   isAuthenticated,
 } from "../../features/auth/utils/authStorage";
 import { RoleRoute } from "./RoleRoute";
+import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
 export function AppRoutes() {
   const loggedIn = isAuthenticated();
   const user = getCurrentUser();
@@ -80,6 +81,15 @@ export function AppRoutes() {
           <RoleRoute allow={["ADMIN"]}>
             <CourtPricingPage />
           </RoleRoute>
+        }
+      />
+      
+        <Route
+        path="/staff/today-bookings"
+        element={
+          // <RoleRoute allow={["STAFF"]}>
+            <StaffCourtBookingsPage />
+          // </RoleRoute>
         }
       />
 

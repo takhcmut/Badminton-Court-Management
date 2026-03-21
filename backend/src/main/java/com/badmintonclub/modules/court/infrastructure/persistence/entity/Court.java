@@ -16,7 +16,7 @@ import com.badmintonclub.modules.court.domain.model.PricingRuleInput;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
-@Table(name = "courts")
+@Table(name = "courts", schema = "app")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -81,7 +81,6 @@ public class Court {
     @JsonIgnore
     private List<CourtPhoto> courtPhotos = new ArrayList<>();
 
-    // ====== transient for request/response ======
     @Transient
     private List<String> photos;
 

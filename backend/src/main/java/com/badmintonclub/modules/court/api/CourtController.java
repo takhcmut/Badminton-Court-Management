@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.badmintonclub.common.request.CourtAvailabilityRequest;
@@ -28,10 +29,12 @@ import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
+import com.badmintonclub.common.response.MyManagedCourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
+import com.badmintonclub.modules.court.application.GetMyManagedCourt;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.mapper.CourtMapper;
 
@@ -49,6 +52,9 @@ public class CourtController {
         private CourtPricingService courtPricingService;
         @Autowired
         private CourtQueryService courtQueryService;
+        @Autowired
+        private GetMyManagedCourt getMyManagedCourt;
+
 	@PostMapping
         public ResponseEntity<ApiResponse<CourtResponse>> createCourt(
                 @Valid @RequestBody CourtRequest courtRequest
@@ -192,5 +198,20 @@ public class CourtController {
                         .status(HttpStatus.OK)
                         .details(details)
                         .build();
+        }
+
+        @GetMapping("/my-managed-court")
+        public ResponseEntity<ApiResponse<MyManagedCourtResponse>> getMyManagedCourt(
+                @RequestParam UUID actorId
+        ) {
+                MyManagedCourtResponse details = getMyManagedCourt.execute(actorId);
+
+                return ResponseEntity.ok(
+                        ApiResponse.<MyManagedCourtResponse>builder()
+                                .code("MY_MANAGED_COURT_FETCHED")
+                                .status(HttpStatus.OK)
+                                .details(details)
+                                .build()
+                );
         }
 }

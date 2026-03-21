@@ -1,12 +1,21 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import styles from "./OwnerBookingsPage.module.css";
 
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtFooter } from "../components/CourtFooter";
 import { IconArrowLeft } from "../components/icons/IconArrowLeft";
-import { IconEdit } from "../components/icons/IconEdit";
-import { IconTrash } from "../components/icons/IconTrash";
+import {
+  getCourtBookingItems,
+  updateBookingItemStatus,
+} from "../../booking/api/bookingApi";
+import {
+  assignCourtStaff,
+  deactivateCourtStaff,
+  getAssignableStaffUsers,
+  getCourtStaffAssignments,
+} from "../../staff/api/staffApi";
+import { getCurrentUserId } from "../../auth/utils/authStorage";
 
 function formatPriceVnd(value) {
   const n = Number(value || 0);
@@ -29,6 +38,21 @@ function formatDateText(iso) {
     month: "short",
     day: "2-digit",
     year: "numeric",
+  });
+}
+
+function formatDateTimeText(iso) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  return d.toLocaleString("en-GB", {
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -97,112 +121,127 @@ function getRowActions(statusRaw) {
     case "COMPLETED":
     case "REJECTED":
     case "CANCELLED":
-      return [{ key: "view", label: "View", tone: "ghost" }];
-
     default:
       return [{ key: "view", label: "View", tone: "ghost" }];
   }
 }
 
+function toActionPayload(actionKey, actorUserId) {
+  if (!actorUserId) return null;
+
+  switch (actionKey) {
+    case "approve":
+      return { action: "APPROVE", actorUserId };
+    case "reject":
+      return { action: "REJECT", actorUserId };
+    case "cancel":
+      return { action: "CANCEL", actorUserId };
+    case "start":
+      return { action: "START", actorUserId };
+    case "complete":
+      return { action: "COMPLETE", actorUserId };
+    default:
+      return null;
+  }
+}
+
 export function OwnerBookingsPage() {
   const navigate = useNavigate();
+  const { courtId } = useParams();
 
-  /**
-   * Mock data theo đúng structure thực tế hơn:
-   * - row hiển thị theo booking_item
-   * - có thêm info từ booking_order
-   */
-  const bookingItems = useMemo(
-    () => [
-      {
-        itemId: "4f21d9ef-a2ac-4f42-8e7d-9a1011c11111",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010001",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+  const [bookingItems, setBookingItems] = useState([]);
+  const [courtName, setCourtName] = useState("Court");
+  const [loading, setLoading] = useState(true);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
-        customerName: "Nguyen Van A",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
+  const [assignedStaff, setAssignedStaff] = useState([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [staffActionLoadingId, setStaffActionLoadingId] = useState(null);
 
-        startTime: "2026-02-15T18:00:00+07:00",
-        endTime: "2026-02-15T19:00:00+07:00",
-        price: 180000,
-        status: "PENDING",
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [staffCandidates, setStaffCandidates] = useState([]);
+  const [candidateLoading, setCandidateLoading] = useState(false);
+  const [candidateKeyword, setCandidateKeyword] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [assignNote, setAssignNote] = useState("");
+  const [assignSubmitting, setAssignSubmitting] = useState(false);
 
-        approvedBy: null,
-        approvedAt: null,
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "8d2ad7bc-9242-49fb-86fe-9f2200aa2222",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010002",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+  const isFetchingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-        customerName: null,
-        isGuest: true,
-        guestName: "Pham Thi D",
-        guestPhone: "0901234567",
+  const loadBookings = useCallback(async () => {
+    if (!courtId || isFetchingRef.current) return;
 
-        startTime: "2026-02-16T14:00:00+07:00",
-        endTime: "2026-02-16T15:00:00+07:00",
-        price: 150000,
-        status: "CONFIRMED",
+    isFetchingRef.current = true;
+    setLoading(true);
 
-        approvedBy: "staff-1",
-        approvedAt: "2026-02-15T12:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "0b61ef2d-5b79-4ab0-8ef9-1ee3300b3333",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010003",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+    try {
+      const res = await getCourtBookingItems({ courtId });
+      const payload = res?.data ?? res ?? {};
 
-        customerName: "Tran Minh K",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
+      if (!mountedRef.current) return;
 
-        startTime: "2026-02-16T16:00:00+07:00",
-        endTime: "2026-02-16T17:00:00+07:00",
-        price: 200000,
-        status: "IN_PLAY",
+      setBookingItems(Array.isArray(payload?.items) ? payload.items : []);
+      setCourtName(payload?.courtName || "Court");
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setBookingItems([]);
+      setCourtName("Court");
+    } finally {
+      if (mountedRef.current) setLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [courtId]);
 
-        approvedBy: "staff-2",
-        approvedAt: "2026-02-16T15:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-      {
-        itemId: "4ce4958d-1daa-4f8b-9f81-fff4400b4444",
-        bookingOrderId: "9b71dc11-f220-4fcb-b9a7-10a201010004",
-        courtId: "court-1",
-        courtName: "Star Badminton Center",
+  const loadAssignedStaff = useCallback(async () => {
+    if (!courtId) return;
 
-        customerName: "Le Thi H",
-        isGuest: false,
-        guestName: null,
-        guestPhone: null,
+    try {
+      setStaffLoading(true);
+      const res = await getCourtStaffAssignments({ courtId });
+      if (!mountedRef.current) return;
 
-        startTime: "2026-02-17T08:00:00+07:00",
-        endTime: "2026-02-17T09:00:00+07:00",
-        price: 120000,
-        status: "COMPLETED",
+      setAssignedStaff(Array.isArray(res?.data?.items) ? res.data.items : []);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setAssignedStaff([]);
+    } finally {
+      if (mountedRef.current) setStaffLoading(false);
+    }
+  }, [courtId]);
 
-        approvedBy: "staff-2",
-        approvedAt: "2026-02-16T18:00:00+07:00",
-        cancelledAt: null,
-        cancellationReason: null,
-      },
-    ],
-    []
+  const loadStaffCandidates = useCallback(
+    async (keyword = "") => {
+      try {
+        setCandidateLoading(true);
+        const res = await getAssignableStaffUsers({ keyword });
+        if (!mountedRef.current) return;
+
+        const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+        setStaffCandidates(items);
+
+        if (!selectedStaffId && items.length > 0) {
+          setSelectedStaffId(items[0].userId);
+        }
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setStaffCandidates([]);
+      } finally {
+        if (mountedRef.current) setCandidateLoading(false);
+      }
+    },
+    [selectedStaffId]
   );
 
-  const courtName = bookingItems[0]?.courtName || "Star Badminton Center";
+  useEffect(() => {
+    mountedRef.current = true;
+
+    Promise.all([loadBookings(), loadAssignedStaff()]);
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [loadBookings, loadAssignedStaff]);
 
   const stats = useMemo(() => {
     const totalBookings = bookingItems.length;
@@ -223,26 +262,126 @@ export function OwnerBookingsPage() {
 
   const onBack = () => navigate(-1);
 
-  const onAction = (actionKey, row) => {
-    switch (actionKey) {
-      case "approve":
-        alert(`TODO API: update booking_item ${row.itemId} -> CONFIRMED`);
-        break;
-      case "reject":
-        alert(`TODO API: update booking_item ${row.itemId} -> REJECTED`);
-        break;
-      case "cancel":
-        alert(`TODO API: update booking_item ${row.itemId} -> CANCELLED`);
-        break;
-      case "start":
-        alert(`TODO API: update booking_item ${row.itemId} -> IN_PLAY`);
-        break;
-      case "complete":
-        alert(`TODO API: update booking_item ${row.itemId} -> COMPLETED`);
-        break;
-      default:
-        alert(`Booking Item: ${row.itemId}\nOrder: ${row.bookingOrderId}`);
-        break;
+  const openAssignModal = async () => {
+    setAssignModalOpen(true);
+    setCandidateKeyword("");
+    setAssignNote("");
+    setSelectedStaffId("");
+    await loadStaffCandidates("");
+  };
+
+  const closeAssignModal = () => {
+    if (assignSubmitting) return;
+    setAssignModalOpen(false);
+    setCandidateKeyword("");
+    setAssignNote("");
+    setSelectedStaffId("");
+    setStaffCandidates([]);
+  };
+
+  const onSearchCandidate = async (e) => {
+    e.preventDefault();
+    await loadStaffCandidates(candidateKeyword.trim());
+  };
+
+  const onAssignStaff = async () => {
+    const actorId = getCurrentUserId();
+    if (!actorId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    if (!courtId || !selectedStaffId) {
+      alert("Vui lòng chọn staff.");
+      return;
+    }
+
+    try {
+      setAssignSubmitting(true);
+
+      const res = await assignCourtStaff({
+        courtId,
+        userId: selectedStaffId,
+        actorId,
+        note: assignNote,
+      });
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Assign staff failed");
+      }
+
+      await loadAssignedStaff();
+      closeAssignModal();
+    } catch (error) {
+      alert(error?.message || "Assign staff failed");
+    } finally {
+      setAssignSubmitting(false);
+    }
+  };
+
+  const onDeactivateStaff = async (assignmentId) => {
+    const actorId = getCurrentUserId();
+    if (!actorId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    const ok = window.confirm("Deactivate staff assignment này?");
+    if (!ok) return;
+
+    try {
+      setStaffActionLoadingId(assignmentId);
+
+      const res = await deactivateCourtStaff({
+        assignmentId,
+        actorId,
+        note: "Deactivated by owner/admin from court page",
+      });
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Deactivate staff failed");
+      }
+
+      await loadAssignedStaff();
+    } catch (error) {
+      alert(error?.message || "Deactivate staff failed");
+    } finally {
+      setStaffActionLoadingId(null);
+    }
+  };
+
+  const onAction = async (actionKey, row) => {
+    if (actionKey === "view") {
+      alert(`Booking Item: ${row.bookingItemId}\nOrder: ${row.bookingOrderId}`);
+      return;
+    }
+
+    if (loading || actionLoadingId) return;
+
+    const actorUserId = getCurrentUserId();
+    if (!actorUserId) {
+      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      return;
+    }
+
+    const payload = toActionPayload(actionKey, actorUserId);
+    if (!payload) return;
+
+    try {
+      setActionLoadingId(row.bookingItemId);
+
+      const res = await updateBookingItemStatus(row.bookingItemId, payload);
+
+      if (!res?.success) {
+        throw new Error(res?.message || "Update booking item status failed");
+      }
+
+      await loadBookings();
+    } catch (error) {
+      console.error("Failed to update booking item status", error);
+      alert(error?.message || "Update booking item status failed");
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -251,14 +390,30 @@ export function OwnerBookingsPage() {
       <CourtHeader value="OWNER" />
 
       <main className={styles.page}>
-        <button type="button" className={styles.backLink} onClick={onBack}>
+        <button
+          type="button"
+          className={styles.backLink}
+          onClick={onBack}
+          disabled={loading || !!actionLoadingId}
+        >
           <IconArrowLeft className={styles.backIcon} />
           <span>Back to Courts</span>
         </button>
 
-        <div className={styles.heading}>
-          <h1>Bookings - {courtName}</h1>
-          <p>View all booking items for this court</p>
+        <div className={styles.headingRow}>
+          <div className={styles.heading}>
+            <h1>Bookings - {courtName}</h1>
+            <p>View all booking items and manage staff for this court</p>
+          </div>
+
+          <button
+            type="button"
+            className={`${styles.actionBtn} ${styles.primary}`}
+            onClick={openAssignModal}
+            disabled={loading || staffLoading || !!staffActionLoadingId}
+          >
+            Assign Staff
+          </button>
         </div>
 
         <section className={styles.statsGrid}>
@@ -285,6 +440,49 @@ export function OwnerBookingsPage() {
           </article>
         </section>
 
+        <section className={styles.staffCard}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 className={styles.sectionTitle}>Assigned Staff</h2>
+              <p className={styles.sectionSub}>Current active staff assignments for this court</p>
+            </div>
+          </div>
+
+          {staffLoading ? (
+            <div className={styles.emptyBlock}>Loading assigned staff...</div>
+          ) : assignedStaff.length === 0 ? (
+            <div className={styles.emptyBlock}>No staff assigned to this court</div>
+          ) : (
+            <div className={styles.staffGrid}>
+              {assignedStaff.map((item) => {
+                const busy = staffActionLoadingId === item.assignmentId;
+
+                return (
+                  <article key={item.assignmentId} className={styles.staffItem}>
+                    <div className={styles.staffInfo}>
+                      <div className={styles.staffName}>{item.fullName || "Unknown staff"}</div>
+                      <div className={styles.staffMeta}>{item.email || "-"}</div>
+                      <div className={styles.staffMeta}>
+                        Assigned at: {formatDateTimeText(item.assignedAt)}
+                      </div>
+                      {item.note ? <div className={styles.staffNote}>{item.note}</div> : null}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`${styles.actionBtn} ${styles.ghost}`}
+                      onClick={() => onDeactivateStaff(item.assignmentId)}
+                      disabled={!!staffActionLoadingId}
+                    >
+                      {busy ? "Processing..." : "Deactivate"}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <section className={styles.tableCard}>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -301,46 +499,152 @@ export function OwnerBookingsPage() {
               </thead>
 
               <tbody>
-                {bookingItems.map((row) => {
-                  const status = getItemStatusMeta(row.status);
-                  const actions = getRowActions(row.status);
+                {loading ? (
+                  <tr>
+                    <td colSpan={7}>Loading...</td>
+                  </tr>
+                ) : bookingItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>No booking items found</td>
+                  </tr>
+                ) : (
+                  bookingItems.map((row) => {
+                    const status = getItemStatusMeta(row.status);
+                    const actions = getRowActions(row.status);
+                    const isSubmitting = actionLoadingId === row.bookingItemId;
+                    const disableRow = loading || !!actionLoadingId;
 
-                  return (
-                    <tr key={row.itemId}>
-                      <td className={styles.bookingId}>
-                        {String(row.itemId).slice(0, 8).toUpperCase()}
-                      </td>
-                      <td>{getCustomerName(row)}</td>
-                      <td>{formatDateText(row.startTime)}</td>
-                      <td>{formatTimeSlot(row.startTime, row.endTime)}</td>
-                      <td>{formatPriceVnd(row.price)}</td>
-                      <td>
-                        <span className={`${styles.statusBadge} ${status.cls}`}>
-                          {status.label}
-                        </span>
-                      </td>
-                      <td>
-                        <div className={styles.actions}>
-                          {actions.map((action) => (
-                            <button
-                              key={action.key}
-                              type="button"
-                              className={`${styles.actionBtn} ${styles[action.tone]}`}
-                              onClick={() => onAction(action.key, row)}
-                            >
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                    return (
+                      <tr key={row.bookingItemId}>
+                        <td className={styles.bookingId}>
+                          {String(row.bookingItemId).slice(0, 8).toUpperCase()}
+                        </td>
+                        <td>{getCustomerName(row)}</td>
+                        <td>{formatDateText(row.startTime)}</td>
+                        <td>{formatTimeSlot(row.startTime, row.endTime)}</td>
+                        <td>{formatPriceVnd(row.price)}</td>
+                        <td>
+                          <span className={`${styles.statusBadge} ${status.cls}`}>
+                            {status.label}
+                          </span>
+                        </td>
+                        <td>
+                          <div className={styles.actions}>
+                            {actions.map((action) => (
+                              <button
+                                key={action.key}
+                                type="button"
+                                disabled={disableRow}
+                                className={`${styles.actionBtn} ${styles[action.tone]}`}
+                                onClick={() => onAction(action.key, row)}
+                              >
+                                {isSubmitting ? "Processing..." : action.label}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </section>
       </main>
+
+      {assignModalOpen ? (
+        <div className={styles.modalOverlay} onClick={closeAssignModal}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHead}>
+              <div>
+                <h3 className={styles.modalTitle}>Assign Staff</h3>
+                <p className={styles.modalSub}>Select a staff user to assign to {courtName}</p>
+              </div>
+
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                onClick={closeAssignModal}
+                disabled={assignSubmitting}
+              >
+                Close
+              </button>
+            </div>
+
+            <form className={styles.searchRow} onSubmit={onSearchCandidate}>
+              <input
+                type="text"
+                value={candidateKeyword}
+                onChange={(e) => setCandidateKeyword(e.target.value)}
+                className={styles.input}
+                placeholder="Search by name or email"
+              />
+              <button
+                type="submit"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                disabled={candidateLoading || assignSubmitting}
+              >
+                {candidateLoading ? "Searching..." : "Search"}
+              </button>
+            </form>
+
+            <div className={styles.candidateList}>
+              {candidateLoading ? (
+                <div className={styles.emptyBlock}>Loading staff users...</div>
+              ) : staffCandidates.length === 0 ? (
+                <div className={styles.emptyBlock}>No staff users found</div>
+              ) : (
+                staffCandidates.map((staff) => (
+                  <label key={staff.userId} className={styles.candidateItem}>
+                    <input
+                      type="radio"
+                      name="staffCandidate"
+                      value={staff.userId}
+                      checked={selectedStaffId === staff.userId}
+                      onChange={() => setSelectedStaffId(staff.userId)}
+                    />
+                    <div>
+                      <div className={styles.staffName}>{staff.fullName || "Unknown staff"}</div>
+                      <div className={styles.staffMeta}>{staff.email || "-"}</div>
+                    </div>
+                  </label>
+                ))
+              )}
+            </div>
+
+            <div className={styles.formGroup}>
+              <label className={styles.label}>Note</label>
+              <textarea
+                rows={3}
+                value={assignNote}
+                onChange={(e) => setAssignNote(e.target.value)}
+                className={styles.textarea}
+                placeholder="Optional note"
+              />
+            </div>
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.ghost}`}
+                onClick={closeAssignModal}
+                disabled={assignSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.primary}`}
+                onClick={onAssignStaff}
+                disabled={assignSubmitting || !selectedStaffId}
+              >
+                {assignSubmitting ? "Assigning..." : "Confirm Assign"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <CourtFooter />
     </div>
