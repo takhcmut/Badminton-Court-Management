@@ -1,0 +1,59 @@
+{
+  "properties": [
+    {
+      "name": "upload.dir",
+      "type": "java.lang.String",
+      "description": "Filesystem directory used to store uploaded files."
+    },
+    {
+      "name": "upload.public-base",
+      "type": "java.lang.String",
+      "description": "Public base path used to serve uploaded files to clients."
+    },
+    {
+      "name": "upload.allowed-types",
+      "type": "java.lang.String",
+      "description": "Comma-separated list of allowed MIME types for uploaded files."
+    },
+    {
+      "name": "upload.max-file-size-mb",
+      "type": "java.lang.Integer",
+      "description": "Maximum allowed file size for a single uploaded file, in megabytes.",
+      "defaultValue": 5
+    },
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Secret key used to sign and verify JWT access tokens."
+    },
+    {
+      "name": "app.jwt.access-expiry-ms",
+      "type": "java.lang.Long",
+      "description": "JWT access token expiration time in milliseconds.",
+      "defaultValue": 86400000
+    },
+    {
+      "name": "app.auth.reset-password.code-length",
+      "type": "java.lang.Integer",
+      "description": "Number of digits generated for the password reset verification code.",
+      "defaultValue": 6
+    },
+    {
+      "name": "app.auth.reset-password.expiry-minutes",
+      "type": "java.lang.Long",
+      "description": "Validity period, in minutes, before a password reset verification code expires.",
+      "defaultValue": 10
+    },
+    {
+      "name": "app.auth.reset-password.email-subject",
+      "type": "java.lang.String",
+      "description": "Email subject used when sending the password reset verification code to the user.",
+      "defaultValue": "Password Reset Code"
+    },
+    {
+      "name": "app.auth.reset-password.email-from",
+      "type": "java.lang.String",
+      "description": "Optional sender email address for password reset emails. If not configured, the application can fall back to spring.mail.username."
+    }
+  ]
+}

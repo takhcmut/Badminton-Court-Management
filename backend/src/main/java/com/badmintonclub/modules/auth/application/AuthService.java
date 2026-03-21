@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.auth.application;
 
 import java.time.OffsetDateTime;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -9,14 +10,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.common.request.auth.ForgotPasswordRequest;
 import com.badmintonclub.common.request.auth.LoginRequest;
 import com.badmintonclub.common.request.auth.RegisterRequest;
+import com.badmintonclub.common.request.auth.ResetPasswordRequest;
 import com.badmintonclub.common.response.auth.AuthResponse;
 import com.badmintonclub.common.response.auth.AuthUserResponse;
+import com.badmintonclub.common.response.auth.MessageResponse;
 import com.badmintonclub.modules.auth.domain.model.GlobalRole;
 import com.badmintonclub.modules.auth.domain.model.UserStatus;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.booking.application.EmailService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +32,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EmailService emailService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -90,6 +96,83 @@ public class AuthService {
                 .tokenType("Bearer")
                 .user(toUserResponse(user))
                 .build();
+    }
+
+    @Transactional
+    public MessageResponse forgotPassword(ForgotPasswordRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException("400", "Email does not exist"));
+
+        if (user.getDeletedAt() != null) {
+            throw new BadRequestException("400", "Account has been deleted");
+        }
+
+        if (user.getStatus() == UserStatus.LOCKED) {
+            throw new BadRequestException("400", "Account is locked");
+        }
+
+        String code = generateResetCode();
+
+        user.setPasswordResetCode(code);
+        user.setPasswordResetExpiredAt(OffsetDateTime.now().plusMinutes(10));
+
+        emailService.sendSimpleMail(
+                user.getEmail(),
+                "Password Reset Code",
+                """
+                Hello,
+
+                You requested to reset your password.
+                Your verification code is: %s
+
+                This code will expire in 10 minutes.
+
+                If you did not request this, please ignore this email.
+                """.formatted(code)
+        );
+
+        return MessageResponse.builder()
+                .message("Reset code sent successfully")
+                .build();
+    }
+
+    @Transactional
+    public MessageResponse resetPassword(ResetPasswordRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new BadRequestException("400", "Passwords do not match");
+        }
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException("400", "Invalid email or verification code"));
+
+        if (user.getPasswordResetCode() == null || user.getPasswordResetExpiredAt() == null) {
+            throw new BadRequestException("400", "Invalid or expired verification code");
+        }
+
+        if (!user.getPasswordResetCode().equals(request.getCode().trim())) {
+            throw new BadRequestException("400", "Invalid or expired verification code");
+        }
+
+        if (user.getPasswordResetExpiredAt().isBefore(OffsetDateTime.now())) {
+            throw new BadRequestException("400", "Verification code has expired");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordResetCode(null);
+        user.setPasswordResetExpiredAt(null);
+
+        return MessageResponse.builder()
+                .message("Password reset successfully")
+                .build();
+    }
+
+    private String generateResetCode() {
+        int number = 100000 + new Random().nextInt(900000);
+        return String.valueOf(number);
     }
 
     private AuthUserResponse toUserResponse(UserEntity user) {

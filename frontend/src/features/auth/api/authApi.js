@@ -71,3 +71,44 @@ export async function register(payload) {
     };
   }
 }
+
+export async function requestPasswordReset(payload) {
+  try {
+    const res = await http.post("/api/auth/forgot-password", {
+      email: payload.email,
+    });
+
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+      message: res?.data?.message || "Reset code sent successfully",
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+    };
+  }
+}
+
+export async function resetPassword(payload) {
+  try {
+    const res = await http.post("/api/auth/reset-password", {
+      email: payload.email,
+      code: payload.code,
+      newPassword: payload.newPassword,
+      confirmPassword: payload.confirmPassword,
+    });
+
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+      message: res?.data?.message || "Password reset successfully",
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+    };
+  }
+}

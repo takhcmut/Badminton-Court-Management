@@ -156,14 +156,9 @@ export function LoginPage() {
                 <span>Remember me</span>
               </label>
 
-              <button
-                type="button"
-                className={styles.textBtn}
-                onClick={() => alert("TODO BE: forgot password")}
-                disabled={submitting}
-              >
+              <Link to="/forgot-password" className={styles.textBtn}>
                 Forgot password?
-              </button>
+              </Link>
             </div>
 
             <button type="submit" className={styles.primaryBtn} disabled={submitting}>

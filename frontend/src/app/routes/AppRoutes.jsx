@@ -16,6 +16,7 @@ import {
 } from "../../features/auth/utils/authStorage";
 import { RoleRoute } from "./RoleRoute";
 import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
+import { ForgotPasswordPage } from "../../features/auth/pages/AuthPage";
 export function AppRoutes() {
   const loggedIn = isAuthenticated();
   const user = getCurrentUser();
@@ -92,7 +93,7 @@ export function AppRoutes() {
           // </RoleRoute>
         }
       />
-
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="*" element={<Navigate to={homePath} replace />} />
     </Routes>
   );

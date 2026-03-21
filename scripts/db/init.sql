@@ -1353,6 +1353,10 @@ CREATE TABLE IF NOT EXISTS app.court_staff_assignment_tags (
 CREATE INDEX IF NOT EXISTS idx_court_staff_assignment_tags_tag
   ON app.court_staff_assignment_tags(tag_id);
 
+ALTER TABLE app.auth_users
+ADD COLUMN IF NOT EXISTS password_reset_code VARCHAR(20),
+ADD COLUMN IF NOT EXISTS password_reset_expired_at TIMESTAMPTZ;
+
 -- =========================================================
 -- End
 -- =========================================================

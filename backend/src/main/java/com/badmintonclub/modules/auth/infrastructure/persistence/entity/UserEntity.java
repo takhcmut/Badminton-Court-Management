@@ -72,6 +72,12 @@ public class UserEntity {
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
 
+    @Column(name = "password_reset_code", length = 20)
+    private String passwordResetCode;
+
+    @Column(name = "password_reset_expired_at")
+    private OffsetDateTime passwordResetExpiredAt;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
         name = "auth_user_global_roles",

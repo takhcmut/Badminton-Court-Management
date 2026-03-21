@@ -149,3 +149,5 @@ Nếu cần “CLB quản lý/đặt thường xuyên sân”, dùng `courts.clu
 - Update invite → `CANCELLED`
 - Publish event:
   - `BookingInviteCancelledEvent`
+
+## 6) Thêm reset password code vào bảng auth_users
