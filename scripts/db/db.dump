@@ -1,0 +1,2679 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict scf58fVRPSuz6cmvLczP1oZYtu2YLw6VoyNc5U47CbO4usJfYP9MtcYM1s4gCUu
+
+-- Dumped from database version 18.2
+-- Dumped by pg_dump version 18.2
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: app; Type: SCHEMA; Schema: -; Owner: postgres
+--
+
+CREATE SCHEMA app;
+
+
+--
+-- Name: btree_gist; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION btree_gist IS 'support for indexing common datatypes in GiST';
+
+
+--
+-- Name: citext; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION citext; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings';
+
+
+--
+-- Name: pgcrypto; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION pgcrypto; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
+
+
+--
+-- Name: booking_invite_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.booking_invite_status AS ENUM (
+    'PENDING',
+    'APPROVED',
+    'REJECTED',
+    'CANCELLED'
+);
+
+
+--
+-- Name: booking_order_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.booking_order_status AS ENUM (
+    'PENDING',
+    'CONFIRMED',
+    'PARTIAL',
+    'CANCELLED',
+    'COMPLETED'
+);
+
+
+
+--
+-- Name: booking_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.booking_status AS ENUM (
+    'PENDING',
+    'CONFIRMED',
+    'IN_PLAY',
+    'REJECTED',
+    'CANCELLED',
+    'COMPLETED'
+);
+
+
+
+--
+-- Name: club_member_role; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.club_member_role AS ENUM (
+    'LEADER',
+    'MEMBER'
+);
+
+
+--
+-- Name: court_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.court_status AS ENUM (
+    'ACTIVE',
+    'INACTIVE',
+    'MAINTENANCE'
+);
+
+
+--
+-- Name: event_participant_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.event_participant_status AS ENUM (
+    'REGISTERED',
+    'CANCELLED'
+);
+
+
+
+--
+-- Name: event_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.event_status AS ENUM (
+    'OPEN_REGISTRATION',
+    'LOCKED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED'
+);
+
+
+--
+-- Name: global_role; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.global_role AS ENUM (
+    'ADMIN',
+    'CLUB_LEADER',
+    'CLUB_MEMBER',
+    'GUEST_PLAYER',
+    'STAFF'
+);
+
+
+
+--
+-- Name: join_request_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.join_request_status AS ENUM (
+    'PENDING',
+    'APPROVED',
+    'REJECTED',
+    'CANCELLED'
+);
+
+
+
+--
+-- Name: maintenance_severity; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.maintenance_severity AS ENUM (
+    'LOW',
+    'MEDIUM',
+    'HIGH'
+);
+
+
+--
+-- Name: maintenance_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.maintenance_status AS ENUM (
+    'OPEN',
+    'IN_PROGRESS',
+    'RESOLVED',
+    'CLOSED'
+);
+
+
+
+--
+-- Name: membership_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.membership_status AS ENUM (
+    'ACTIVE',
+    'EXPIRED',
+    'CANCELLED'
+);
+
+
+
+--
+-- Name: settlement_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.settlement_status AS ENUM (
+    'PAID',
+    'DEBT'
+);
+
+
+
+--
+-- Name: user_status; Type: TYPE; Schema: app; Owner: postgres
+--
+
+CREATE TYPE app.user_status AS ENUM (
+    'ACTIVE',
+    'INACTIVE',
+    'LOCKED'
+);
+
+
+--
+-- Name: current_app_user_id(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.current_app_user_id() RETURNS uuid
+    LANGUAGE plpgsql STABLE
+    AS $$
+DECLARE
+  v TEXT;
+BEGIN
+  v := current_setting('app.current_user_id', true);
+  IF v IS NULL OR v = '' THEN
+    RETURN NULL;
+  END IF;
+  RETURN v::uuid;
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: set_updated_at(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.set_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: tg_add_default_role(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.tg_add_default_role() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  INSERT INTO auth_user_global_roles(user_id, role)
+  VALUES (NEW.id, 'GUEST_PLAYER')
+  ON CONFLICT DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+
+
+--
+-- Name: tg_block_participant_change_after_lock(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.tg_block_participant_change_after_lock() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  st event_status;
+BEGIN
+  SELECT status INTO st FROM events WHERE id = COALESCE(NEW.event_id, OLD.event_id);
+
+  IF st IN ('LOCKED','IN_PROGRESS','COMPLETED') THEN
+    RAISE EXCEPTION 'Event is locked/in progress/completed; participant changes are not allowed';
+  END IF;
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+
+--
+-- Name: tg_booking_items_status_history(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.tg_booking_items_status_history() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
+    INSERT INTO app.booking_item_status_history (
+      booking_item_id,
+      old_status,
+      new_status,
+      changed_by,
+      note
+    )
+    VALUES (
+      NEW.id,
+      OLD.status,
+      NEW.status,
+      app.current_app_user_id(),
+      NULL
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: tg_booking_orders_status_history(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.tg_booking_orders_status_history() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF (TG_OP = 'UPDATE') AND (OLD.status IS DISTINCT FROM NEW.status) THEN
+    INSERT INTO app.booking_order_status_history (
+      booking_order_id,
+      old_status,
+      new_status,
+      changed_by,
+      note
+    )
+    VALUES (
+      NEW.id,
+      OLD.status,
+      NEW.status,
+      app.current_app_user_id(),
+      NULL
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+
+--
+-- Name: tg_clubs_add_leader_member(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.tg_clubs_add_leader_member() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  INSERT INTO club_members(club_id, user_id, role, is_active)
+  VALUES (NEW.id, NEW.leader_user_id, 'LEADER', TRUE)
+  ON CONFLICT (club_id, user_id) DO UPDATE
+    SET role = 'LEADER', is_active = TRUE, updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: validate_review_matches_booking(); Type: FUNCTION; Schema: app; Owner: postgres
+--
+
+CREATE FUNCTION app.validate_review_matches_booking() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  b_court UUID;
+  b_user  UUID;
+BEGIN
+  SELECT court_id, booked_by_user_id
+    INTO b_court, b_user
+  FROM bookings
+  WHERE id = NEW.booking_id;
+
+  IF b_court IS NULL THEN
+    RAISE EXCEPTION 'Booking % not found', NEW.booking_id;
+  END IF;
+
+  IF NEW.court_id <> b_court THEN
+    RAISE EXCEPTION 'Review court_id (%) does not match booking court_id (%)', NEW.court_id, b_court;
+  END IF;
+
+  IF NEW.user_id <> b_user THEN
+    RAISE EXCEPTION 'Review user_id (%) does not match booking user_id (%)', NEW.user_id, b_user;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: auth_refresh_tokens; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.auth_refresh_tokens (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    token_hash text NOT NULL,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    revoked_at timestamp with time zone,
+    user_agent text,
+    ip_address inet
+);
+
+
+--
+-- Name: auth_user_global_roles; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.auth_user_global_roles (
+    user_id uuid NOT NULL,
+    role app.global_role NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: auth_users; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.auth_users (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    email public.citext NOT NULL,
+    phone character varying(20),
+    full_name character varying(150),
+    password_hash text NOT NULL,
+    status app.user_status DEFAULT 'ACTIVE'::app.user_status NOT NULL,
+    last_login_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    password_reset_code character varying(20),
+    password_reset_expired_at timestamp with time zone
+);
+
+
+--
+-- Name: booking_invites; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_invites (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_order_id uuid NOT NULL,
+    invited_user_id uuid NOT NULL,
+    invited_by_user_id uuid NOT NULL,
+    status app.booking_invite_status DEFAULT 'PENDING'::app.booking_invite_status NOT NULL,
+    message text,
+    reviewed_by uuid,
+    reviewed_at timestamp with time zone,
+    rejection_reason text,
+    cancelled_at timestamp with time zone,
+    cancellation_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+
+--
+-- Name: booking_item_status_history; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_item_status_history (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_item_id uuid NOT NULL,
+    old_status app.booking_status,
+    new_status app.booking_status NOT NULL,
+    changed_by uuid,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    note text
+);
+
+
+--
+-- Name: booking_items; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_items (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_order_id uuid NOT NULL,
+    court_id uuid NOT NULL,
+    start_time timestamp with time zone NOT NULL,
+    end_time timestamp with time zone NOT NULL,
+    price numeric(12,2) DEFAULT 0 NOT NULL,
+    status app.booking_status DEFAULT 'PENDING'::app.booking_status NOT NULL,
+    note text,
+    approved_by uuid,
+    approved_at timestamp with time zone,
+    cancelled_at timestamp with time zone,
+    cancellation_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT booking_items_price_check CHECK ((price >= (0)::numeric)),
+    CONSTRAINT chk_booking_item_time CHECK ((start_time < end_time))
+);
+
+--
+-- Name: booking_order_status_history; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_order_status_history (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_order_id uuid NOT NULL,
+    old_status app.booking_order_status,
+    new_status app.booking_order_status NOT NULL,
+    changed_by uuid,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    note text
+);
+
+
+--
+-- Name: booking_orders; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_orders (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booked_by_user_id uuid,
+    is_guest boolean DEFAULT false NOT NULL,
+    guest_name character varying(150),
+    guest_phone character varying(20),
+    total_price numeric(12,2) DEFAULT 0 NOT NULL,
+    status app.booking_order_status DEFAULT 'PENDING'::app.booking_order_status NOT NULL,
+    note text,
+    approved_by uuid,
+    approved_at timestamp with time zone,
+    cancelled_at timestamp with time zone,
+    cancellation_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT booking_orders_total_price_check CHECK ((total_price >= (0)::numeric)),
+    CONSTRAINT chk_booking_order_guest_fields CHECK ((((is_guest = false) AND (guest_name IS NULL) AND (guest_phone IS NULL)) OR ((is_guest = true) AND (guest_name IS NOT NULL)))),
+    CONSTRAINT ck_booking_orders_booker CHECK ((((is_guest = true) AND (booked_by_user_id IS NULL) AND (guest_name IS NOT NULL) AND (guest_phone IS NOT NULL)) OR ((is_guest = false) AND (booked_by_user_id IS NOT NULL))))
+);
+
+
+--
+-- Name: booking_participants; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.booking_participants (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_order_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    joined_by_invite_id uuid,
+    is_host boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: club_join_requests; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.club_join_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    club_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    message text,
+    status app.join_request_status DEFAULT 'PENDING'::app.join_request_status NOT NULL,
+    reviewed_by uuid,
+    reviewed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+
+--
+-- Name: club_members; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.club_members (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    club_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    role app.club_member_role DEFAULT 'MEMBER'::app.club_member_role NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: club_memberships; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.club_memberships (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    club_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    plan_id uuid NOT NULL,
+    status app.membership_status DEFAULT 'ACTIVE'::app.membership_status NOT NULL,
+    start_date date DEFAULT CURRENT_DATE NOT NULL,
+    end_date date NOT NULL,
+    payment_ref character varying(120),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_membership_dates CHECK ((start_date <= end_date))
+);
+
+
+--
+-- Name: clubs; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.clubs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(200) NOT NULL,
+    description text,
+    leader_user_id uuid NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone
+);
+
+
+--
+-- Name: court_blackouts; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_blackouts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_blackout_time CHECK ((starts_at < ends_at))
+);
+
+
+--
+-- Name: court_photos; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_photos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    url text NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: court_pricing_rules; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_pricing_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    day_of_week smallint NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    price_per_hour numeric(12,2) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_pricing_time CHECK (((start_time < end_time) OR (end_time = '00:00:00'::time without time zone))),
+    CONSTRAINT court_pricing_rules_day_of_week_check CHECK (((day_of_week >= 0) AND (day_of_week <= 6))),
+    CONSTRAINT court_pricing_rules_price_per_hour_check CHECK ((price_per_hour >= (0)::numeric))
+);
+
+--
+-- Name: court_reviews; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_reviews (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    court_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    rating smallint NOT NULL,
+    comment text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT court_reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+
+
+--
+-- Name: court_schedules; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_schedules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    day_of_week smallint NOT NULL,
+    open_time time without time zone NOT NULL,
+    close_time time without time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_schedule_time CHECK (((open_time < close_time) OR (close_time = '00:00:00'::time without time zone))),
+    CONSTRAINT court_schedules_day_of_week_check CHECK (((day_of_week >= 0) AND (day_of_week <= 6)))
+);
+
+
+--
+-- Name: court_staff_assignment_tags; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_staff_assignment_tags (
+    assignment_id uuid NOT NULL,
+    tag_id uuid NOT NULL,
+    assigned_at timestamp with time zone DEFAULT now() NOT NULL,
+    assigned_by uuid
+);
+
+
+
+--
+-- Name: court_staff_assignments; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_staff_assignments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    assigned_by uuid,
+    assigned_at timestamp with time zone DEFAULT now() NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    deactivated_at timestamp with time zone,
+    deactivated_by uuid,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: court_staff_tags; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.court_staff_tags (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    code character varying(50) NOT NULL,
+    name character varying(100) NOT NULL,
+    color character varying(20),
+    description text,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+ 
+ 
+--
+-- Name: courts; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.courts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    owner_user_id uuid NOT NULL,
+    name character varying(200) NOT NULL,
+    address_line character varying(255) NOT NULL,
+    ward character varying(120),
+    district character varying(120),
+    city character varying(120),
+    latitude numeric(10,7),
+    longitude numeric(10,7),
+    hourly_rate numeric(12,2) DEFAULT 0 NOT NULL,
+    amenities jsonb DEFAULT '{}'::jsonb NOT NULL,
+    is_public boolean DEFAULT true NOT NULL,
+    status app.court_status DEFAULT 'ACTIVE'::app.court_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    CONSTRAINT courts_hourly_rate_check CHECK ((hourly_rate >= (0)::numeric))
+);
+
+
+--
+-- Name: event_expenses; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.event_expenses (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    event_id uuid NOT NULL,
+    name character varying(200) NOT NULL,
+    amount numeric(12,2) NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT event_expenses_amount_check CHECK ((amount >= (0)::numeric))
+);
+
+
+--
+-- Name: event_participants; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.event_participants (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    event_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    status app.event_participant_status DEFAULT 'REGISTERED'::app.event_participant_status NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: event_settlements; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.event_settlements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    event_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    amount_before_round numeric(12,2) DEFAULT 0 NOT NULL,
+    amount_after_round numeric(12,2) DEFAULT 0 NOT NULL,
+    rounding_diff numeric(12,2) DEFAULT 0 NOT NULL,
+    status app.settlement_status DEFAULT 'DEBT'::app.settlement_status NOT NULL,
+    paid_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT event_settlements_amount_after_round_check CHECK ((amount_after_round >= (0)::numeric)),
+    CONSTRAINT event_settlements_amount_before_round_check CHECK ((amount_before_round >= (0)::numeric)),
+    CONSTRAINT event_settlements_paid_amount_check CHECK ((paid_amount >= (0)::numeric))
+);
+--
+-- Name: events; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    club_id uuid,
+    court_id uuid NOT NULL,
+    created_by uuid NOT NULL,
+    title character varying(200) NOT NULL,
+    description text,
+    start_time timestamp with time zone NOT NULL,
+    end_time timestamp with time zone NOT NULL,
+    is_public boolean DEFAULT true NOT NULL,
+    status app.event_status DEFAULT 'OPEN_REGISTRATION'::app.event_status NOT NULL,
+    locked_at timestamp with time zone,
+    completed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_event_time CHECK ((start_time < end_time))
+);
+
+
+--
+-- Name: maintenance_tickets; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.maintenance_tickets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    court_id uuid NOT NULL,
+    reported_by uuid NOT NULL,
+    title character varying(200) NOT NULL,
+    description text,
+    severity app.maintenance_severity DEFAULT 'LOW'::app.maintenance_severity NOT NULL,
+    status app.maintenance_status DEFAULT 'OPEN'::app.maintenance_status NOT NULL,
+    resolved_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: maintenance_updates; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.maintenance_updates (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    ticket_id uuid NOT NULL,
+    updated_by uuid NOT NULL,
+    new_status app.maintenance_status,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: membership_plans; Type: TABLE; Schema: app; Owner: postgres
+--
+
+CREATE TABLE app.membership_plans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    club_id uuid NOT NULL,
+    name character varying(200) NOT NULL,
+    description text,
+    price numeric(12,2) DEFAULT 0 NOT NULL,
+    duration_days integer NOT NULL,
+    benefits jsonb DEFAULT '{}'::jsonb NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT membership_plans_duration_days_check CHECK ((duration_days > 0)),
+    CONSTRAINT membership_plans_price_check CHECK ((price >= (0)::numeric))
+);
+
+--
+-- Data for Name: auth_refresh_tokens; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.auth_refresh_tokens (id, user_id, token_hash, issued_at, expires_at, revoked_at, user_agent, ip_address) FROM stdin;
+\.
+
+
+--
+-- Data for Name: auth_user_global_roles; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.auth_user_global_roles (user_id, role, created_at) FROM stdin;
+4f40055c-bc3d-455e-80f3-12bc440c201b	ADMIN	2026-03-22 17:25:34.749416+07
+42c36886-5858-4097-9251-efc2079d0893	GUEST_PLAYER	2026-03-22 17:25:34.749416+07
+d07a17f4-6250-4443-9a26-35cbca7119e2	STAFF	2026-03-22 17:25:34.749416+07
+\.
+
+
+--
+-- Data for Name: auth_users; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.auth_users (id, email, phone, full_name, password_hash, status, last_login_at, created_at, updated_at, deleted_at, password_reset_code, password_reset_expired_at) FROM stdin;
+aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa	owner_a@example.com	\N	Owner A	$2a$10$abcdefghijklmnopqrstuv	ACTIVE	\N	2026-03-22 10:00:00+07	2026-03-22 10:00:00+07	\N	\N	\N
+bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb	owner_b@example.com	\N	Owner B	$2a$10$abcdefghijklmnopqrstuv	ACTIVE	\N	2026-03-22 10:00:00+07	2026-03-22 10:00:00+07	\N	\N	\N
+00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	owner@example.com,	\N	Owner	$2a$10$abcdefghijklmnopqrstuv	ACTIVE	\N	2026-03-22 10:00:00+07	2026-03-22 10:00:00+07	\N	\N	\N
+42c36886-5858-4097-9251-efc2079d0893	player@example.com	\N	Player	$2a$10$T/6kYfrznh9bdb7l.NT.ROZaQZ4pIYkJbXB000k.JD6wPiWivhmXy	ACTIVE	\N	2026-03-22 11:26:52.434018+07	2026-03-22 11:26:52.434018+07	\N	\N	\N
+d07a17f4-6250-4443-9a26-35cbca7119e2	staff@example.com	\N	Staff	$2a$10$Gc6.jHl3.8aniDzD3F5Do.IK8lnaLUH.56iIyMXqOu9alyuFeoYI.	ACTIVE	\N	2026-03-22 11:44:42.178763+07	2026-03-22 11:44:42.178763+07	\N	\N	\N
+4f40055c-bc3d-455e-80f3-12bc440c201b	admin@example.com	\N	admin	$2a$10$VgM7819LJWuRqC6zkKtdW.K8IeMkaoZ3mE.CtHJxahRWV8AbX/y5W	ACTIVE	2026-03-22 17:25:45.492771+07	2026-03-22 11:22:24.92989+07	2026-03-22 17:25:45.320456+07	\N	\N	\N
+\.
+
+
+--
+-- Data for Name: booking_invites; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_invites (id, booking_order_id, invited_user_id, invited_by_user_id, status, message, reviewed_by, reviewed_at, rejection_reason, cancelled_at, cancellation_reason, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: booking_item_status_history; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_item_status_history (id, booking_item_id, old_status, new_status, changed_by, changed_at, note) FROM stdin;
+\.
+
+
+--
+-- Data for Name: booking_items; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_items (id, booking_order_id, court_id, start_time, end_time, price, status, note, approved_by, approved_at, cancelled_at, cancellation_reason, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: booking_order_status_history; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_order_status_history (id, booking_order_id, old_status, new_status, changed_by, changed_at, note) FROM stdin;
+\.
+
+
+--
+-- Data for Name: booking_orders; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_orders (id, booked_by_user_id, is_guest, guest_name, guest_phone, total_price, status, note, approved_by, approved_at, cancelled_at, cancellation_reason, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: booking_participants; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.booking_participants (id, booking_order_id, user_id, joined_by_invite_id, is_host, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: club_join_requests; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.club_join_requests (id, club_id, user_id, message, status, reviewed_by, reviewed_at, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: club_members; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.club_members (id, club_id, user_id, role, joined_at, is_active, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: club_memberships; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.club_memberships (id, club_id, user_id, plan_id, status, start_date, end_date, payment_ref, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: clubs; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.clubs (id, name, description, leader_user_id, is_active, created_at, updated_at, deleted_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_blackouts; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_blackouts (id, court_id, starts_at, ends_at, reason, created_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_photos; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_photos (id, court_id, url, sort_order, created_at) FROM stdin;
+227e3fef-9155-4a1f-bb1f-db4aa44aa866	11111111-1111-1111-1111-111111111111	http://localhost:8080/uploads/495156ab3ef347400ea42bd56691ea110ec98a8b.jpg	0	2026-03-22 17:25:34.975034+07
+1ae2951e-17c9-4ee9-9d22-23466eab65cd	22222222-2222-2222-2222-222222222222	http://localhost:8080/uploads/7e6efe8058de07ed3b67c4a661fff4a05b80b7f5.jpg	0	2026-03-22 17:25:34.975034+07
+d8cec755-e8ac-4837-98a4-7e3050b7c554	33333333-3333-3333-3333-333333333333	http://localhost:8080/uploads/9d357f764c18170d5a8dbe97cfa115f40d6b9bdb.jpg	0	2026-03-22 17:25:34.975034+07
+a5662c23-6e9a-4441-8d32-c11255b18af3	44444444-4444-4444-4444-444444444444	http://localhost:8080/uploads/a53abfa1266c1c5755d95c8de88866da73ec6219.jpg	0	2026-03-22 17:25:34.975034+07
+c96daa2e-07a7-4c0e-9f08-f1bfebca32ba	55555555-5555-5555-5555-555555555555	http://localhost:8080/uploads/cd74a04f3a6beec851d4305fae4ba17447704e63.jpg	0	2026-03-22 17:25:34.975034+07
+866993fa-a6c7-4a21-a295-790c49a39b9b	66666666-6666-6666-6666-666666666666	http://localhost:8080/uploads/h24k6ds8vac3vdvf8d6vvfbsd77sd0d1v3w8.jpg	0	2026-03-22 17:25:34.975034+07
+2e6116a0-4058-4f05-bf17-9494b450f14c	77777777-7777-7777-7777-777777777777	http://localhost:8080/uploads/jd2134jk32h3j3j3bc9,m8nfsk5b5n33454.jpg	0	2026-03-22 17:25:34.975034+07
+5083e8a7-a590-4f18-b126-d5a86cfb7dc8	88888888-8888-8888-8888-888888888888	http://localhost:8080/uploads/o99b0ne0w0bk80as9jn9w4bthr33gve5w7sdv9bd.jpg	0	2026-03-22 17:25:34.975034+07
+c3d2e7d8-fd04-4605-afec-fa85ab4ca701	99999999-9999-9999-9999-999999999999	http://localhost:8080/uploads/qw6v7db09erwdf3vsdvv3rsv6b99b178i84f.jpg	0	2026-03-22 17:25:34.975034+07
+e3b7def8-2545-4c08-8696-c5f220f3729e	00000000-0000-0000-0000-000000000000	http://localhost:8080/uploads/s767d87d68fr4a5s33d43d65vd76f87o2i1.jpg	0	2026-03-22 17:25:34.975034+07
+e0d989f6-b440-4f86-8b96-37e7cfaf1b43	11111111-2222-3333-4444-555555555555	http://localhost:8080/uploads/495156ab3ef347400ea42bd56691ea110ec98a8b.jpg	0	2026-03-22 17:25:34.975034+07
+a8ed3d07-6fab-4152-8d36-6d855a7dfb20	22222222-3333-4444-5555-666666666666	http://localhost:8080/uploads/7e6efe8058de07ed3b67c4a661fff4a05b80b7f5.jpg	0	2026-03-22 17:25:34.975034+07
+40e6a4ff-5f70-441b-aab1-3318d7c57cde	33333333-4444-5555-6666-777777777777	http://localhost:8080/uploads/9d357f764c18170d5a8dbe97cfa115f40d6b9bdb.jpg	0	2026-03-22 17:25:34.975034+07
+be6af87d-7bb2-4e89-bc97-e7935db436ee	44444444-5555-6666-7777-888888888888	http://localhost:8080/uploads/a53abfa1266c1c5755d95c8de88866da73ec6219.jpg	0	2026-03-22 17:25:34.975034+07
+dcff8f25-2997-41a9-8db8-213518b3bfea	55555555-6666-7777-8888-999999999999	http://localhost:8080/uploads/cd74a04f3a6beec851d4305fae4ba17447704e63.jpg	0	2026-03-22 17:25:34.975034+07
+\.
+
+
+--
+-- Data for Name: court_pricing_rules; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_pricing_rules (id, court_id, day_of_week, start_time, end_time, price_per_hour, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_reviews; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_reviews (id, booking_id, court_id, user_id, rating, comment, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_schedules; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_schedules (id, court_id, day_of_week, open_time, close_time, created_at, updated_at) FROM stdin;
+0204a126-3eec-4e04-af3b-1a00a47f933a	11111111-1111-1111-1111-111111111111	0	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+243375c3-cdf3-4a3b-8be4-b883cd3a212d	11111111-1111-1111-1111-111111111111	1	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+070e5e0c-ee3f-4583-9517-c749b421e777	11111111-1111-1111-1111-111111111111	2	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+2e931a08-ccc0-4396-a6f3-9c1c2a647815	11111111-1111-1111-1111-111111111111	3	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+99a2d6b6-0798-4499-a2fe-423b7f4b7300	11111111-1111-1111-1111-111111111111	4	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+15c5139d-8e8d-41ca-b416-29439ef24917	11111111-1111-1111-1111-111111111111	5	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+9b01e744-4ef9-4381-8880-7f7f0cbaaf1f	11111111-1111-1111-1111-111111111111	6	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8a1249ad-1312-4e3e-9482-9b5b90b2a045	22222222-2222-2222-2222-222222222222	0	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+6c21ed83-fe45-4424-bc8f-38ae16c1ef2f	22222222-2222-2222-2222-222222222222	1	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+0a144742-986b-4050-9cec-00f195db1b02	22222222-2222-2222-2222-222222222222	2	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+526d52e2-1acb-4af5-b76e-388897dbb6fb	22222222-2222-2222-2222-222222222222	3	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+6fd04a2d-f0b6-40d8-8be2-ac4d13c5429d	22222222-2222-2222-2222-222222222222	4	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+d97e1b57-7c2e-41a1-8839-ca0ec7ffb4da	22222222-2222-2222-2222-222222222222	5	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+6fbed449-c3e6-44fc-88cb-c479dea8337a	22222222-2222-2222-2222-222222222222	6	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+63e2a997-8a02-4767-91bd-4cc8a2760c7c	33333333-3333-3333-3333-333333333333	0	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+037da217-73d2-4334-8392-301153b6f403	33333333-3333-3333-3333-333333333333	1	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+6bf3c274-84b3-4115-9e0f-ca82542197fd	33333333-3333-3333-3333-333333333333	2	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+1584a2fe-c55a-4113-8710-2f125f59475c	33333333-3333-3333-3333-333333333333	3	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+ae87c11d-3b4d-438e-8811-cace8defc920	33333333-3333-3333-3333-333333333333	4	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+cd426e38-3064-44aa-8614-1d59ba3b8e60	33333333-3333-3333-3333-333333333333	5	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+4b9dd09d-f300-464d-9400-5ad4bb3596b0	33333333-3333-3333-3333-333333333333	6	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8beed4b7-3edd-4e35-baa6-116685e20ae0	44444444-4444-4444-4444-444444444444	0	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+5b1ac9aa-859c-45bf-8978-906999bbf1eb	44444444-4444-4444-4444-444444444444	1	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f772deb4-5537-4281-a1ba-420369538e7f	44444444-4444-4444-4444-444444444444	2	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+d401195a-76b6-485e-a314-0d926bc561b1	44444444-4444-4444-4444-444444444444	3	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+515e7230-06b6-49eb-8ca6-7a6f14ee254b	44444444-4444-4444-4444-444444444444	4	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+cf702330-5801-466d-ab46-3002ca7fe8b4	44444444-4444-4444-4444-444444444444	5	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+48fb6829-4454-426e-a86b-11348da31c68	44444444-4444-4444-4444-444444444444	6	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+0cf20a19-eaf4-4350-9afa-43eb666a4b1e	55555555-5555-5555-5555-555555555555	0	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+fe7b0e23-e6a6-454f-8039-aa57df5816a9	55555555-5555-5555-5555-555555555555	1	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+0f7b6607-6bb8-4f89-a91e-992bea62ecd5	55555555-5555-5555-5555-555555555555	2	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f8491462-4f04-4f9e-96cd-af2be50d8683	55555555-5555-5555-5555-555555555555	3	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+e61fde26-f3a9-458e-be60-aa3915b42712	55555555-5555-5555-5555-555555555555	4	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+105d7986-0970-4903-b3fb-625bd8d6b905	55555555-5555-5555-5555-555555555555	5	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+5e9bdd25-5130-458e-9ffa-f2e7846121fa	55555555-5555-5555-5555-555555555555	6	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+03a887b7-fbbd-481d-af1c-7df77a28fc89	66666666-6666-6666-6666-666666666666	0	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+e19c58dc-b27a-44c5-92b7-dfac1d817c50	66666666-6666-6666-6666-666666666666	1	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+75b49d20-bb04-49bd-9d39-32310e7b5ad2	66666666-6666-6666-6666-666666666666	2	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+2f296c7a-e5b1-468c-abe7-54954a86fde8	66666666-6666-6666-6666-666666666666	3	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8bab352d-52de-461e-a5c5-475b588f82fd	66666666-6666-6666-6666-666666666666	4	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+9f084f58-f30a-4361-aa7a-e4abf1eef9de	66666666-6666-6666-6666-666666666666	5	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+43eb2b08-9b37-4477-b316-891a01dcb323	66666666-6666-6666-6666-666666666666	6	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+2ed13d3b-b8c6-4067-a8b1-ee47a280e1c5	77777777-7777-7777-7777-777777777777	0	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+de26d480-7379-4c3e-849c-f1d1886dd2c8	77777777-7777-7777-7777-777777777777	1	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8de5de58-76a4-423e-997e-b4a5ebcd0d7f	77777777-7777-7777-7777-777777777777	2	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+e7074d05-5d03-4eb6-b0c7-d12708a86161	77777777-7777-7777-7777-777777777777	3	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+797e9463-2b40-4aeb-958c-f4d82c43b7f8	77777777-7777-7777-7777-777777777777	4	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8a407b38-a781-4aa0-a58f-b68cc9e4cfb6	77777777-7777-7777-7777-777777777777	5	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+be34f723-85e6-44f4-a758-234b2b86592e	77777777-7777-7777-7777-777777777777	6	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+c96c6a24-33dc-4b1b-ae68-33eaa949b704	88888888-8888-8888-8888-888888888888	0	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+3e2bdfe1-6ea8-4fc5-a34d-8ac79713e6ce	88888888-8888-8888-8888-888888888888	1	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+719aab6e-c980-4717-bb25-64ee5d2e3478	88888888-8888-8888-8888-888888888888	2	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+7540e67a-87c8-4ea0-9c3f-f11d7805830c	88888888-8888-8888-8888-888888888888	3	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+229783c5-295b-4660-87b9-898e2ec97496	88888888-8888-8888-8888-888888888888	4	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+50582f9f-1482-4590-8c0a-974e229cd709	88888888-8888-8888-8888-888888888888	5	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+443073cf-a841-488b-82b5-f901bb4f11e1	88888888-8888-8888-8888-888888888888	6	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+1b5cdf4a-2e5e-42f9-93e5-562b196c620b	99999999-9999-9999-9999-999999999999	0	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+2c97963f-71cb-4703-9112-ee06eab3da59	99999999-9999-9999-9999-999999999999	1	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+32f0945d-8ba1-4d28-ba1a-173046f20546	99999999-9999-9999-9999-999999999999	2	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+bb961b10-ce0f-4b15-b065-bb1ec6f36360	99999999-9999-9999-9999-999999999999	3	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+3313d9b3-a3e7-4282-9b59-a9e7d63d514e	99999999-9999-9999-9999-999999999999	4	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f4a7a75f-4af5-400e-820b-50a3ae855ae4	99999999-9999-9999-9999-999999999999	5	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+24326e2a-4737-4ab3-98d5-e580d02b2d89	99999999-9999-9999-9999-999999999999	6	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+7d099aa8-2ae7-4a9b-9ed3-5415d281370b	00000000-0000-0000-0000-000000000000	0	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+59c7bd1e-4174-4860-8d31-71a1d393f903	00000000-0000-0000-0000-000000000000	1	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+5fb5c122-5d07-4fe9-b527-78e94d31254f	00000000-0000-0000-0000-000000000000	2	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+ff324d90-2879-4733-ad11-5fb2160efb3c	00000000-0000-0000-0000-000000000000	3	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+5f6dab9e-5ba6-45eb-bc68-8f1e54dc8b0d	00000000-0000-0000-0000-000000000000	4	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+6f9cabe0-57bb-43fb-bf1e-e10f195dc8f4	00000000-0000-0000-0000-000000000000	5	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+8429778d-0138-446f-9874-cc60618841eb	00000000-0000-0000-0000-000000000000	6	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+51d45208-c129-4fcf-9e57-3049d251c0df	11111111-2222-3333-4444-555555555555	0	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+c643de9d-658f-42b7-a1fd-8b7da6c60a29	11111111-2222-3333-4444-555555555555	1	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+ca84fbb6-ab72-460e-a86b-897065ba2966	11111111-2222-3333-4444-555555555555	2	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f8e32eb7-6b69-4990-ac16-cfb201180bb1	11111111-2222-3333-4444-555555555555	3	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+50ff6f07-321f-4f46-9f65-90b67aed25c4	11111111-2222-3333-4444-555555555555	4	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+ef337bd0-5db5-467b-8ac1-ba6176a59ba9	11111111-2222-3333-4444-555555555555	5	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+55a46575-9a6e-4402-ad2d-0994f0ecfb0e	11111111-2222-3333-4444-555555555555	6	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+2623ebe0-e557-4b3e-b9b5-87b075efded8	22222222-3333-4444-5555-666666666666	0	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+e74b47e0-076a-483e-976d-79958a2bdb11	22222222-3333-4444-5555-666666666666	1	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+37aaa6cd-62a1-4474-a448-bec2014f18f8	22222222-3333-4444-5555-666666666666	2	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+fc50938d-48df-4251-abc3-808582509460	22222222-3333-4444-5555-666666666666	3	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+843190c4-744a-4cff-b3e3-1b5ba4c0e5f8	22222222-3333-4444-5555-666666666666	4	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+0bcd655a-fffa-4ecd-8178-fb169f522c75	22222222-3333-4444-5555-666666666666	5	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+578887f3-ab48-4fb6-a379-7c98bf7a2f05	22222222-3333-4444-5555-666666666666	6	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+06ab3adf-68f3-469a-8df3-6229b7f42691	33333333-4444-5555-6666-777777777777	0	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+9f4908a6-838c-4566-8dc7-15f15482dca2	33333333-4444-5555-6666-777777777777	1	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f60b6287-ec99-4e62-a3d9-51ac1129498c	33333333-4444-5555-6666-777777777777	2	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+02581e55-ff73-4ea3-a913-31f2efee628f	33333333-4444-5555-6666-777777777777	3	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+20d824c4-8d58-4c3d-b5f0-a3b6931b77ff	33333333-4444-5555-6666-777777777777	4	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+f14fdff5-f960-4f31-afe8-63c19d5e22b6	33333333-4444-5555-6666-777777777777	5	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+c00b20c2-d59b-487e-abdd-a882a2ff7417	33333333-4444-5555-6666-777777777777	6	05:00:00	22:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+da83c26e-932d-49c8-835f-b26038fc8cf3	44444444-5555-6666-7777-888888888888	0	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+72a4b535-2ae9-471f-84b8-f00378c26481	44444444-5555-6666-7777-888888888888	1	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+34b76d30-c537-4064-a5aa-350027ba81c0	44444444-5555-6666-7777-888888888888	2	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+7cb88bce-c553-4a2c-b955-cfae73367ae7	44444444-5555-6666-7777-888888888888	3	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+5220d64a-e574-4df9-b70a-338a787deb46	44444444-5555-6666-7777-888888888888	4	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+18d6ac14-d093-4503-abff-cddcfcdefa0a	44444444-5555-6666-7777-888888888888	5	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+d9213e22-3695-4cda-af6e-892bca035d3b	44444444-5555-6666-7777-888888888888	6	06:00:00	23:00:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+7ee704ea-8365-4bb3-819f-28b49be45209	55555555-6666-7777-8888-999999999999	0	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+a387dae3-e3fc-4e25-9f2d-5cdf9be4c24b	55555555-6666-7777-8888-999999999999	1	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+cb95f112-e35e-46ad-865e-caf469b680bc	55555555-6666-7777-8888-999999999999	2	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+912506c5-83b0-41b3-8a8a-00273d1538ea	55555555-6666-7777-8888-999999999999	3	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+a6974781-722c-4fec-9a93-a63e4ed0eb57	55555555-6666-7777-8888-999999999999	4	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+7ecf9c18-7be6-45fd-96d3-518e4187cae5	55555555-6666-7777-8888-999999999999	5	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+ede2de8f-932b-471a-83a7-5c455d754a15	55555555-6666-7777-8888-999999999999	6	07:00:00	23:30:00	2026-03-22 17:25:34.979731+07	2026-03-22 17:25:34.979731+07
+\.
+
+
+--
+-- Data for Name: court_staff_assignment_tags; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_staff_assignment_tags (assignment_id, tag_id, assigned_at, assigned_by) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_staff_assignments; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_staff_assignments (id, court_id, user_id, assigned_by, assigned_at, is_active, deactivated_at, deactivated_by, note, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: court_staff_tags; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.court_staff_tags (id, court_id, code, name, color, description, is_active, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: courts; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.courts (id, owner_user_id, name, address_line, ward, district, city, latitude, longitude, hourly_rate, amenities, is_public, status, created_at, updated_at, deleted_at) FROM stdin;
+11111111-1111-1111-1111-111111111111	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân VNB Nguyễn Hữu Cảnh	100 Nguyễn Hữu Cảnh	Phường Bình Thạnh	Quận Bình Thạnh	Thành phố Hồ Chí Minh	10.7938360	106.7161240	150000.00	{"wifi": true, "water": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+22222222-2222-2222-2222-222222222222	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Cầu Lông ABC	20 Lê Văn Tâm	Phường Tân Bình	Quận Tân Bình	Thành phố Hồ Chí Minh	10.8202020	106.6666660	120000.00	{"wifi": true, "water": false, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+33333333-3333-3333-3333-333333333333	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân 123	34/2 Nguyễn Kiệm	Phường Phú Nhuận	Quận Phú Nhuận	Thành phố Hồ Chí Minh	10.8016440	106.7118670	100000.00	{"wifi": false, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+44444444-4444-4444-4444-444444444444	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Bình Phú	302 Nơ Trang Long	Phường Bình Thạnh	Quận Bình Thạnh	Thành phố Hồ Chí Minh	10.8173420	106.7011400	140000.00	{"fans": true, "wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+55555555-5555-5555-5555-555555555555	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Cầu Lông Viettel	789 Trường Chinh	Phường Tân Bình	Quận Tân Bình	Thành phố Hồ Chí Minh	10.8190200	106.6433200	180000.00	{"wifi": true, "shower": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+66666666-6666-6666-6666-666666666666	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Thảo An	120 Trần Não	Phường An Khánh	Thành phố Thủ Đức	Thành phố Hồ Chí Minh	10.8033220	106.7329580	110000.00	{"wifi": false, "Parking": true}	t	MAINTENANCE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+77777777-7777-7777-7777-777777777777	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Gò Vấp	55 Quang Trung	Phường Gò Vấp	Quận Gò Vấp	Thành phố Hồ Chí Minh	10.8166660	106.6775550	125000.00	{"shop": true, "wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+88888888-8888-8888-8888-888888888888	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Thống Nhất	132 Đào Duy Từ	Phường Chợ Lớn	Quận 10	Thành phố Hồ Chí Minh	10.7607730	106.6631850	200000.00	{"cafe": true, "wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+99999999-9999-9999-9999-999999999999	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân VNB Quận 7	12 Nguyễn Thị Thập	Phường Tân Thuận	Quận 7	Thành phố Hồ Chí Minh	10.7381270	106.7163350	160000.00	{"wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+00000000-0000-0000-0000-000000000000	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Kỳ Hòa	120 Sư Vạn Hạnh	Phường Hòa Hưng	Quận 10	Thành phố Hồ Chí Minh	10.7719600	106.6669920	175000.00	{"ac": true, "wifi": true, "Parking": true}	t	INACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+11111111-2222-3333-4444-555555555555	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân VNB Tân Phú	12 Lũy Bán Bích	Phường Tân Phú	Quận Tân Phú	Thành phố Hồ Chí Minh	10.7681230	106.6345670	130000.00	{"wifi": true, "water": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+22222222-3333-4444-5555-666666666666	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Cầu Lông Q8	45 Tạ Quang Bửu	Phường Chánh Hưng	Quận 8	Thành phố Hồ Chí Minh	10.7389120	106.6712340	110000.00	{"wifi": false, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+33333333-4444-5555-6666-777777777777	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Đăng Khoa	89 Lê Trọng Tấn	Phường Tây Thạnh	Quận Tân Phú	Thành phố Hồ Chí Minh	10.8034560	106.6213450	140000.00	{"cafe": true, "wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+44444444-5555-6666-7777-888888888888	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Phúc Khang	21 Tây Thạnh	Phường Tây Thạnh	Quận Tân Phú	Thành phố Hồ Chí Minh	10.8123450	106.6324560	115000.00	{"wifi": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+55555555-6666-7777-8888-999999999999	00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f	Sân Nguyễn Tri Phương	32 Nguyễn Tri Phương	Phường Chợ Lớn	Quận 10	Thành phố Hồ Chí Minh	10.7612340	106.6723450	160000.00	{"wifi": true, "shower": true, "Parking": true}	t	ACTIVE	2026-03-22 17:25:34.968049+07	2026-03-22 17:25:34.968049+07	\N
+\.
+
+
+--
+-- Data for Name: event_expenses; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.event_expenses (id, event_id, name, amount, created_by, created_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: event_participants; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.event_participants (id, event_id, user_id, status, joined_at, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: event_settlements; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.event_settlements (id, event_id, user_id, amount_before_round, amount_after_round, rounding_diff, status, paid_amount, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: events; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.events (id, club_id, court_id, created_by, title, description, start_time, end_time, is_public, status, locked_at, completed_at, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: maintenance_tickets; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.maintenance_tickets (id, court_id, reported_by, title, description, severity, status, resolved_at, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: maintenance_updates; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.maintenance_updates (id, ticket_id, updated_by, new_status, note, created_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: membership_plans; Type: TABLE DATA; Schema: app; Owner: postgres
+--
+
+COPY app.membership_plans (id, club_id, name, description, price, duration_days, benefits, is_active, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Name: auth_refresh_tokens auth_refresh_tokens_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_refresh_tokens
+    ADD CONSTRAINT auth_refresh_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: auth_user_global_roles auth_user_global_roles_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_user_global_roles
+    ADD CONSTRAINT auth_user_global_roles_pkey PRIMARY KEY (user_id, role);
+
+
+--
+-- Name: auth_users auth_users_email_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_users
+    ADD CONSTRAINT auth_users_email_key UNIQUE (email);
+
+
+--
+-- Name: auth_users auth_users_phone_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_users
+    ADD CONSTRAINT auth_users_phone_key UNIQUE (phone);
+
+
+--
+-- Name: auth_users auth_users_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_users
+    ADD CONSTRAINT auth_users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_invites booking_invites_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_invites
+    ADD CONSTRAINT booking_invites_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_item_status_history booking_item_status_history_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_item_status_history
+    ADD CONSTRAINT booking_item_status_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_items booking_items_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_items
+    ADD CONSTRAINT booking_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_order_status_history booking_order_status_history_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_order_status_history
+    ADD CONSTRAINT booking_order_status_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_orders booking_orders_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_orders
+    ADD CONSTRAINT booking_orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_participants booking_participants_booking_order_id_user_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_participants
+    ADD CONSTRAINT booking_participants_booking_order_id_user_id_key UNIQUE (booking_order_id, user_id);
+
+
+--
+-- Name: booking_participants booking_participants_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_participants
+    ADD CONSTRAINT booking_participants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: club_join_requests club_join_requests_club_id_user_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_join_requests
+    ADD CONSTRAINT club_join_requests_club_id_user_id_key UNIQUE (club_id, user_id);
+
+
+--
+-- Name: club_join_requests club_join_requests_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_join_requests
+    ADD CONSTRAINT club_join_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: club_members club_members_club_id_user_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_members
+    ADD CONSTRAINT club_members_club_id_user_id_key UNIQUE (club_id, user_id);
+
+
+--
+-- Name: club_members club_members_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_members
+    ADD CONSTRAINT club_members_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: club_memberships club_memberships_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_memberships
+    ADD CONSTRAINT club_memberships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: clubs clubs_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.clubs
+    ADD CONSTRAINT clubs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_blackouts court_blackouts_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_blackouts
+    ADD CONSTRAINT court_blackouts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_photos court_photos_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_photos
+    ADD CONSTRAINT court_photos_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_pricing_rules court_pricing_rules_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_pricing_rules
+    ADD CONSTRAINT court_pricing_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_reviews court_reviews_booking_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_reviews
+    ADD CONSTRAINT court_reviews_booking_id_key UNIQUE (booking_id);
+
+
+--
+-- Name: court_reviews court_reviews_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_reviews
+    ADD CONSTRAINT court_reviews_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_schedules court_schedules_court_id_day_of_week_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_schedules
+    ADD CONSTRAINT court_schedules_court_id_day_of_week_key UNIQUE (court_id, day_of_week);
+
+
+--
+-- Name: court_schedules court_schedules_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_schedules
+    ADD CONSTRAINT court_schedules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_staff_assignment_tags court_staff_assignment_tags_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignment_tags
+    ADD CONSTRAINT court_staff_assignment_tags_pkey PRIMARY KEY (assignment_id, tag_id);
+
+
+--
+-- Name: court_staff_assignments court_staff_assignments_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT court_staff_assignments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: court_staff_tags court_staff_tags_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_tags
+    ADD CONSTRAINT court_staff_tags_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: courts courts_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.courts
+    ADD CONSTRAINT courts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: event_expenses event_expenses_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_expenses
+    ADD CONSTRAINT event_expenses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: event_participants event_participants_event_id_user_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_participants
+    ADD CONSTRAINT event_participants_event_id_user_id_key UNIQUE (event_id, user_id);
+
+
+--
+-- Name: event_participants event_participants_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_participants
+    ADD CONSTRAINT event_participants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: event_settlements event_settlements_event_id_user_id_key; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_settlements
+    ADD CONSTRAINT event_settlements_event_id_user_id_key UNIQUE (event_id, user_id);
+
+
+--
+-- Name: event_settlements event_settlements_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_settlements
+    ADD CONSTRAINT event_settlements_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: events events_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.events
+    ADD CONSTRAINT events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: maintenance_tickets maintenance_tickets_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_tickets
+    ADD CONSTRAINT maintenance_tickets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: maintenance_updates maintenance_updates_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_updates
+    ADD CONSTRAINT maintenance_updates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: membership_plans membership_plans_pkey; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.membership_plans
+    ADD CONSTRAINT membership_plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: booking_items no_overlapping_booking_items; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_items
+    ADD CONSTRAINT no_overlapping_booking_items EXCLUDE USING gist (court_id WITH =, tstzrange(start_time, end_time, '[)'::text) WITH &&) WHERE ((status = ANY (ARRAY['PENDING'::app.booking_status, 'CONFIRMED'::app.booking_status, 'IN_PLAY'::app.booking_status])));
+
+
+--
+-- Name: booking_invites uq_booking_invite_unique; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_invites
+    ADD CONSTRAINT uq_booking_invite_unique UNIQUE (booking_order_id, invited_user_id);
+
+
+--
+-- Name: court_staff_assignments uq_court_staff_assignment; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT uq_court_staff_assignment UNIQUE (court_id, user_id);
+
+
+--
+-- Name: court_staff_tags uq_court_staff_tag_code; Type: CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_tags
+    ADD CONSTRAINT uq_court_staff_tag_code UNIQUE (court_id, code);
+
+
+--
+-- Name: idx_auth_users_deleted; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_auth_users_deleted ON app.auth_users USING btree (deleted_at);
+
+
+--
+-- Name: idx_auth_users_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_auth_users_status ON app.auth_users USING btree (status);
+
+
+--
+-- Name: idx_blackouts_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_blackouts_court ON app.court_blackouts USING btree (court_id);
+
+
+--
+-- Name: idx_blackouts_time; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_blackouts_time ON app.court_blackouts USING btree (starts_at, ends_at);
+
+
+--
+-- Name: idx_booking_invites_invited_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_invites_invited_user ON app.booking_invites USING btree (invited_user_id);
+
+
+--
+-- Name: idx_booking_invites_order; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_invites_order ON app.booking_invites USING btree (booking_order_id);
+
+
+--
+-- Name: idx_booking_invites_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_invites_status ON app.booking_invites USING btree (status);
+
+
+--
+-- Name: idx_booking_item_hist_item; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_item_hist_item ON app.booking_item_status_history USING btree (booking_item_id);
+
+
+--
+-- Name: idx_booking_items_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_items_court ON app.booking_items USING btree (court_id);
+
+
+--
+-- Name: idx_booking_items_court_time; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_items_court_time ON app.booking_items USING btree (court_id, start_time, end_time);
+
+
+--
+-- Name: idx_booking_items_order; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_items_order ON app.booking_items USING btree (booking_order_id);
+
+
+--
+-- Name: idx_booking_items_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_items_status ON app.booking_items USING btree (status);
+
+
+--
+-- Name: idx_booking_items_time; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_items_time ON app.booking_items USING btree (start_time, end_time);
+
+
+--
+-- Name: idx_booking_order_hist_order; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_order_hist_order ON app.booking_order_status_history USING btree (booking_order_id);
+
+
+--
+-- Name: idx_booking_orders_created; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_orders_created ON app.booking_orders USING btree (created_at);
+
+
+--
+-- Name: idx_booking_orders_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_orders_status ON app.booking_orders USING btree (status);
+
+
+--
+-- Name: idx_booking_orders_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_orders_user ON app.booking_orders USING btree (booked_by_user_id);
+
+
+--
+-- Name: idx_booking_participants_order; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_participants_order ON app.booking_participants USING btree (booking_order_id);
+
+
+--
+-- Name: idx_booking_participants_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_booking_participants_user ON app.booking_participants USING btree (user_id);
+
+
+--
+-- Name: idx_club_members_role; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_club_members_role ON app.club_members USING btree (role);
+
+
+--
+-- Name: idx_club_members_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_club_members_user ON app.club_members USING btree (user_id);
+
+
+--
+-- Name: idx_club_memberships_club; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_club_memberships_club ON app.club_memberships USING btree (club_id);
+
+
+--
+-- Name: idx_club_memberships_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_club_memberships_status ON app.club_memberships USING btree (status);
+
+
+--
+-- Name: idx_club_memberships_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_club_memberships_user ON app.club_memberships USING btree (user_id);
+
+
+--
+-- Name: idx_clubs_active; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_clubs_active ON app.clubs USING btree (is_active);
+
+
+--
+-- Name: idx_clubs_leader; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_clubs_leader ON app.clubs USING btree (leader_user_id);
+
+
+--
+-- Name: idx_court_photos_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_photos_court ON app.court_photos USING btree (court_id);
+
+
+--
+-- Name: idx_court_schedules_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_schedules_court ON app.court_schedules USING btree (court_id);
+
+
+--
+-- Name: idx_court_staff_assignment_tags_tag; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_assignment_tags_tag ON app.court_staff_assignment_tags USING btree (tag_id);
+
+
+--
+-- Name: idx_court_staff_assignments_active; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_assignments_active ON app.court_staff_assignments USING btree (is_active);
+
+
+--
+-- Name: idx_court_staff_assignments_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_assignments_court ON app.court_staff_assignments USING btree (court_id);
+
+
+--
+-- Name: idx_court_staff_assignments_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_assignments_user ON app.court_staff_assignments USING btree (user_id);
+
+
+--
+-- Name: idx_court_staff_tags_active; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_tags_active ON app.court_staff_tags USING btree (is_active);
+
+
+--
+-- Name: idx_court_staff_tags_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_court_staff_tags_court ON app.court_staff_tags USING btree (court_id);
+
+
+--
+-- Name: idx_courts_deleted; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_courts_deleted ON app.courts USING btree (deleted_at);
+
+
+--
+-- Name: idx_courts_location; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_courts_location ON app.courts USING btree (city, district);
+
+
+--
+-- Name: idx_courts_owner; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_courts_owner ON app.courts USING btree (owner_user_id);
+
+
+--
+-- Name: idx_courts_public; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_courts_public ON app.courts USING btree (is_public);
+
+
+--
+-- Name: idx_courts_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_courts_status ON app.courts USING btree (status);
+
+
+--
+-- Name: idx_event_expenses_event; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_expenses_event ON app.event_expenses USING btree (event_id);
+
+
+--
+-- Name: idx_event_participants_event; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_participants_event ON app.event_participants USING btree (event_id);
+
+
+--
+-- Name: idx_event_participants_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_participants_user ON app.event_participants USING btree (user_id);
+
+
+--
+-- Name: idx_event_settlements_event; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_settlements_event ON app.event_settlements USING btree (event_id);
+
+
+--
+-- Name: idx_event_settlements_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_settlements_status ON app.event_settlements USING btree (status);
+
+
+--
+-- Name: idx_event_settlements_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_event_settlements_user ON app.event_settlements USING btree (user_id);
+
+
+--
+-- Name: idx_events_club; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_events_club ON app.events USING btree (club_id);
+
+
+--
+-- Name: idx_events_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_events_court ON app.events USING btree (court_id);
+
+
+--
+-- Name: idx_events_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_events_status ON app.events USING btree (status);
+
+
+--
+-- Name: idx_events_time; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_events_time ON app.events USING btree (start_time, end_time);
+
+
+--
+-- Name: idx_join_requests_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_join_requests_status ON app.club_join_requests USING btree (status);
+
+
+--
+-- Name: idx_maint_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_maint_court ON app.maintenance_tickets USING btree (court_id);
+
+
+--
+-- Name: idx_maint_status; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_maint_status ON app.maintenance_tickets USING btree (status);
+
+
+--
+-- Name: idx_maint_updates_ticket; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_maint_updates_ticket ON app.maintenance_updates USING btree (ticket_id);
+
+
+--
+-- Name: idx_membership_plans_active; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_membership_plans_active ON app.membership_plans USING btree (is_active);
+
+
+--
+-- Name: idx_membership_plans_club; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_membership_plans_club ON app.membership_plans USING btree (club_id);
+
+
+--
+-- Name: idx_pricing_rules_court_dow; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_pricing_rules_court_dow ON app.court_pricing_rules USING btree (court_id, day_of_week);
+
+
+--
+-- Name: idx_refresh_tokens_expires; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_refresh_tokens_expires ON app.auth_refresh_tokens USING btree (expires_at);
+
+
+--
+-- Name: idx_refresh_tokens_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_refresh_tokens_user ON app.auth_refresh_tokens USING btree (user_id);
+
+
+--
+-- Name: idx_reviews_court; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_reviews_court ON app.court_reviews USING btree (court_id);
+
+
+--
+-- Name: idx_reviews_user; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_reviews_user ON app.court_reviews USING btree (user_id);
+
+
+--
+-- Name: idx_user_roles_role; Type: INDEX; Schema: app; Owner: postgres
+--
+
+CREATE INDEX idx_user_roles_role ON app.auth_user_global_roles USING btree (role);
+
+
+--
+-- Name: auth_users tg_auth_users_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_auth_users_updated_at BEFORE UPDATE ON app.auth_users FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: event_participants tg_block_event_participants_after_lock_del; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_block_event_participants_after_lock_del BEFORE DELETE ON app.event_participants FOR EACH ROW EXECUTE FUNCTION app.tg_block_participant_change_after_lock();
+
+
+--
+-- Name: event_participants tg_block_event_participants_after_lock_ins; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_block_event_participants_after_lock_ins BEFORE INSERT ON app.event_participants FOR EACH ROW EXECUTE FUNCTION app.tg_block_participant_change_after_lock();
+
+
+--
+-- Name: event_participants tg_block_event_participants_after_lock_upd; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_block_event_participants_after_lock_upd BEFORE UPDATE ON app.event_participants FOR EACH ROW EXECUTE FUNCTION app.tg_block_participant_change_after_lock();
+
+
+--
+-- Name: booking_invites tg_booking_invites_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_invites_updated_at BEFORE UPDATE ON app.booking_invites FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: booking_items tg_booking_items_status_history; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_items_status_history AFTER UPDATE OF status ON app.booking_items FOR EACH ROW EXECUTE FUNCTION app.tg_booking_items_status_history();
+
+
+--
+-- Name: booking_items tg_booking_items_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_items_updated_at BEFORE UPDATE ON app.booking_items FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: booking_orders tg_booking_orders_status_history; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_orders_status_history AFTER UPDATE OF status ON app.booking_orders FOR EACH ROW EXECUTE FUNCTION app.tg_booking_orders_status_history();
+
+
+--
+-- Name: booking_orders tg_booking_orders_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_orders_updated_at BEFORE UPDATE ON app.booking_orders FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: booking_participants tg_booking_participants_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_booking_participants_updated_at BEFORE UPDATE ON app.booking_participants FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: club_join_requests tg_club_join_requests_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_club_join_requests_updated_at BEFORE UPDATE ON app.club_join_requests FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: club_members tg_club_members_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_club_members_updated_at BEFORE UPDATE ON app.club_members FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: club_memberships tg_club_memberships_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_club_memberships_updated_at BEFORE UPDATE ON app.club_memberships FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: clubs tg_clubs_add_leader_member; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_clubs_add_leader_member AFTER INSERT ON app.clubs FOR EACH ROW EXECUTE FUNCTION app.tg_clubs_add_leader_member();
+
+
+--
+-- Name: clubs tg_clubs_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_clubs_updated_at BEFORE UPDATE ON app.clubs FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: court_schedules tg_court_schedules_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_court_schedules_updated_at BEFORE UPDATE ON app.court_schedules FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: court_staff_assignments tg_court_staff_assignments_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_court_staff_assignments_updated_at BEFORE UPDATE ON app.court_staff_assignments FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: court_staff_tags tg_court_staff_tags_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_court_staff_tags_updated_at BEFORE UPDATE ON app.court_staff_tags FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: courts tg_courts_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_courts_updated_at BEFORE UPDATE ON app.courts FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: event_participants tg_event_participants_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_event_participants_updated_at BEFORE UPDATE ON app.event_participants FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: event_settlements tg_event_settlements_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_event_settlements_updated_at BEFORE UPDATE ON app.event_settlements FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: events tg_events_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_events_updated_at BEFORE UPDATE ON app.events FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: maintenance_tickets tg_maintenance_tickets_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_maintenance_tickets_updated_at BEFORE UPDATE ON app.maintenance_tickets FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: membership_plans tg_membership_plans_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_membership_plans_updated_at BEFORE UPDATE ON app.membership_plans FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: court_pricing_rules tg_pricing_rules_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_pricing_rules_updated_at BEFORE UPDATE ON app.court_pricing_rules FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: court_reviews tg_review_validate_booking; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_review_validate_booking BEFORE INSERT OR UPDATE ON app.court_reviews FOR EACH ROW EXECUTE FUNCTION app.validate_review_matches_booking();
+
+
+--
+-- Name: court_reviews tg_reviews_updated_at; Type: TRIGGER; Schema: app; Owner: postgres
+--
+
+CREATE TRIGGER tg_reviews_updated_at BEFORE UPDATE ON app.court_reviews FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+
+--
+-- Name: auth_refresh_tokens auth_refresh_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_refresh_tokens
+    ADD CONSTRAINT auth_refresh_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: auth_user_global_roles auth_user_global_roles_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.auth_user_global_roles
+    ADD CONSTRAINT auth_user_global_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: booking_invites booking_invites_invited_by_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_invites
+    ADD CONSTRAINT booking_invites_invited_by_user_id_fkey FOREIGN KEY (invited_by_user_id) REFERENCES app.auth_users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: booking_invites booking_invites_invited_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_invites
+    ADD CONSTRAINT booking_invites_invited_user_id_fkey FOREIGN KEY (invited_user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: booking_invites booking_invites_reviewed_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_invites
+    ADD CONSTRAINT booking_invites_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: booking_item_status_history booking_item_status_history_booking_item_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_item_status_history
+    ADD CONSTRAINT booking_item_status_history_booking_item_id_fkey FOREIGN KEY (booking_item_id) REFERENCES app.booking_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: booking_item_status_history booking_item_status_history_changed_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_item_status_history
+    ADD CONSTRAINT booking_item_status_history_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: booking_items booking_items_approved_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_items
+    ADD CONSTRAINT booking_items_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: booking_items booking_items_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_items
+    ADD CONSTRAINT booking_items_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: booking_order_status_history booking_order_status_history_changed_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_order_status_history
+    ADD CONSTRAINT booking_order_status_history_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: booking_orders booking_orders_approved_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_orders
+    ADD CONSTRAINT booking_orders_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: booking_orders booking_orders_booked_by_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_orders
+    ADD CONSTRAINT booking_orders_booked_by_user_id_fkey FOREIGN KEY (booked_by_user_id) REFERENCES app.auth_users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: booking_participants booking_participants_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.booking_participants
+    ADD CONSTRAINT booking_participants_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_join_requests club_join_requests_club_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_join_requests
+    ADD CONSTRAINT club_join_requests_club_id_fkey FOREIGN KEY (club_id) REFERENCES app.clubs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_join_requests club_join_requests_reviewed_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_join_requests
+    ADD CONSTRAINT club_join_requests_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: club_join_requests club_join_requests_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_join_requests
+    ADD CONSTRAINT club_join_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_members club_members_club_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_members
+    ADD CONSTRAINT club_members_club_id_fkey FOREIGN KEY (club_id) REFERENCES app.clubs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_members club_members_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_members
+    ADD CONSTRAINT club_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_memberships club_memberships_club_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_memberships
+    ADD CONSTRAINT club_memberships_club_id_fkey FOREIGN KEY (club_id) REFERENCES app.clubs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: club_memberships club_memberships_plan_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_memberships
+    ADD CONSTRAINT club_memberships_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES app.membership_plans(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: club_memberships club_memberships_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.club_memberships
+    ADD CONSTRAINT club_memberships_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: clubs clubs_leader_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.clubs
+    ADD CONSTRAINT clubs_leader_user_id_fkey FOREIGN KEY (leader_user_id) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: court_blackouts court_blackouts_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_blackouts
+    ADD CONSTRAINT court_blackouts_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_photos court_photos_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_photos
+    ADD CONSTRAINT court_photos_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_pricing_rules court_pricing_rules_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_pricing_rules
+    ADD CONSTRAINT court_pricing_rules_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_reviews court_reviews_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_reviews
+    ADD CONSTRAINT court_reviews_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_reviews court_reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_reviews
+    ADD CONSTRAINT court_reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_schedules court_schedules_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_schedules
+    ADD CONSTRAINT court_schedules_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_staff_assignment_tags court_staff_assignment_tags_assigned_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignment_tags
+    ADD CONSTRAINT court_staff_assignment_tags_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: court_staff_assignment_tags court_staff_assignment_tags_assignment_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignment_tags
+    ADD CONSTRAINT court_staff_assignment_tags_assignment_id_fkey FOREIGN KEY (assignment_id) REFERENCES app.court_staff_assignments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_staff_assignment_tags court_staff_assignment_tags_tag_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignment_tags
+    ADD CONSTRAINT court_staff_assignment_tags_tag_id_fkey FOREIGN KEY (tag_id) REFERENCES app.court_staff_tags(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_staff_assignments court_staff_assignments_assigned_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT court_staff_assignments_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: court_staff_assignments court_staff_assignments_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT court_staff_assignments_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_staff_assignments court_staff_assignments_deactivated_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT court_staff_assignments_deactivated_by_fkey FOREIGN KEY (deactivated_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: court_staff_assignments court_staff_assignments_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_assignments
+    ADD CONSTRAINT court_staff_assignments_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: court_staff_tags court_staff_tags_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.court_staff_tags
+    ADD CONSTRAINT court_staff_tags_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: courts courts_owner_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.courts
+    ADD CONSTRAINT courts_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: event_expenses event_expenses_created_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_expenses
+    ADD CONSTRAINT event_expenses_created_by_fkey FOREIGN KEY (created_by) REFERENCES app.auth_users(id);
+
+
+--
+-- Name: event_expenses event_expenses_event_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_expenses
+    ADD CONSTRAINT event_expenses_event_id_fkey FOREIGN KEY (event_id) REFERENCES app.events(id) ON DELETE CASCADE;
+
+
+--
+-- Name: event_participants event_participants_event_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_participants
+    ADD CONSTRAINT event_participants_event_id_fkey FOREIGN KEY (event_id) REFERENCES app.events(id) ON DELETE CASCADE;
+
+
+--
+-- Name: event_participants event_participants_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_participants
+    ADD CONSTRAINT event_participants_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: event_settlements event_settlements_event_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_settlements
+    ADD CONSTRAINT event_settlements_event_id_fkey FOREIGN KEY (event_id) REFERENCES app.events(id) ON DELETE CASCADE;
+
+
+--
+-- Name: event_settlements event_settlements_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.event_settlements
+    ADD CONSTRAINT event_settlements_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.auth_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: events events_club_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.events
+    ADD CONSTRAINT events_club_id_fkey FOREIGN KEY (club_id) REFERENCES app.clubs(id) ON DELETE SET NULL;
+
+
+--
+-- Name: events events_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.events
+    ADD CONSTRAINT events_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: events events_created_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.events
+    ADD CONSTRAINT events_created_by_fkey FOREIGN KEY (created_by) REFERENCES app.auth_users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: maintenance_tickets maintenance_tickets_court_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_tickets
+    ADD CONSTRAINT maintenance_tickets_court_id_fkey FOREIGN KEY (court_id) REFERENCES app.courts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: maintenance_tickets maintenance_tickets_reported_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_tickets
+    ADD CONSTRAINT maintenance_tickets_reported_by_fkey FOREIGN KEY (reported_by) REFERENCES app.auth_users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: maintenance_updates maintenance_updates_ticket_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_updates
+    ADD CONSTRAINT maintenance_updates_ticket_id_fkey FOREIGN KEY (ticket_id) REFERENCES app.maintenance_tickets(id) ON DELETE CASCADE;
+
+
+--
+-- Name: maintenance_updates maintenance_updates_updated_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.maintenance_updates
+    ADD CONSTRAINT maintenance_updates_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES app.auth_users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: membership_plans membership_plans_club_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: postgres
+--
+
+ALTER TABLE ONLY app.membership_plans
+    ADD CONSTRAINT membership_plans_club_id_fkey FOREIGN KEY (club_id) REFERENCES app.clubs(id) ON DELETE CASCADE;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict scf58fVRPSuz6cmvLczP1oZYtu2YLw6VoyNc5U47CbO4usJfYP9MtcYM1s4gCUu
+

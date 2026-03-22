@@ -76,7 +76,7 @@ public class SecurityConfig {
                     .hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.POST, "/api/booking-orders/invites/*/cancel")
                     .hasAnyRole("ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER")
-
+                .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/uploads").hasAnyRole("ADMIN", "STAFF")
 
                 // Public / player court APIs
