@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
-import { getCourts, getCourtFilterOptions } from "../api/courtApi";
+import { getCourts, getCourtFilterOptions } from "../api/publicCourtApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtCard } from "../components/CourtCard";
@@ -44,10 +44,9 @@ export function getStatusMeta(status) {
   return STATUS_META[key] || { label: key || "Unknown", cls: "statusUnknown" };
 }
 
-export function CourtListPage({ role = "GUEST" }) {
+export function CourtListPage({ roles = [] }) {
   const navigate = useNavigate();
-  const isOwner = role === "OWNER";
-
+  const canSeeInactive = roles.includes("ADMIN") || roles.includes("STAFF");
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
@@ -111,7 +110,7 @@ export function CourtListPage({ role = "GUEST" }) {
       try {
         const res = await getCourts(queryParams);
         const data = res?.data || {};
-
+        
         if (!cancelled) {
           setPageData({
             items: data.items || [],
@@ -170,6 +169,19 @@ export function CourtListPage({ role = "GUEST" }) {
       cancelled = true;
     };
   }, []);
+  
+  const visibleItems = useMemo(() => {
+    const items = Array.isArray(pageData.items) ? pageData.items : [];
+
+    if (canSeeInactive) {
+      return items;
+    }
+
+    return items.filter((c) => {
+      const st = String(c?.status || "").toUpperCase();
+      return st === "ACTIVE" || st === "MAINTENANCE";
+    });
+  }, [pageData.items, canSeeInactive]);
 
   const provinceOptions = useMemo(() => {
     if ((filterAgg.cities || []).length) {
@@ -241,14 +253,18 @@ export function CourtListPage({ role = "GUEST" }) {
   const statusOptionsView = useMemo(() => {
     const backendStatuses = Array.isArray(filterAgg.statuses) ? filterAgg.statuses : [];
 
-    if (backendStatuses.length) {
-      const normalized = backendStatuses
-        .map((s) => String(s || "").trim().toUpperCase())
-        .filter(Boolean);
+    const defaultVisibleStatuses = canSeeInactive
+      ? ["ACTIVE", "INACTIVE", "MAINTENANCE"]
+      : ["ACTIVE", "MAINTENANCE"];
 
-      const visibleStatuses = isOwner
-        ? normalized
-        : normalized.filter((s) => s !== "INACTIVE");
+    if (backendStatuses.length) {
+      const normalized = [...new Set(
+        backendStatuses
+          .map((s) => String(s || "").trim().toUpperCase())
+          .filter(Boolean)
+      )];
+
+      const visibleStatuses = normalized.filter((s) => defaultVisibleStatuses.includes(s));
 
       return [
         { value: "", label: "All" },
@@ -256,21 +272,11 @@ export function CourtListPage({ role = "GUEST" }) {
       ];
     }
 
-    if (isOwner) {
-      return [
-        { value: "", label: "All" },
-        { value: "ACTIVE", label: "ACTIVE" },
-        { value: "INACTIVE", label: "INACTIVE" },
-        { value: "MAINTENANCE", label: "MAINTENANCE" },
-      ];
-    }
-
     return [
       { value: "", label: "All" },
-      { value: "ACTIVE", label: "ACTIVE" },
-      { value: "MAINTENANCE", label: "MAINTENANCE" },
+      ...defaultVisibleStatuses.map((s) => ({ value: s, label: s })),
     ];
-  }, [filterAgg.statuses, isOwner]);
+  }, [filterAgg.statuses, canSeeInactive]);
 
   return (
     <div className={styles.page}>
@@ -374,17 +380,17 @@ export function CourtListPage({ role = "GUEST" }) {
           )}
 
           <div className={styles.resultRow}>
-            <div className={styles.resultCount}>Found {pageData.total} courts</div>
+            <div className={styles.resultCount}>Found {visibleItems.length} courts</div>
             {error ? <div className={styles.errorText}>{error}</div> : null}
           </div>
 
           {loading && <div style={{ padding: "10px 0" }}>Loading data...</div>}
-          {!loading && !error && (pageData.items?.length || 0) === 0 && (
+          {!loading && !error && visibleItems.length === 0 && (
             <div style={{ padding: "10px 0" }}>No courts found.</div>
           )}
-
+          
           <div className={styles.courtGrid}>
-            {(pageData.items || []).map((c) => {
+            {visibleItems.map((c) => {
               const st = String(c?.status || "").toUpperCase();
               const canBook = st === "ACTIVE";
 

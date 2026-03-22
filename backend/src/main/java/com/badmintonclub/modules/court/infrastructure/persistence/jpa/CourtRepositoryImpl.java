@@ -15,6 +15,9 @@ import jakarta.persistence.PersistenceContext;
 @Repository
 public class CourtRepositoryImpl implements CourtRepositoryCustom {
 
+    private static final String DEFAULT_INSERT_STATUS = "INACTIVE";
+    private static final String DEFAULT_UPDATE_STATUS = "ACTIVE";
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -28,7 +31,8 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
     public UUID insertCourt(Court court) {
         String amenitiesJson = amenitiesSerializer.toJson(court.getAmenities());
         boolean isPublic = court.getIsPublic() != null ? court.getIsPublic() : true;
-        String status = court.getStatus() != null ? court.getStatus().toString() : "ACTIVE";
+        
+        String status = DEFAULT_INSERT_STATUS;
 
         String sql = """
             INSERT INTO app.courts (
@@ -80,7 +84,8 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
 
         String amenitiesJson = amenitiesSerializer.toJson(court.getAmenities());
         boolean isPublic = court.getIsPublic() != null ? court.getIsPublic() : true;
-        String status = court.getStatus() != null ? court.getStatus().toString() : "ACTIVE";
+
+        String status = DEFAULT_UPDATE_STATUS;
 
         String sql = """
             UPDATE app.courts

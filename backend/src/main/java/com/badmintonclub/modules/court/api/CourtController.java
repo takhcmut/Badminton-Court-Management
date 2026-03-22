@@ -35,10 +35,10 @@ import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.application.GetMyManagedCourt;
+import com.badmintonclub.modules.court.application.OwnerCourtQueryService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.mapper.CourtMapper;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,172 +46,228 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @RequestMapping("/api/courts")
 public class CourtController {
-	@Autowired
-	private CourtService courtService;
-        @Autowired
-        private CourtPricingService courtPricingService;
-        @Autowired
-        private CourtQueryService courtQueryService;
-        @Autowired
-        private GetMyManagedCourt getMyManagedCourt;
 
-	@PostMapping
-        public ResponseEntity<ApiResponse<CourtResponse>> createCourt(
-                @Valid @RequestBody CourtRequest courtRequest
-        ) {
-                Court entity = CourtMapper.toEntity(courtRequest); 
-                Court created = courtService.insertCourt(entity);  
+    @Autowired
+    private CourtService courtService;
 
-                CourtResponse res = CourtMapper.toResponse(created);
+    @Autowired
+    private CourtPricingService courtPricingService;
 
-                var body = ApiResponse.<CourtResponse>builder()
-                        .code(HttpStatus.CREATED.toString())
-                        .status(HttpStatus.CREATED)
-                        .details(res)
-                        .build();
+    @Autowired
+    private CourtQueryService courtQueryService;
 
-                return ResponseEntity.status(HttpStatus.CREATED).body(body);
-        }
+    @Autowired
+    private OwnerCourtQueryService ownerCourtQueryService;
 
-	@PutMapping("/{id}")
-        public ResponseEntity<ApiResponse<CourtResponse>> updateCourt(
-                @PathVariable UUID id,
-                @Valid @RequestBody CourtRequest courtRequest
-        ) {
-                Court toUpdate = CourtMapper.toEntity(courtRequest);
-                toUpdate.setId(id);
+    @Autowired
+    private GetMyManagedCourt getMyManagedCourt;
 
-                Court updated = courtService.updateCourt(toUpdate);
-                CourtResponse res = CourtMapper.toResponse(updated);
+    @PostMapping
+    public ResponseEntity<ApiResponse<CourtResponse>> createCourt(
+            @Valid @RequestBody CourtRequest courtRequest
+    ) {
+        Court entity = CourtMapper.toEntity(courtRequest);
+        Court created = courtService.insertCourt(entity);
+        CourtResponse response = CourtMapper.toResponse(created);
 
-                var body = ApiResponse.<CourtResponse>builder()
-                        .code(HttpStatus.OK.toString())
-                        .status(HttpStatus.OK)
-                        .details(res)
-                        .build();
+        ApiResponse<CourtResponse> body = ApiResponse.<CourtResponse>builder()
+                .code(HttpStatus.CREATED.toString())
+                .status(HttpStatus.CREATED)
+                .details(response)
+                .build();
 
-                return ResponseEntity.ok(body);
-        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
 
-	@DeleteMapping("/{id}")
-	public ApiResponse<String> deleteCourt(@PathVariable UUID id) {
-		courtService.deleteCourt(id);
-		return ApiResponse.<String>builder()
-				.code(HttpStatus.ACCEPTED.toString())
-				.status(HttpStatus.NO_CONTENT)
-				.details("no content").build();
-	}
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<CourtResponse>> updateCourt(
+            @PathVariable UUID id,
+            @Valid @RequestBody CourtRequest courtRequest
+    ) {
+        Court entity = CourtMapper.toEntity(courtRequest);
+        entity.setId(id);
 
-        @GetMapping("/{courtId}")
-        public ApiResponse<CourtDetailResponse> getCourtDetail(@PathVariable UUID courtId) {
-                return ApiResponse.<CourtDetailResponse>builder()
+        Court updated = courtService.updateCourt(entity);
+        CourtResponse response = CourtMapper.toResponse(updated);
+
+        ApiResponse<CourtResponse> body = ApiResponse.<CourtResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(response)
+                .build();
+
+        return ResponseEntity.ok(body);
+    }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<String> deleteCourt(@PathVariable UUID id) {
+        courtService.deleteCourt(id);
+
+        return ApiResponse.<String>builder()
+                .code(HttpStatus.NO_CONTENT.toString())
+                .status(HttpStatus.NO_CONTENT)
+                .details("Court deleted successfully")
+                .build();
+    }
+
+    /**
+     * Public / player APIs
+     */
+    @GetMapping("/{courtId}")
+    public ApiResponse<CourtDetailResponse> getCourtDetail(@PathVariable UUID courtId) {
+        return ApiResponse.<CourtDetailResponse>builder()
                 .code(HttpStatus.OK.toString())
                 .status(HttpStatus.OK)
                 .details(courtQueryService.getCourtDetail(courtId))
                 .build();
-        }
+    }
 
-        @GetMapping("/{courtId}/availability")
-        public ApiResponse<CourtAvailabilityResponse> getCourtAvailability(
-                @PathVariable UUID courtId,
-                @Valid @ModelAttribute CourtAvailabilityRequest req
-        ) {
-                return ApiResponse.<CourtAvailabilityResponse>builder()
+    @GetMapping("/{courtId}/availability")
+    public ApiResponse<CourtAvailabilityResponse> getCourtAvailability(
+            @PathVariable UUID courtId,
+            @Valid @ModelAttribute CourtAvailabilityRequest request
+    ) {
+        return ApiResponse.<CourtAvailabilityResponse>builder()
                 .code(HttpStatus.OK.toString())
                 .status(HttpStatus.OK)
-                .details(courtQueryService.getAvailability(courtId, req.getDate()))
+                .details(courtQueryService.getAvailability(courtId, request.getDate()))
                 .build();
-        }
+    }
 
-        @GetMapping
-        public ApiResponse<PagedResponse<CourtResponse>> getCourtsForUser(
-                        @Valid @ModelAttribute CourtUserSearchRequest req,
-                        HttpServletRequest request
-                ) {
+    @GetMapping
+    public ApiResponse<PagedResponse<CourtResponse>> getCourtsForUser(
+            @Valid @ModelAttribute CourtUserSearchRequest request
+    ) {
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize());
 
-                Pageable pageable = PageRequest.of(req.getPage(), req.getSize());
+        return ApiResponse.<PagedResponse<CourtResponse>>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtService.getCourtsForUser(
+                        request.getKeyword(),
+                        request.getCity(),
+                        request.getWard(),
+                        request.getStatus(),
+                        request.getMinRate(),
+                        request.getMaxRate(),
+                        pageable
+                ))
+                .build();
+    }
 
-                return ApiResponse.<PagedResponse<CourtResponse>>builder()
-                        .code(HttpStatus.OK.toString())
-                        .status(HttpStatus.OK)
-                        .details(courtService.getCourtsForUser(
-                                req.getKeyword(),
-                                req.getCity(),
-                                req.getWard(),
-                                req.getStatus(),
-                                req.getMinRate(),
-                                req.getMaxRate(),
-                                pageable
-                        ))
-                        .build();
-        }
+    @GetMapping("/owner/{ownerId}")
+    public ApiResponse<PagedResponse<CourtResponse>> getCourtsForOwner(
+            @PathVariable UUID ownerId,
+            @Valid @ModelAttribute CourtOwnerSearchRequest request
+    ) {
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize());
 
-        @GetMapping("/owner/{ownerId}")
-        public ApiResponse<PagedResponse<CourtResponse>> getCourtsForOwner(
-                        @PathVariable UUID ownerId,
-                        @Valid @ModelAttribute CourtOwnerSearchRequest req
-        ) {
-                Pageable pageable = PageRequest.of(req.getPage(), req.getSize());
+        return ApiResponse.<PagedResponse<CourtResponse>>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtService.getCourtsForOwner(
+                        ownerId,
+                        request.getKeyword(),
+                        request.getCity(),
+                        request.getWard(),
+                        request.getStatus(),
+                        pageable
+                ))
+                .build();
+    }
 
-                return ApiResponse.<PagedResponse<CourtResponse>>builder()
-                        .code(HttpStatus.OK.toString())
-                        .status(HttpStatus.OK)
-                        .details(courtService.getCourtsForOwner(
-                                ownerId,
-                                req.getKeyword(),
-                                req.getCity(),
-                                req.getWard(),
-                                req.getStatus(),
-                                pageable
-                        ))
-                        .build();
-        }
-        @GetMapping("/{courtId}/pricing")
-        public ApiResponse<CourtPricingDetailResponse> getCourtPricingDetail(@PathVariable UUID courtId) {
-                return ApiResponse.<CourtPricingDetailResponse>builder()
-                        .code(HttpStatus.OK.toString())
-                        .status(HttpStatus.OK)
-                        .details(courtPricingService.getDetail(courtId))
-                        .build();
-        }
+    /**
+     * Owner-only APIs
+     */
+    @GetMapping("/my")
+    public ApiResponse<PagedResponse<CourtResponse>> getMyCourts(
+            @Valid @ModelAttribute CourtOwnerSearchRequest request
+    ) {
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize());
 
-        @PutMapping("/{courtId}/pricing")
-        public ApiResponse<String> saveCourtPricing(
-        @PathVariable UUID courtId,
-        @Valid @RequestBody CourtPricingSaveRequest request
-        ) {
-                courtPricingService.save(courtId, request);
+        return ApiResponse.<PagedResponse<CourtResponse>>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(ownerCourtQueryService.getMyCourts(
+                        request.getKeyword(),
+                        request.getCity(),
+                        request.getWard(),
+                        request.getStatus(),
+                        pageable
+                ))
+                .build();
+    }
 
-                return ApiResponse.<String>builder()
-                        .code(HttpStatus.OK.toString())
-                        .status(HttpStatus.OK)
-                        .details("Court pricing updated successfully")
-                        .build();
-        }
-        
-        @GetMapping("/filter-options")
-        public ApiResponse<CourtFilterOptionsResponse> getFilterOptions() {
-                CourtFilterOptionsResponse details = courtService.getCourtFilterOptions();
+    @GetMapping("/my/{courtId}")
+    public ApiResponse<CourtDetailResponse> getMyCourtDetail(@PathVariable UUID courtId) {
+        return ApiResponse.<CourtDetailResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(ownerCourtQueryService.getMyCourtDetail(courtId))
+                .build();
+    }
 
-                return ApiResponse.<CourtFilterOptionsResponse>builder()
-                        .code(HttpStatus.OK.toString())
+    @GetMapping("/my/{courtId}/availability")
+    public ApiResponse<CourtAvailabilityResponse> getMyCourtAvailability(
+            @PathVariable UUID courtId,
+            @Valid @ModelAttribute CourtAvailabilityRequest request
+    ) {
+        return ApiResponse.<CourtAvailabilityResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(ownerCourtQueryService.getMyCourtAvailability(courtId, request.getDate()))
+                .build();
+    }
+
+    /**
+     * Pricing APIs
+     */
+    @GetMapping("/{courtId}/pricing")
+    public ApiResponse<CourtPricingDetailResponse> getCourtPricingDetail(@PathVariable UUID courtId) {
+        return ApiResponse.<CourtPricingDetailResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(courtPricingService.getDetail(courtId))
+                .build();
+    }
+
+    @PutMapping("/{courtId}/pricing")
+    public ApiResponse<String> saveCourtPricing(
+            @PathVariable UUID courtId,
+            @Valid @RequestBody CourtPricingSaveRequest request
+    ) {
+        courtPricingService.save(courtId, request);
+
+        return ApiResponse.<String>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details("Court pricing updated successfully")
+                .build();
+    }
+
+    @GetMapping("/filter-options")
+    public ApiResponse<CourtFilterOptionsResponse> getFilterOptions() {
+        CourtFilterOptionsResponse details = courtService.getCourtFilterOptions();
+
+        return ApiResponse.<CourtFilterOptionsResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(details)
+                .build();
+    }
+
+    @GetMapping("/my-managed-court")
+    public ResponseEntity<ApiResponse<MyManagedCourtResponse>> getMyManagedCourt(
+            @RequestParam UUID actorId
+    ) {
+        MyManagedCourtResponse details = getMyManagedCourt.execute(actorId);
+
+        return ResponseEntity.ok(
+                ApiResponse.<MyManagedCourtResponse>builder()
+                        .code("MY_MANAGED_COURT_FETCHED")
                         .status(HttpStatus.OK)
                         .details(details)
-                        .build();
-        }
-
-        @GetMapping("/my-managed-court")
-        public ResponseEntity<ApiResponse<MyManagedCourtResponse>> getMyManagedCourt(
-                @RequestParam UUID actorId
-        ) {
-                MyManagedCourtResponse details = getMyManagedCourt.execute(actorId);
-
-                return ResponseEntity.ok(
-                        ApiResponse.<MyManagedCourtResponse>builder()
-                                .code("MY_MANAGED_COURT_FETCHED")
-                                .status(HttpStatus.OK)
-                                .details(details)
-                                .build()
-                );
-        }
+                        .build()
+        );
+    }
 }

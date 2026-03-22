@@ -15,9 +15,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +22,7 @@ import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
-import com.badmintonclub.modules.auth.application.AuthenticatedUser;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
@@ -44,31 +41,47 @@ import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtSched
 public class CourtQueryService {
 
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final CourtRepository courtRepository;
     private final CourtScheduleRepository courtScheduleRepository;
     private final CourtPricingRuleRepository courtPricingRuleRepository;
     private final CourtReviewRepository courtReviewRepository;
     private final BookingOrderRepository bookingOrderRepository;
+    private final CurrentUserFacade currentUserFacade;
 
     public CourtQueryService(
         CourtRepository courtRepository,
         CourtScheduleRepository courtScheduleRepository,
         CourtPricingRuleRepository courtPricingRuleRepository,
         CourtReviewRepository courtReviewRepository,
-        BookingOrderRepository bookingOrderRepository
+        BookingOrderRepository bookingOrderRepository,
+        CurrentUserFacade currentUserFacade
     ) {
         this.courtRepository = courtRepository;
         this.courtScheduleRepository = courtScheduleRepository;
         this.courtPricingRuleRepository = courtPricingRuleRepository;
         this.courtReviewRepository = courtReviewRepository;
         this.bookingOrderRepository = bookingOrderRepository;
+        this.currentUserFacade = currentUserFacade;
     }
 
     public CourtDetailResponse getCourtDetail(UUID courtId) {
         Court court = courtRepository.findById(courtId)
             .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + courtId));
 
+        return buildCourtDetail(court);
+    }
+
+    public CourtAvailabilityResponse getAvailability(UUID courtId, String dateText) {
+        Court court = courtRepository.findById(courtId)
+            .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + courtId));
+
+        return buildAvailability(court, dateText);
+    }
+
+    public CourtDetailResponse buildCourtDetail(Court court) {
+        UUID courtId = court.getId();
         List<CourtSchedule> schedules = courtScheduleRepository.findByCourtIdOrderByDayOfWeekAsc(courtId);
         List<CourtReview> reviews = courtReviewRepository.findByCourtId(courtId);
 
@@ -119,11 +132,9 @@ public class CourtQueryService {
             .reviewCount(reviewCount)
             .build();
     }
-    
-    public CourtAvailabilityResponse getAvailability(UUID courtId, String dateText) {
-        Court court = courtRepository.findById(courtId)
-            .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + courtId));
 
+    public CourtAvailabilityResponse buildAvailability(Court court, String dateText) {
+        UUID courtId = court.getId();
         LocalDate date = LocalDate.parse(dateText);
         short dayOfWeek = toDayOfWeek(date);
 
@@ -146,9 +157,8 @@ public class CourtQueryService {
             ? BigDecimal.ZERO
             : court.getHourlyRate();
 
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        OffsetDateTime dayStart = date.atStartOfDay(zone).toOffsetDateTime();
-        OffsetDateTime dayEnd = date.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
+        OffsetDateTime dayStart = date.atStartOfDay(VN_ZONE).toOffsetDateTime();
+        OffsetDateTime dayEnd = date.plusDays(1).atStartOfDay(VN_ZONE).toOffsetDateTime();
 
         List<BookingItemEntity> bookings = bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(
             courtId,
@@ -164,7 +174,7 @@ public class CourtQueryService {
         bookings.sort(Comparator.comparing(BookingItemEntity::getStartTime)
             .thenComparing(BookingItemEntity::getEndTime));
 
-        UUID currentUserId = getCurrentUserIdOrNull();
+        UUID currentUserId = currentUserFacade.getCurrentUserIdOrNull();
 
         List<CourtSlotResponse> slots = new ArrayList<>();
         LocalTime cursor = openTime;
@@ -172,10 +182,12 @@ public class CourtQueryService {
 
         while (cursor.isBefore(closeTime)) {
             LocalTime end = cursor.plusHours(1);
-            if (end.isAfter(closeTime)) break;
+            if (end.isAfter(closeTime)) {
+                break;
+            }
 
-            OffsetDateTime slotStart = date.atTime(cursor).atZone(zone).toOffsetDateTime();
-            OffsetDateTime slotEnd = date.atTime(end).atZone(zone).toOffsetDateTime();
+            OffsetDateTime slotStart = date.atTime(cursor).atZone(VN_ZONE).toOffsetDateTime();
+            OffsetDateTime slotEnd = date.atTime(end).atZone(VN_ZONE).toOffsetDateTime();
 
             while (index < bookings.size() && !bookings.get(index).getEndTime().isAfter(slotStart)) {
                 index++;
@@ -193,22 +205,12 @@ public class CourtQueryService {
                     slotEnd.isAfter(booking.getStartTime());
 
                 if (overlap) {
-                    if (booking.getStatus() == BookingStatus.IN_PLAY) {
-                        status = "IN_PROGRESS";
-                    } else {
-                        status = "BOOKED";
-                    }
+                    status = booking.getStatus() == BookingStatus.IN_PLAY ? "IN_PROGRESS" : "BOOKED";
 
-                    UUID bookedByUserId = null;
-
-                    if (booking.getBookingOrder() != null && booking.getBookingOrder().getBookedByUser() != null) {
-                        bookedByUserId = booking.getBookingOrder().getBookedByUser().getId();
-                    }
-
-                    bookedByCurrentUser =
-                        currentUserId != null &&
-                        bookedByUserId != null &&
-                        bookedByUserId.equals(currentUserId);
+                    UUID bookedByUserId = extractBookedByUserId(booking);
+                    bookedByCurrentUser = currentUserId != null
+                        && bookedByUserId != null
+                        && bookedByUserId.equals(currentUserId);
                 }
             }
 
@@ -229,6 +231,13 @@ public class CourtQueryService {
             .date(dateText)
             .slots(slots)
             .build();
+    }
+
+    private UUID extractBookedByUserId(BookingItemEntity booking) {
+        if (booking.getBookingOrder() == null || booking.getBookingOrder().getBookedByUser() == null) {
+            return null;
+        }
+        return booking.getBookingOrder().getBookedByUser().getId();
     }
 
     private List<String> extractPhotoUrls(Court court) {
@@ -263,7 +272,9 @@ public class CourtQueryService {
     }
 
     private String resolvePrimaryPhoto(List<String> photos) {
-        if (photos == null || photos.isEmpty()) return "";
+        if (photos == null || photos.isEmpty()) {
+            return "";
+        }
         return photos.get(0);
     }
 
@@ -286,19 +297,5 @@ public class CourtQueryService {
             }
         }
         return basePrice;
-    }
-
-    private UUID getCurrentUserIdOrNull() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
-            return null;
-        }
-
-        Object principal = auth.getPrincipal();
-        if (principal instanceof AuthenticatedUser user) {
-            return user.getId();
-        }
-
-        return null;
     }
 }

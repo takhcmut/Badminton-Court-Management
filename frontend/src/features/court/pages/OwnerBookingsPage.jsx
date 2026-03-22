@@ -378,7 +378,6 @@ export function OwnerBookingsPage() {
 
       await loadBookings();
     } catch (error) {
-      console.error("Failed to update booking item status", error);
       alert(error?.message || "Failed to update booking item status");
     } finally {
       setActionLoadingId(null);

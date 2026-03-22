@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
-import { getCourtAvailability, getCourts } from "../api/courtApi";
+import { getCourtAvailability } from "../api/publicCourtApi";
+import { getMyOwnerCourts } from "../api/ownerCourtApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { IconArrowLeft } from "../components/icons/IconArrowLeft";
@@ -131,7 +132,7 @@ function normalizeAvailabilitySlot(slot, selectedDayKey) {
   };
 }
 
-async function getAllCourts() {
+async function getAllMyCourts() {
   const size = 50;
   let page = 0;
   let allItems = [];
@@ -139,7 +140,7 @@ async function getAllCourts() {
   let guard = 0;
 
   while (guard < 100) {
-    const res = await getCourts({
+    const res = await getMyOwnerCourts({
       page,
       size,
       status: "ACTIVE",
@@ -190,7 +191,7 @@ export function ScheduleOverviewPage() {
       setLoadingCourts(true);
       setErrorCourts("");
 
-      const res = await getAllCourts();
+      const res = await getAllMyCourts();
 
       if (cancelled) return;
 
@@ -199,12 +200,16 @@ export function ScheduleOverviewPage() {
         const normalized = items.map(normalizeCourt);
 
         setCourts(normalized);
-
-        if (normalized.length) {
-            setSelectedCourtId((prev) => prev || normalized[0].id);
-        }
+        setSelectedCourtId((prev) => {
+          if (prev && normalized.some((court) => court.id === prev)) {
+            return prev;
+          }
+          return normalized[0]?.id || "";
+        });
       } else {
-        setErrorCourts(res?.message || "Failed to load courts");
+        setCourts([]);
+        setSelectedCourtId("");
+        setErrorCourts(res?.message || "Failed to load your courts");
       }
 
       setLoadingCourts(false);
@@ -219,7 +224,10 @@ export function ScheduleOverviewPage() {
     let cancelled = false;
 
     (async () => {
-      if (!selectedCourtId || !selectedDayKey) return;
+      if (!selectedCourtId || !selectedDayKey) {
+        setSlots([]);
+        return;
+      }
 
       setLoadingSlots(true);
       setErrorSlots("");
@@ -270,7 +278,7 @@ export function ScheduleOverviewPage() {
 
         <section className={styles.heroSection}>
           <h1 className={styles.pageTitle}>Schedule Overview</h1>
-          <p className={styles.pageSubtitle}>View availability across all courts</p>
+          <p className={styles.pageSubtitle}>View availability across your courts</p>
         </section>
 
         <section className={styles.filterCard}>
@@ -285,7 +293,7 @@ export function ScheduleOverviewPage() {
               >
                 {!courts.length ? (
                   <option value="">
-                    {loadingCourts ? "Loading courts..." : "No courts found"}
+                    {loadingCourts ? "Loading your courts..." : "No courts found"}
                   </option>
                 ) : null}
 

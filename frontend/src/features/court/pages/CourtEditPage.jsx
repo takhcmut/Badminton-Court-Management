@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import CourtUpsertLayout from "../components/CourtUpsertLayout";
-import { updateCourt, uploadCourtImage } from "../api/courtApi";
+import { updateCourt } from "../api/courtCommandApi";
+import { uploadCourtImage } from "../api/courtUploadApi";
+import { getCourtDetail } from "../api/publicCourtApi";
 
 export default function CourtEditPage() {
   const params = useParams();
   const id = params.id ?? params.courtId ?? params.court_id;
-  const navigate = useNavigate();
   const location = useLocation();
 
   const [initialValues, setInitialValues] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   function toEditInitialValues(x) {
     const v = x?.raw ?? x ?? {};
@@ -17,12 +19,21 @@ export default function CourtEditPage() {
     const amenities = v?.amenities && typeof v.amenities === "object" ? v.amenities : {};
 
     const photos = Array.isArray(v?.photos) ? v.photos.filter(Boolean) : [];
-    const cover = v?.coverPhotoUrl ? String(v.coverPhotoUrl) : "";
-    const photosNormalized = cover && !photos.includes(cover) ? [cover, ...photos] : photos;
+    const cover = typeof v?.coverPhotoUrl === "string" ? v.coverPhotoUrl.trim() : "";
+    const imageUrl = typeof v?.imageUrl === "string" ? v.imageUrl.trim() : "";
+    const image = typeof v?.image === "string" ? v.image.trim() : "";
+
+    const photosNormalized = uniqKeepOrder([
+      ...(cover ? [cover] : []),
+      ...(imageUrl ? [imageUrl] : []),
+      ...(image ? [image] : []),
+      ...photos,
+    ]);
 
     const hourlyRate = v?.hourlyRate ?? v?.baseHourlyRate ?? 0;
 
     return {
+      id: v?.id ?? id ?? null,
       ownerUserId: v?.ownerUserId ?? v?.owner_user_id ?? v?.ownerId ?? null,
 
       name: v?.name ?? "",
@@ -35,30 +46,66 @@ export default function CourtEditPage() {
       latitude: v?.latitude ?? null,
       longitude: v?.longitude ?? null,
 
-      hourlyRate: hourlyRate,
-
-      openTime: v?.openTime ?? null,
-      closeTime: v?.closeTime ?? null,
+      hourlyRate,
+      openTime: v?.openTime ?? "06:00",
+      closeTime: v?.closeTime ?? "22:00",
 
       isPublic: v?.isPublic ?? true,
       status: v?.status ?? "ACTIVE",
 
       amenities,
       photos: photosNormalized,
+      coverPhotoUrl: cover || photosNormalized[0] || "",
+      imageUrl: imageUrl || cover || photosNormalized[0] || "",
     };
   }
 
   useEffect(() => {
-    const fromState = location.state?.initialValues;
-    if (fromState) setInitialValues(toEditInitialValues(fromState));
-  }, [location.state]);
+    let mounted = true;
+
+    (async () => {
+      try {
+        setLoading(true);
+
+        const fromState = location.state?.initialValues;
+        if (fromState) {
+          if (!mounted) return;
+          setInitialValues(toEditInitialValues(fromState));
+          return;
+        }
+
+        if (!id) {
+          if (!mounted) return;
+          setInitialValues(null);
+          return;
+        }
+
+        const res = await getCourtDetail(id);
+        const payload = res?.details ?? res?.data ?? res?.result ?? res?.raw ?? res;
+
+        if (!mounted) return;
+        setInitialValues(toEditInitialValues(payload));
+      } catch (e) {
+        if (!mounted) return;
+        setInitialValues(null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [id, location.state]);
 
   const onSubmit = async (backendPayload) => {
     const res = await updateCourt(id, backendPayload);
-    if (!res.success) return res;
-    navigate(-1);
     return res;
   };
+
+  if (loading) {
+    return <div style={{ padding: 24 }}>Loading...</div>;
+  }
 
   if (!initialValues) {
     return <div style={{ padding: 24 }}>Không có dữ liệu.</div>;
@@ -84,8 +131,21 @@ export default function CourtEditPage() {
           return "";
         }
 
-        return up.details?.url || "";
+        return up.data?.url || "";
       }}
     />
   );
+}
+
+function uniqKeepOrder(list) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list || []) {
+    const key = String(item ?? "").trim();
+    if (!key) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
 }

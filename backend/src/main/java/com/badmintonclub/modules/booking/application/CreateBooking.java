@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -56,16 +57,6 @@ public class CreateBooking {
             throw new BadRequestException("INVALID_TIME_RANGE", "Items must not be empty");
         }
 
-        // lock theo court để chặn race condition
-        Court court = courtRepository.findByIdForUpdate(req.getCourtId())
-                .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court does not exist"));
-
-        UserEntity user = null;
-        if (!Boolean.TRUE.equals(req.getIsGuest())) {
-            user = userRepository.findById(req.getBookedByUserId())
-                    .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User does not exist"));
-        }
-
         List<CreateBookingItemRequest> requestItems = new ArrayList<>(req.getItems());
         requestItems.sort(Comparator
                 .comparing(CreateBookingItemRequest::getStartTime)
@@ -75,15 +66,17 @@ public class CreateBooking {
             throw new BadRequestException("INVALID_TIME_RANGE", "Time range is invalid");
         }
 
-        OffsetDateTime minTime = requestItems.stream()
-                .map(CreateBookingItemRequest::getStartTime)
-                .min(OffsetDateTime::compareTo)
-                .orElseThrow(() -> new BadRequestException("INVALID_TIME_RANGE", "Items must not be empty"));
+        UserEntity user = null;
+        if (!Boolean.TRUE.equals(req.getIsGuest())) {
+            user = userRepository.findById(req.getBookedByUserId())
+                    .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User does not exist"));
+        }
 
-        OffsetDateTime maxTime = requestItems.stream()
-                .map(CreateBookingItemRequest::getEndTime)
-                .max(OffsetDateTime::compareTo)
-                .orElseThrow(() -> new BadRequestException("INVALID_TIME_RANGE", "Items must not be empty"));
+        OffsetDateTime minTime = requestItems.get(0).getStartTime();
+        OffsetDateTime maxTime = requestItems.get(requestItems.size() - 1).getEndTime();
+        
+        Court court = courtRepository.findById(req.getCourtId())
+                .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court does not exist"));
 
         List<BookingItemEntity> existingItems = bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(
                 req.getCourtId(),
@@ -92,30 +85,19 @@ public class CreateBooking {
                 ALLOWED_STATUSES
         );
 
-        List<CreateBookingItemRequest> acceptedItems = new ArrayList<>();
-        List<ConflictSlotDto> conflictedItems = new ArrayList<>();
+        existingItems.sort(Comparator
+                .comparing(BookingItemEntity::getStartTime)
+                .thenComparing(BookingItemEntity::getEndTime));
 
-        for (CreateBookingItemRequest requestItem : requestItems) {
-            BookingItemEntity overlapped = findFirstOverlap(requestItem, existingItems);
-
-            if (overlapped == null) {
-                acceptedItems.add(requestItem);
-                continue;
-            }
-
-            conflictedItems.add(new ConflictSlotDto(
-                    requestItem.getStartTime(),
-                    requestItem.getEndTime(),
-                    overlapped.getStartTime(),
-                    overlapped.getEndTime()
-            ));
-        }
+        ConflictCheckResult conflictCheck = hasConflict(requestItems, existingItems);
+        List<CreateBookingItemRequest> acceptedItems = conflictCheck.acceptedItems();
+        List<ConflictSlotDto> conflictedItems = conflictCheck.conflictedItems();
 
         if (acceptedItems.isEmpty()) {
             throw new ConflictException(
                     "BOOKING_CONFLICT",
                     "All selected slots are no longer available",
-                    java.util.Map.of("conflictedItems", conflictedItems)
+                    Map.of("conflictedItems", conflictedItems)
             );
         }
 
@@ -163,17 +145,46 @@ public class CreateBooking {
         return bookingMapper.toOrderResponse(savedOrder);
     }
 
-    private BookingItemEntity findFirstOverlap(
-            CreateBookingItemRequest requestItem,
+    private ConflictCheckResult hasConflict(
+            List<CreateBookingItemRequest> requestItems,
             List<BookingItemEntity> existingItems
     ) {
-        for (BookingItemEntity existing : existingItems) {
-            if (isOverlap(requestItem.getStartTime(), requestItem.getEndTime(),
-                    existing.getStartTime(), existing.getEndTime())) {
-                return existing;
+        List<CreateBookingItemRequest> acceptedItems = new ArrayList<>();
+        List<ConflictSlotDto> conflictedItems = new ArrayList<>();
+
+        int i = 0;
+        int j = 0;
+
+        while (i < requestItems.size()) {
+            CreateBookingItemRequest request = requestItems.get(i);
+
+            while (j < existingItems.size()
+                    && !existingItems.get(j).getEndTime().isAfter(request.getStartTime())) {
+                j++;
             }
+
+            if (j < existingItems.size() && isOverlap(
+                    request.getStartTime(),
+                    request.getEndTime(),
+                    existingItems.get(j).getStartTime(),
+                    existingItems.get(j).getEndTime()
+            )) {
+                BookingItemEntity conflict = existingItems.get(j);
+
+                conflictedItems.add(new ConflictSlotDto(
+                        request.getStartTime(),
+                        request.getEndTime(),
+                        conflict.getStartTime(),
+                        conflict.getEndTime()
+                ));
+            } else {
+                acceptedItems.add(request);
+            }
+
+            i++;
         }
-        return null;
+
+        return new ConflictCheckResult(acceptedItems, conflictedItems);
     }
 
     private boolean isOverlap(
@@ -200,6 +211,7 @@ public class CreateBooking {
                 return false;
             }
         }
+
         return true;
     }
 
@@ -208,5 +220,15 @@ public class CreateBooking {
             OffsetDateTime requestedEndTime,
             OffsetDateTime conflictingStartTime,
             OffsetDateTime conflictingEndTime
-    ) {}
+    ) {
+    }
+
+    public record ConflictCheckResult(
+            List<CreateBookingItemRequest> acceptedItems,
+            List<ConflictSlotDto> conflictedItems
+    ) {
+        public boolean hasConflict() {
+            return !conflictedItems.isEmpty();
+        }
+    }
 }

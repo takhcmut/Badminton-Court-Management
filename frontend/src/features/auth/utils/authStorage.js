@@ -1,5 +1,23 @@
 const ACCESS_TOKEN_KEY = "access_token";
 const AUTH_USER_KEY = "auth_user";
+const AUTH_EVENT = "auth-session-changed";
+
+let cachedToken = null;
+let cachedUserRaw = null;
+let cachedSnapshot = {
+  accessToken: "",
+  user: null,
+  roles: [],
+  loggedIn: false,
+};
+
+function emitAuthChanged() {
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+function readStorageValue(key) {
+  return localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? null;
+}
 
 export function saveAuthSession(authData, remember = true) {
   const storage = remember ? localStorage : sessionStorage;
@@ -11,20 +29,16 @@ export function saveAuthSession(authData, remember = true) {
 
   storage.setItem(ACCESS_TOKEN_KEY, authData?.accessToken || "");
   storage.setItem(AUTH_USER_KEY, JSON.stringify(authData?.user || null));
+
+  emitAuthChanged();
 }
 
 export function getAccessToken() {
-  return (
-    localStorage.getItem(ACCESS_TOKEN_KEY) ||
-    sessionStorage.getItem(ACCESS_TOKEN_KEY) ||
-    ""
-  );
+  return readStorageValue(ACCESS_TOKEN_KEY) || "";
 }
 
 export function getCurrentUser() {
-  const raw =
-    localStorage.getItem(AUTH_USER_KEY) ||
-    sessionStorage.getItem(AUTH_USER_KEY);
+  const raw = readStorageValue(AUTH_USER_KEY);
 
   if (!raw) return null;
 
@@ -74,6 +88,12 @@ export function clearAuthSession() {
   localStorage.removeItem(AUTH_USER_KEY);
   sessionStorage.removeItem(ACCESS_TOKEN_KEY);
   sessionStorage.removeItem(AUTH_USER_KEY);
+
+  emitAuthChanged();
+}
+
+export function isAuthenticated() {
+  return !!getAccessToken();
 }
 
 export function getDefaultRouteByRoles(roles = []) {
@@ -81,11 +101,56 @@ export function getDefaultRouteByRoles(roles = []) {
     ? roles.map((x) => String(x).toUpperCase())
     : [];
 
-  if (normalized.includes("OWNER")) return "/owner/courts";
-  if (normalized.includes("STAFF")) return "/owner/courts";
+  if (normalized.includes("ADMIN") || normalized.includes("OWNER")) {
+    return "/owner/courts";
+  }
+
+  if (normalized.includes("STAFF")) {
+    return "/staff/today-bookings";
+  }
+
   return "/courts";
 }
 
-export function isAuthenticated() {
-  return !!getAccessToken();
+export function getAuthSnapshot() {
+  const token = readStorageValue(ACCESS_TOKEN_KEY) || "";
+  const userRaw = readStorageValue(AUTH_USER_KEY);
+
+  if (token === cachedToken && userRaw === cachedUserRaw) {
+    return cachedSnapshot;
+  }
+
+  let user = null;
+  try {
+    user = userRaw ? JSON.parse(userRaw) : null;
+  } catch {
+    user = null;
+  }
+
+  const roles = Array.isArray(user?.roles)
+    ? user.roles.map((x) => String(x).toUpperCase())
+    : [];
+
+  cachedToken = token;
+  cachedUserRaw = userRaw;
+  cachedSnapshot = {
+    accessToken: token,
+    user,
+    roles,
+    loggedIn: !!token,
+  };
+
+  return cachedSnapshot;
+}
+
+export function subscribeAuth(listener) {
+  const handler = () => listener();
+
+  window.addEventListener(AUTH_EVENT, handler);
+  window.addEventListener("storage", handler);
+
+  return () => {
+    window.removeEventListener(AUTH_EVENT, handler);
+    window.removeEventListener("storage", handler);
+  };
 }

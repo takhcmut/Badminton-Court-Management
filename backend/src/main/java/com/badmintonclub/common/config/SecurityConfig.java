@@ -45,19 +45,27 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
 
-                .requestMatchers(HttpMethod.GET, "/api/courts/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
-
-                .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole(
-                    "ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"
-                )
                 .requestMatchers(HttpMethod.GET, "/api/bookings/test-email").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/uploads").hasAnyRole("ADMIN", "STAFF")
+
+                // Court owner/admin/staff/private APIs
                 .requestMatchers(HttpMethod.POST, "/api/courts").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/courts/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/courts/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/courts/*/pricing").hasRole("ADMIN")
+
                 .requestMatchers(HttpMethod.GET, "/api/courts/owner/*").hasRole("ADMIN")
+
+                .requestMatchers(HttpMethod.GET, "/api/courts/my").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/courts/my/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/courts/my/*/availability").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/courts/my-managed-court")
+                    .hasAnyRole("ADMIN", "STAFF")
+
+                // Booking APIs
+                .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole(
+                    "ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"
+                )
                 .requestMatchers(HttpMethod.GET, "/api/booking-items/courts/*")
                     .hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.PATCH, "/api/booking-items/*/status")
@@ -68,6 +76,15 @@ public class SecurityConfig {
                     .hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers(HttpMethod.POST, "/api/booking-orders/invites/*/cancel")
                     .hasAnyRole("ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER")
+
+                .requestMatchers(HttpMethod.POST, "/api/uploads").hasAnyRole("ADMIN", "STAFF")
+
+                // Public / player court APIs
+                .requestMatchers(HttpMethod.GET, "/api/courts").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/courts/filter-options").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/courts/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/courts/*/availability").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/courts/*/pricing").permitAll()
 
                 .anyRequest().authenticated()
             )

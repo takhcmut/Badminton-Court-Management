@@ -39,9 +39,9 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 c.longitude                   AS longitude,
 
                 c.hourly_rate                 AS hourlyRate,
-                COALESCE(prs.min_price, c.hourly_rate) AS minPricePerHour,
-                COALESCE(prs.max_price, c.hourly_rate) AS maxPricePerHour,
-                (COALESCE(prs.rule_count, 0) > 0)      AS hasPricingRules,
+                prs.min_price                 AS minPricePerHour,
+                prs.max_price                 AS maxPricePerHour,
+                (COALESCE(prs.rule_count, 0) > 0) AS hasPricingRules,
 
                 c.is_public                   AS isPublic,
                 c.status                      AS status,
@@ -88,7 +88,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                             jsonb_build_object(
                                 'dayOfWeek', s.day_of_week,
                                 'openTime',  to_char(s.open_time, 'HH24:MI'),
-                                'closeTime', to_char(s.close_time,'HH24:MI')
+                                'closeTime', to_char(s.close_time, 'HH24:MI')
                             )
                             ORDER BY s.day_of_week
                         ),
@@ -100,15 +100,12 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
 
             LEFT JOIN LATERAL (
                 SELECT
-                    MIN(pr.price_per_hour) AS min_price,
-                    MAX(pr.price_per_hour) AS max_price,
-                    COUNT(*)               AS rule_count,
                     COALESCE(
                         jsonb_agg(
                             jsonb_build_object(
                                 'dayOfWeek', pr.day_of_week,
-                                'startTime', to_char(pr.start_time,'HH24:MI'),
-                                'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                                'startTime', to_char(pr.start_time, 'HH24:MI'),
+                                'endTime',   to_char(pr.end_time,   'HH24:MI'),
                                 'pricePerHour', pr.price_per_hour
                             )
                             ORDER BY pr.day_of_week, pr.start_time
@@ -119,15 +116,20 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 WHERE pr.court_id = c.id
             ) prj ON TRUE
 
-            LEFT JOIN (
+            LEFT JOIN LATERAL (
                 SELECT
-                    pr.court_id,
-                    MIN(pr.price_per_hour) AS min_price,
-                    MAX(pr.price_per_hour) AS max_price,
-                    COUNT(*)               AS rule_count
+                    LEAST(
+                        c.hourly_rate,
+                        COALESCE(MIN(pr.price_per_hour), c.hourly_rate)
+                    ) AS min_price,
+                    GREATEST(
+                        c.hourly_rate,
+                        COALESCE(MAX(pr.price_per_hour), c.hourly_rate)
+                    ) AS max_price,
+                    COUNT(pr.court_id) AS rule_count
                 FROM app.court_pricing_rules pr
-                GROUP BY pr.court_id
-            ) prs ON prs.court_id = c.id
+                WHERE pr.court_id = c.id
+            ) prs ON TRUE
 
             WHERE c.owner_user_id = :ownerId
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
@@ -182,9 +184,9 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 c.longitude                   AS longitude,
 
                 c.hourly_rate                 AS hourlyRate,
-                COALESCE(prs.min_price, c.hourly_rate) AS minPricePerHour,
-                COALESCE(prs.max_price, c.hourly_rate) AS maxPricePerHour,
-                (COALESCE(prs.rule_count, 0) > 0)      AS hasPricingRules,
+                prs.min_price                 AS minPricePerHour,
+                prs.max_price                 AS maxPricePerHour,
+                (COALESCE(prs.rule_count, 0) > 0) AS hasPricingRules,
 
                 c.status                      AS status,
                 c.amenities                   AS amenities,
@@ -230,7 +232,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                             jsonb_build_object(
                                 'dayOfWeek', s.day_of_week,
                                 'openTime',  to_char(s.open_time, 'HH24:MI'),
-                                'closeTime', to_char(s.close_time,'HH24:MI')
+                                'closeTime', to_char(s.close_time, 'HH24:MI')
                             )
                             ORDER BY s.day_of_week
                         ),
@@ -242,15 +244,12 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
 
             LEFT JOIN LATERAL (
                 SELECT
-                    MIN(pr.price_per_hour) AS min_price,
-                    MAX(pr.price_per_hour) AS max_price,
-                    COUNT(*)               AS rule_count,
                     COALESCE(
                         jsonb_agg(
                             jsonb_build_object(
                                 'dayOfWeek', pr.day_of_week,
-                                'startTime', to_char(pr.start_time,'HH24:MI'),
-                                'endTime',   to_char(pr.end_time,  'HH24:MI'),
+                                'startTime', to_char(pr.start_time, 'HH24:MI'),
+                                'endTime',   to_char(pr.end_time,   'HH24:MI'),
                                 'pricePerHour', pr.price_per_hour
                             )
                             ORDER BY pr.day_of_week, pr.start_time
@@ -261,15 +260,20 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 WHERE pr.court_id = c.id
             ) prj ON TRUE
 
-            LEFT JOIN (
+            LEFT JOIN LATERAL (
                 SELECT
-                    pr.court_id,
-                    MIN(pr.price_per_hour) AS min_price,
-                    MAX(pr.price_per_hour) AS max_price,
-                    COUNT(*)               AS rule_count
+                    LEAST(
+                        c.hourly_rate,
+                        COALESCE(MIN(pr.price_per_hour), c.hourly_rate)
+                    ) AS min_price,
+                    GREATEST(
+                        c.hourly_rate,
+                        COALESCE(MAX(pr.price_per_hour), c.hourly_rate)
+                    ) AS max_price,
+                    COUNT(pr.court_id) AS rule_count
                 FROM app.court_pricing_rules pr
-                GROUP BY pr.court_id
-            ) prs ON prs.court_id = c.id
+                WHERE pr.court_id = c.id
+            ) prs ON TRUE
 
             WHERE c.is_public = TRUE
               AND c.deleted_at IS NULL
@@ -282,22 +286,27 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
               AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
               AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
               AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
-              AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
-              AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
+              AND (:minRate IS NULL OR prs.min_price >= :minRate)
+              AND (:maxRate IS NULL OR prs.max_price <= :maxRate)
 
             ORDER BY c.created_at DESC, c.id DESC
             """,
         countQuery = """
             SELECT COUNT(*)
             FROM app.courts c
-            LEFT JOIN (
+            LEFT JOIN LATERAL (
                 SELECT
-                    pr.court_id,
-                    MIN(pr.price_per_hour) AS min_price,
-                    MAX(pr.price_per_hour) AS max_price
+                    LEAST(
+                        c.hourly_rate,
+                        COALESCE(MIN(pr.price_per_hour), c.hourly_rate)
+                    ) AS min_price,
+                    GREATEST(
+                        c.hourly_rate,
+                        COALESCE(MAX(pr.price_per_hour), c.hourly_rate)
+                    ) AS max_price
                 FROM app.court_pricing_rules pr
-                GROUP BY pr.court_id
-            ) prs ON prs.court_id = c.id
+                WHERE pr.court_id = c.id
+            ) prs ON TRUE
             WHERE c.is_public = TRUE
               AND c.deleted_at IS NULL
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
@@ -309,8 +318,8 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
               AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
               AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
               AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
-              AND (:minRate IS NULL OR COALESCE(prs.min_price, c.hourly_rate) >= :minRate)
-              AND (:maxRate IS NULL OR COALESCE(prs.max_price, c.hourly_rate) <= :maxRate)
+              AND (:minRate IS NULL OR prs.min_price >= :minRate)
+              AND (:maxRate IS NULL OR prs.max_price <= :maxRate)
             """,
         nativeQuery = true
     )
@@ -355,11 +364,11 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             c.city as city
         from app.courts c
         where c.owner_user_id = :ownerId
-        and c.deleted_at is null
-        and c.status = 'ACTIVE'
+          and c.deleted_at is null
+          and c.status = 'ACTIVE'
         order by c.created_at asc
         limit 1
-    """, nativeQuery = true)
+        """, nativeQuery = true)
     Optional<MyManagedCourtProjection> findManagedCourtByOwnerId(@Param("ownerId") UUID ownerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

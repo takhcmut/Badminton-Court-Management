@@ -9,19 +9,17 @@ import { ScheduleOverviewPage } from "../../features/court/pages/ScheduleOvervie
 import { OwnerBookingsPage } from "../../features/court/pages/OwnerBookingsPage";
 import { LoginPage } from "../../features/auth/pages/LoginPage";
 import { RegisterPage } from "../../features/auth/pages/RegisterPage";
-import {
-  getCurrentUser,
-  getDefaultRouteByRoles,
-  isAuthenticated,
-} from "../../features/auth/utils/authStorage";
+import { getDefaultRouteByRoles } from "../../features/auth/utils/authStorage";
+import { useAuthSession } from "../../shared/hooks/useAuthSession";
 import { RoleRoute } from "./RoleRoute";
 import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
 import { ForgotPasswordPage } from "../../features/auth/pages/AuthPage";
+
 export function AppRoutes() {
-  const loggedIn = isAuthenticated();
-  const user = getCurrentUser();
+  const { loggedIn, user, roles } = useAuthSession();
+
   const homePath = loggedIn
-    ? getDefaultRouteByRoles(user?.roles || [])
+    ? getDefaultRouteByRoles(roles)
     : "/login";
 
   return (
@@ -29,8 +27,9 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      <Route path="/courts" element={<CourtListPage />} />
+      <Route path="/courts" element={<CourtListPage roles={roles} />} />
       <Route path="/courts/:courtId" element={<CourtDetailPage />} />
+
       <Route
         path="/owner/courts"
         element={
@@ -77,22 +76,23 @@ export function AppRoutes() {
       />
 
       <Route
-        path="/courts/:courtId/pricing"
+        path="/owner/courts/:courtId/pricing"
         element={
           <RoleRoute allow={["ADMIN"]}>
             <CourtPricingPage />
           </RoleRoute>
         }
       />
-      
-        <Route
+
+      <Route
         path="/staff/today-bookings"
         element={
-          // <RoleRoute allow={["STAFF"]}>
+          <RoleRoute allow={["STAFF", "ADMIN"]}>
             <StaffCourtBookingsPage />
-          // </RoleRoute>
+          </RoleRoute>
         }
       />
+
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="*" element={<Navigate to={homePath} replace />} />
     </Routes>
