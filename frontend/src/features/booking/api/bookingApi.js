@@ -129,11 +129,16 @@ export async function createCourtBooking(payload) {
       success: true,
       data: unwrapDetails(res?.data),
       message: res?.data?.message || res?.data?.code || "BOOKING_CREATED",
+      code: res?.data?.code || null,
     };
   } catch (err) {
+    const error = extractError(err);
     return {
       success: false,
-      message: extractErrorMessage(err),
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      status: error.status,
     };
   }
 }

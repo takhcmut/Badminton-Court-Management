@@ -1,12 +1,11 @@
 package com.badmintonclub.modules.booking.application;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-
-import static org.apache.commons.lang3.compare.ComparableUtils.max;
 
 import org.springframework.stereotype.Service;
 
@@ -57,7 +56,8 @@ public class CreateBooking {
             throw new BadRequestException("INVALID_TIME_RANGE", "Items must not be empty");
         }
 
-        Court court = courtRepository.findById(req.getCourtId())
+        // lock theo court để chặn race condition
+        Court court = courtRepository.findByIdForUpdate(req.getCourtId())
                 .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court does not exist"));
 
         UserEntity user = null;
@@ -66,8 +66,7 @@ public class CreateBooking {
                     .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User does not exist"));
         }
 
-        List<CreateBookingItemRequest> requestItems = req.getItems();
-
+        List<CreateBookingItemRequest> requestItems = new ArrayList<>(req.getItems());
         requestItems.sort(Comparator
                 .comparing(CreateBookingItemRequest::getStartTime)
                 .thenComparing(CreateBookingItemRequest::getEndTime));
@@ -86,15 +85,38 @@ public class CreateBooking {
                 .max(OffsetDateTime::compareTo)
                 .orElseThrow(() -> new BadRequestException("INVALID_TIME_RANGE", "Items must not be empty"));
 
-        List<BookingItemEntity> existingItems = bookingOrderRepository
-                .getBookingByTimeAndStatusAndCourtId(req.getCourtId(), minTime, maxTime, ALLOWED_STATUSES);
+        List<BookingItemEntity> existingItems = bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(
+                req.getCourtId(),
+                minTime,
+                maxTime,
+                ALLOWED_STATUSES
+        );
 
-        existingItems.sort(Comparator
-                .comparing(BookingItemEntity::getStartTime)
-                .thenComparing(BookingItemEntity::getEndTime));
+        List<CreateBookingItemRequest> acceptedItems = new ArrayList<>();
+        List<ConflictSlotDto> conflictedItems = new ArrayList<>();
 
-        if (hasConflict(requestItems, existingItems)) {
-            throw new ConflictException("INVALID_BOOKING_TIME_RANGE", "Your booking is conflict");
+        for (CreateBookingItemRequest requestItem : requestItems) {
+            BookingItemEntity overlapped = findFirstOverlap(requestItem, existingItems);
+
+            if (overlapped == null) {
+                acceptedItems.add(requestItem);
+                continue;
+            }
+
+            conflictedItems.add(new ConflictSlotDto(
+                    requestItem.getStartTime(),
+                    requestItem.getEndTime(),
+                    overlapped.getStartTime(),
+                    overlapped.getEndTime()
+            ));
+        }
+
+        if (acceptedItems.isEmpty()) {
+            throw new ConflictException(
+                    "BOOKING_CONFLICT",
+                    "All selected slots are no longer available",
+                    java.util.Map.of("conflictedItems", conflictedItems)
+            );
         }
 
         BookingOrderEntity order = BookingOrderEntity.builder()
@@ -105,7 +127,7 @@ public class CreateBooking {
                 .note(req.getNote())
                 .build();
 
-        for (CreateBookingItemRequest item : requestItems) {
+        for (CreateBookingItemRequest item : acceptedItems) {
             BookingItemEntity bookingItem = BookingItemEntity.builder()
                     .court(court)
                     .startTime(item.getStartTime())
@@ -141,32 +163,38 @@ public class CreateBooking {
         return bookingMapper.toOrderResponse(savedOrder);
     }
 
-    private boolean hasConflict(List<? extends TimeRange> a, List<? extends TimeRange> b) {
-        int i = 0, j = 0;
-
-        while (i < a.size() && j < b.size()) {
-            OffsetDateTime start = max(a.get(i).getStartTime(), b.get(j).getStartTime());
-
-            boolean firstEndsEarlier = a.get(i).getEndTime().compareTo(b.get(j).getEndTime()) < 0;
-            OffsetDateTime end;
-
-            if (firstEndsEarlier) {
-                end = a.get(i).getEndTime();
-                i++;
-            } else {
-                end = b.get(j).getEndTime();
-                j++;
-            }
-
-            if (start.compareTo(end) < 0) {
-                return true;
+    private BookingItemEntity findFirstOverlap(
+            CreateBookingItemRequest requestItem,
+            List<BookingItemEntity> existingItems
+    ) {
+        for (BookingItemEntity existing : existingItems) {
+            if (isOverlap(requestItem.getStartTime(), requestItem.getEndTime(),
+                    existing.getStartTime(), existing.getEndTime())) {
+                return existing;
             }
         }
+        return null;
+    }
 
-        return false;
+    private boolean isOverlap(
+            OffsetDateTime start1,
+            OffsetDateTime end1,
+            OffsetDateTime start2,
+            OffsetDateTime end2
+    ) {
+        return start1.isBefore(end2) && end1.isAfter(start2);
     }
 
     private boolean validateTimeRange(List<? extends TimeRange> items) {
+        for (TimeRange item : items) {
+            if (item.getStartTime() == null || item.getEndTime() == null) {
+                return false;
+            }
+            if (!item.getStartTime().isBefore(item.getEndTime())) {
+                return false;
+            }
+        }
+
         for (int i = 1; i < items.size(); i++) {
             if (items.get(i).getStartTime().isBefore(items.get(i - 1).getEndTime())) {
                 return false;
@@ -174,4 +202,11 @@ public class CreateBooking {
         }
         return true;
     }
+
+    public record ConflictSlotDto(
+            OffsetDateTime requestedStartTime,
+            OffsetDateTime requestedEndTime,
+            OffsetDateTime conflictingStartTime,
+            OffsetDateTime conflictingEndTime
+    ) {}
 }

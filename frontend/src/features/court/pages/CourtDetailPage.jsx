@@ -45,6 +45,32 @@ function pad2(value) {
   return String(value).padStart(2, "0");
 }
 
+function isSameInstant(a, b) {
+  if (!a || !b) return false;
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
+function removeConflictedSelectedSlots(prev, conflictedItems = []) {
+  if (!Array.isArray(conflictedItems) || !conflictedItems.length) {
+    return prev;
+  }
+
+  const next = {};
+
+  for (const [dayKey, items] of Object.entries(prev || {})) {
+    next[dayKey] = (items || []).filter((slot) => {
+      return !conflictedItems.some((conflict) => {
+        return (
+          isSameInstant(slot.startIso, conflict.requestedStartTime) &&
+          isSameInstant(slot.endIso, conflict.requestedEndTime)
+        );
+      });
+    });
+  }
+
+  return next;
+}
+
 function addDays(baseDate, days) {
   const d = new Date(baseDate);
   d.setDate(d.getDate() + days);
@@ -102,6 +128,32 @@ function formatDateTimeDisplay(value) {
 
   const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
   return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute}`;
+}
+
+function formatTimeDisplay(value) {
+  const normalized = ensureOffsetDateTime(value);
+  if (!normalized) return "";
+
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return "";
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${map.hour}:${map.minute}`;
+}
+
+function formatSlotRange(startIso, endIso, fallbackStart = "", fallbackEnd = "") {
+  const start = formatTimeDisplay(startIso) || fallbackStart || "";
+  const end = formatTimeDisplay(endIso) || fallbackEnd || "";
+
+  if (start && end) return `${start} - ${end}`;
+  return start || end || "";
 }
 
 function buildDays() {
@@ -426,6 +478,23 @@ export function CourtDetailPage() {
     return "";
   };
 
+  const refreshSlotsForSelectedDay = async () => {
+    if (!courtId || !selectedDayKey) return;
+
+    setLoadingSlots(true);
+    const refreshed = await getCourtAvailability(courtId, selectedDayKey);
+
+    if (refreshed?.success) {
+      const items = Array.isArray(refreshed?.data?.slots) ? refreshed.data.slots : [];
+      setSlots(items.map((x) => normalizeAvailabilitySlot(x, selectedDayKey)));
+      setErrorSlots("");
+    } else {
+      setErrorSlots(refreshed?.message || "Failed to load time slots");
+    }
+
+    setLoadingSlots(false);
+  };
+
   const handleSubmitBooking = async () => {
     setBookingMessage("");
     setBookingError("");
@@ -452,29 +521,32 @@ export function CourtDetailPage() {
     };
 
     setSubmittingBooking(true);
-    console.log("BOOKING PAYLOAD", JSON.stringify(payload, null, 2));
 
     const res = await createCourtBooking(payload);
 
     setSubmittingBooking(false);
 
     if (!res?.success) {
+      const conflictedItems = res?.details?.conflictedItems || [];
+
+      if (res?.status === 409 && conflictedItems.length) {
+        setSelectedSlotsByDay((prev) => removeConflictedSelectedSlots(prev, conflictedItems));
+        await refreshSlotsForSelectedDay();
+
+        const conflictCount = conflictedItems.length;
+        setBookingError(
+          `${conflictCount} selected slot${conflictCount > 1 ? "s were" : " was"} just booked by another account. Conflicted slots were removed. Please review and submit again.`
+        );
+        return;
+      }
+
       setBookingError(res?.message || "Booking failed");
       return;
     }
 
     setBookingMessage("Booking created successfully.");
     setSelectedSlotsByDay({});
-
-    if (courtId && selectedDayKey) {
-      setLoadingSlots(true);
-      const refreshed = await getCourtAvailability(courtId, selectedDayKey);
-      if (refreshed?.success) {
-        const items = Array.isArray(refreshed?.data?.slots) ? refreshed.data.slots : [];
-        setSlots(items.map((x) => normalizeAvailabilitySlot(x, selectedDayKey)));
-      }
-      setLoadingSlots(false);
-    }
+    await refreshSlotsForSelectedDay();
   };
 
   return (
@@ -604,17 +676,11 @@ export function CourtDetailPage() {
                   >
                     <div>
                       <div className={styles.slotTime}>
-                        {slot.time || formatDateTimeDisplay(slot.startIso)}
+                        {formatTimeDisplay(slot.startIso) || slot.time || ""}
                       </div>
 
                       <div className={styles.slotSubTime}>
-                        {slot.endTime ||
-                          (slot.endIso
-                            ? new Date(slot.endIso).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
-                            : "")}
+                        {formatTimeDisplay(slot.endIso) || slot.endTime || ""}
                       </div>
 
                       <div className={styles.slotPriceSmall}>
@@ -691,11 +757,7 @@ export function CourtDetailPage() {
                   <div key={slot.id} className={styles.selectedItem}>
                     <div>
                       <div className={styles.selectedItemTime}>
-                        {formatDateTimeDisplay(slot.startIso)} -{" "}
-                        {new Date(slot.endIso).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {`${formatDateTimeDisplay(slot.startIso)} - ${formatTimeDisplay(slot.endIso)}`}
                       </div>
                       <div className={styles.selectedItemPrice}>
                         {formatPriceVnd(slot.price)}

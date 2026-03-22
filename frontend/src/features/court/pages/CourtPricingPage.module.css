@@ -379,6 +379,22 @@
   flex-shrink: 0;
 }
 
+.errorBanner {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff1f0;
+  border: 1px solid #ffccc7;
+  color: #cf1322;
+  font-size: 14px;
+}
+
+.fieldError {
+  margin-top: 6px;
+  color: #cf1322;
+  font-size: 13px;
+}
+
 @media (max-width: 1024px) {
   .grid {
     grid-template-columns: 1fr;
