@@ -9,7 +9,9 @@ import { IconEdit } from "../components/icons/IconEdit";
 import { IconStar } from "../components/icons/IconStar";
 import { IconTrash } from "../components/icons/IconTrash";
 import { CourtHeader } from "../components/CourtHeader";
-import { deleteCourt, getCourtsForOwner, getCourtFilterOptions } from "../api/courtApi";
+import { getCourtFilterOptions } from "../api/publicCourtApi";
+import { deleteCourt } from "../api/courtCommandApi";
+import { getCourtsForOwner } from "../api/ownerCourtApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { IconFilter } from "../components/icons/IconFilter";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
@@ -404,7 +406,7 @@ export function OwnerListPage() {
   };
 
   const onManageSlots = (court) => {
-    navigate(`/courts/${court.id}/pricing`);
+    navigate(`/owner/courts/${court.id}/pricing`);
   };
 
   const onViewBookings = (court) => {

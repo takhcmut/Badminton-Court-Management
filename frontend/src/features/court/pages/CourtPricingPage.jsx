@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getCourtPricingDetail, saveCourtPricing } from "../api/courtApi";
+import { getCourtPricingDetail, saveCourtPricing } from "../api/courtPricingApi";
 import { CourtHeader } from "../components/CourtHeader";
 import { CourtFooter } from "../components/CourtFooter";
 import { IconTrash } from "../components/icons/IconTrash";
@@ -156,7 +156,6 @@ export default function CourtPricingPage() {
 
         return data;
       } catch (error) {
-        console.error("Failed to load pricing details", error);
         setFormError("Failed to load pricing details.");
         throw error;
       } finally {
@@ -434,7 +433,6 @@ export default function CourtPricingPage() {
 
       alert("Pricing saved successfully.");
     } catch (error) {
-      console.error("Failed to save pricing", error);
       setFormError(
         error?.response?.data?.message ||
           error?.response?.data?.details ||
@@ -466,7 +464,7 @@ export default function CourtPricingPage() {
           <button
             type="button"
             className={styles.backLink}
-            onClick={() => navigate("/courts")}
+            onClick={() => navigate("/owner/courts")}
           >
             ← Back to Courts
           </button>

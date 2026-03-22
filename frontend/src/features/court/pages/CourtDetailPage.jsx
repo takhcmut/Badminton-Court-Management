@@ -4,7 +4,7 @@ import { Container } from "../../../shared/components/Container";
 import {
   getCourtAvailability,
   getCourtDetail,
-} from "../api/courtApi";
+} from "../api/publicCourtApi";
 import {
   createCourtBooking,
   mergeContinuousBookingItems

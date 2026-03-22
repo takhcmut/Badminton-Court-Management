@@ -1,23 +1,34 @@
-import { Navigate } from "react-router-dom";
-import {
-  getCurrentUser,
-  getDefaultRouteByRoles,
-  isAuthenticated,
-} from "../../features/auth/utils/authStorage";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuthSession } from "../../shared/hooks/useAuthSession";
+import { getDefaultRouteByRoles } from "../../features/auth/utils/authStorage";
 
 export function RoleRoute({ allow = [], children }) {
-  const loggedIn = isAuthenticated();
-  const user = getCurrentUser();
-  const roles = user?.roles || [];
+  const location = useLocation();
+  const { loggedIn, roles } = useAuthSession();
+
+  const normalizedRoles = Array.isArray(roles)
+    ? roles.map((r) => String(r).toUpperCase())
+    : [];
+
+  const normalizedAllow = Array.isArray(allow)
+    ? allow.map((r) => String(r).toUpperCase())
+    : [];
 
   if (!loggedIn) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  const allowed = allow.some((role) => roles.includes(role));
+  const allowed = normalizedAllow.some((role) =>
+    normalizedRoles.includes(role)
+  );
 
   if (!allowed) {
-    return <Navigate to={getDefaultRouteByRoles(roles)} replace />;
+    return (
+      <Navigate
+        to={getDefaultRouteByRoles(normalizedRoles)}
+        replace
+      />
+    );
   }
 
   return children;

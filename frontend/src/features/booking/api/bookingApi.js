@@ -1,19 +1,9 @@
 import { http } from "../../../shared/api/http";
-
-function unwrapDetails(payload) {
-  if (!payload) return null;
-  return payload.details ?? payload.data ?? payload.result ?? payload;
-}
-
-function extractErrorMessage(err) {
-  const msg =
-    err?.response?.data?.message ||
-    err?.response?.data?.error ||
-    err?.response?.data?.details ||
-    err?.message;
-
-  return typeof msg === "string" ? msg : "Something went wrong";
-}
+import {
+  extractError,
+  extractErrorMessage,
+  unwrapDetails,
+} from "../../../shared/utils/courtApiHelper";
 
 function toIsoStringSafe(value) {
   if (!value) return null;
@@ -133,6 +123,7 @@ export async function createCourtBooking(payload) {
     };
   } catch (err) {
     const error = extractError(err);
+
     return {
       success: false,
       message: error.message,

@@ -1,34 +1,8 @@
 import { http } from "../../../shared/api/http";
-
-function unwrapDetails(payload) {
-  if (!payload) return null;
-  return payload.details ?? payload.data ?? payload.result ?? payload;
-}
-
-function extractErrorMessage(err) {
-  const data = err?.response?.data;
-
-  if (typeof data?.message === "string" && data.message.trim()) {
-    return data.message;
-  }
-
-  if (typeof data?.error === "string" && data.error.trim()) {
-    return data.error;
-  }
-
-  if (typeof data?.details === "string" && data.details.trim()) {
-    return data.details;
-  }
-
-  if (Array.isArray(data?.errors) && data.errors.length > 0) {
-    const first = data.errors[0];
-    if (typeof first === "string") return first;
-    if (typeof first?.message === "string") return first.message;
-    if (typeof first?.defaultMessage === "string") return first.defaultMessage;
-  }
-
-  return err?.message || "Something went wrong";
-}
+import {
+  extractErrorMessage,
+  unwrapDetails,
+} from "../../../shared/utils/courtApiHelper";
 
 export async function login(payload) {
   try {

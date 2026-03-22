@@ -4,6 +4,7 @@ import styles from "./CourtUpsertLayout.module.css";
 import { CourtHeader } from "./CourtHeader";
 import { CourtFooter } from "./CourtFooter";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
+
 const DEFAULT_AMENITIES = [
   "Air Conditioned",
   "Parking",
@@ -16,7 +17,7 @@ const DEFAULT_AMENITIES = [
   "WiFi",
 ];
 
-const VN_API_V2 = "https://provinces.open-api.vn/api/v2"; // sau sáp nhập 07/2025
+const VN_API_V2 = "https://provinces.open-api.vn/api/v2";
 
 function uniqKeepOrder(list) {
   const seen = new Set();
@@ -31,14 +32,13 @@ function uniqKeepOrder(list) {
   return out;
 }
 
-// backend Map<String,Object> -> string[]
 function amenitiesMapToSelectedList(map) {
   if (!map || typeof map !== "object") return [];
   return Object.entries(map)
     .filter(([, v]) => v === true || v === "true" || v === 1)
     .map(([k]) => String(k));
 }
-// string[] -> backend Map<String,Object>
+
 function selectedListToAmenitiesMap(list) {
   const out = {};
   for (const label of list || []) {
@@ -59,16 +59,36 @@ const normName = (s) =>
     .toLowerCase()
     .replace(/\s+/g, " ");
 
+function isRemoteUrl(value) {
+  if (typeof value !== "string") return false;
+  const s = value.trim();
+  if (!s) return false;
+  if (s.startsWith("blob:")) return false;
+  if (s.startsWith("data:")) return false;
+  return s.startsWith("http://") || s.startsWith("https://");
+}
+
+function isTimeHHmm(s) {
+  return typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
+}
+
+function timeToMinutes(hhmm) {
+  if (!isTimeHHmm(hhmm)) return null;
+  const [h, m] = hhmm.split(":").map((x) => Number(x));
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
 export default function CourtUpsertLayout({
   title = "Edit Court",
   subtitle = "Update court information and settings",
   submitText = "Update Court",
-  initialValues = null, // { id, name, addressLine, ward, district, city, hourlyRate, amenities, photos }
-  onSubmit, // async (backendPayload) => {success,...}
-  uploadImage, // async (file) => url
+  initialValues = null,
+  onSubmit,
+  uploadImage,
 }) {
   const navigate = useNavigate();
-  // ====== amenities init ======
+
   const initialSelected = useMemo(() => {
     return uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
   }, [initialValues?.amenities]);
@@ -77,56 +97,58 @@ export default function CourtUpsertLayout({
     return uniqKeepOrder([...DEFAULT_AMENITIES, ...initialSelected]);
   }, [initialSelected]);
 
-  // ====== VN admin data (v2) ======
   const [vnLoading, setVnLoading] = useState(false);
   const [vnError, setVnError] = useState("");
-  const [provinces, setProvinces] = useState([]); // [{code,name,wards:[{code,name,...}]}]
+  const [provinces, setProvinces] = useState([]);
   const [wardsByProvince, setWardsByProvince] = useState([]);
 
-  // ====== form ======
   const [form, setForm] = useState(() => ({
     courtName: initialValues?.name ?? "",
     provinceCode: "",
     wardCode: "",
-
     addressLine: initialValues?.addressLine ?? "",
     district: initialValues?.district ?? "",
-
     basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
-    // demo thôi
     openTime: initialValues?.openTime ?? "06:00",
     closeTime: initialValues?.closeTime ?? "22:00",
   }));
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
 
-  // ====== photos ======
-  const [photoFiles, setPhotoFiles] = useState([]); // File[]
-  const [photoPreviewUrls, setPhotoPreviewUrls] = useState(() => {
-    // ưu tiên initialValues.photos; fallback các field cũ nếu có
+  // Ảnh cũ lấy từ backend
+  const [existingPhotoUrls, setExistingPhotoUrls] = useState(() => {
     const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
     const legacy =
       initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
-    const merged = uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]);
-    return merged; // string[]
+    return uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isRemoteUrl);
   });
+
+  // Ảnh mới user vừa chọn
+  const [newPhotos, setNewPhotos] = useState([]);
+  // [{ file, previewUrl }]
+
   const [uploading, setUploading] = useState(false);
 
-  // ====== amenities ======
+  const photoPreviewUrls = useMemo(() => {
+    return [
+      ...existingPhotoUrls,
+      ...newPhotos.map((item) => item.previewUrl).filter(Boolean),
+    ];
+  }, [existingPhotoUrls, newPhotos]);
+
   const [amenities, setAmenities] = useState(() => initialAmenities);
   const [selectedAmenities, setSelectedAmenities] = useState(() => initialSelected);
   const [customAmenity, setCustomAmenity] = useState("");
+  const [fieldErr, setFieldErr] = useState({});
 
-  // ====== initialValues sync ======
   useEffect(() => {
-
     setForm((prev) => ({
       ...prev,
       courtName: initialValues?.name ?? "",
       addressLine: initialValues?.addressLine ?? "",
       district: initialValues?.district ?? "",
       basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
-
       openTime: initialValues?.openTime ?? prev.openTime ?? "06:00",
       closeTime: initialValues?.closeTime ?? prev.closeTime ?? "22:00",
     }));
@@ -135,25 +157,37 @@ export default function CourtUpsertLayout({
     setSelectedAmenities(selected);
     setAmenities(uniqKeepOrder([...DEFAULT_AMENITIES, ...selected]));
 
-    // reset photos state
-    setPhotoFiles([]);
+    setNewPhotos((prev) => {
+      prev.forEach((item) => {
+        try {
+          if (item?.previewUrl?.startsWith("blob:")) {
+            URL.revokeObjectURL(item.previewUrl);
+          }
+        } catch {}
+      });
+      return [];
+    });
+
     const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
     const legacy =
       initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
-    const nextPreview = uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]);
 
-    setPhotoPreviewUrls(nextPreview);
+    setExistingPhotoUrls(
+      uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isRemoteUrl)
+    );
   }, [initialValues]);
 
-  // Fetch provinces+wards (v2, depth=2)
   useEffect(() => {
     let mounted = true;
+
     (async () => {
       setVnLoading(true);
       setVnError("");
+
       try {
         const res = await fetch(`${VN_API_V2}/?depth=2`);
         if (!res.ok) throw new Error(`VN API error: ${res.status}`);
+
         const data = await res.json();
 
         const mapped = (Array.isArray(data) ? data : [])
@@ -172,7 +206,6 @@ export default function CourtUpsertLayout({
           }))
           .filter((p) => p.code && p.name);
 
-
         if (!mounted) return;
         setProvinces(mapped);
       } catch (e) {
@@ -182,6 +215,7 @@ export default function CourtUpsertLayout({
         if (mounted) setVnLoading(false);
       }
     })();
+
     return () => {
       mounted = false;
     };
@@ -190,18 +224,14 @@ export default function CourtUpsertLayout({
   useEffect(() => {
     if (!initialValues) return;
     if (!provinces.length) return;
+    if (form.provinceCode || form.wardCode) return;
 
     const initCity = normName(initialValues?.city);
     const initWard = normName(initialValues?.ward);
 
-    // đã set rồi thì thôi (tránh user đang đổi bị giật)
-    if (form.provinceCode || form.wardCode) return;
-
-    // tìm province theo name
     const p = provinces.find((x) => normName(x.name) === initCity);
     const provinceCode = p?.code || "";
 
-    // tìm ward theo name trong province đó
     let wardCode = "";
     if (p && initWard) {
       const w = (p.wards || []).find((x) => normName(x.name) === initWard);
@@ -213,10 +243,8 @@ export default function CourtUpsertLayout({
       provinceCode,
       wardCode,
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialValues, provinces]);
+  }, [initialValues, provinces, form.provinceCode, form.wardCode]);
 
-  // when province changes => update ward list + reset ward
   useEffect(() => {
     const pc = String(form.provinceCode || "");
 
@@ -234,11 +262,27 @@ export default function CourtUpsertLayout({
     if (wc && !wards.some((w) => w.code === wc)) {
       setForm((prev) => ({ ...prev, wardCode: "" }));
     }
-  }, [form.provinceCode, provinces]);
+  }, [form.provinceCode, form.wardCode, provinces]);
+
+  useEffect(() => {
+    return () => {
+      newPhotos.forEach((item) => {
+        try {
+          if (item?.previewUrl?.startsWith("blob:")) {
+            URL.revokeObjectURL(item.previewUrl);
+          }
+        } catch {}
+      });
+    };
+  }, [newPhotos]);
 
   const setField = (key) => (e) => {
     const value = e.target.value;
     setForm((prev) => ({ ...prev, [key]: value }));
+
+    if (fieldErr[key]) {
+      setFieldErr((prev) => ({ ...prev, [key]: "" }));
+    }
   };
 
   const isSelected = (label) => selectedAmenities.includes(label);
@@ -270,69 +314,50 @@ export default function CourtUpsertLayout({
     return w?.name || "";
   };
 
-  // ===== photos handlers =====
   const onPickPhotos = (fileList) => {
     const files = Array.from(fileList || []).filter(Boolean);
     const onlyImages = files.filter((f) => f.type?.startsWith("image/"));
+
     if (onlyImages.length !== files.length) {
       alert("Some selected files are not images. Please choose only image files (jpg/png/webp).");
     }
 
-    // limit total 50 (previewUrls + newFiles)
-    const remain = Math.max(0, 50 - photoPreviewUrls.length - photoFiles.length);
+    const currentCount = existingPhotoUrls.length + newPhotos.length;
+    const remain = Math.max(0, 50 - currentCount);
     const picked = onlyImages.slice(0, remain);
 
     if (!picked.length) return;
 
-    setPhotoFiles((prev) => {
-      const next = [...prev, ...picked];
-      return next;
-    });
+    const items = picked.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
 
-    const newPreviews = picked.map((f) => URL.createObjectURL(f));
-    setPhotoPreviewUrls((prev) => {
-      const next = uniqKeepOrder([...prev, ...newPreviews]);
-      return next;
-    });
+    setNewPhotos((prev) => [...prev, ...items]);
+
+    if (fieldErr.photos) {
+      setFieldErr((prev) => ({ ...prev, photos: "" }));
+    }
   };
 
   const removePhotoAt = (idx) => {
-    setPhotoPreviewUrls((prev) => {
-      const next = prev.slice();
-      const removed = next.splice(idx, 1)[0];
-      setPhotoFiles((files) => {
-        const fileIdx = files.findIndex((f) => false);
+    if (idx < existingPhotoUrls.length) {
+      setExistingPhotoUrls((prev) => prev.filter((_, i) => i !== idx));
+      return;
+    }
 
-        if (fileIdx >= 0) {
-          const copy = files.slice();
-          copy.splice(fileIdx, 1);
-          return copy;
-        }
-        return files;
-      });
+    const newIdx = idx - existingPhotoUrls.length;
 
-      // revoke objectURL nếu là blob:
-      if (typeof removed === "string" && removed.startsWith("blob:")) {
+    setNewPhotos((prev) => {
+      const target = prev[newIdx];
+      if (target?.previewUrl?.startsWith("blob:")) {
         try {
-          URL.revokeObjectURL(removed);
-        } catch (e) {
-        }
+          URL.revokeObjectURL(target.previewUrl);
+        } catch {}
       }
-
-      return next;
+      return prev.filter((_, i) => i !== newIdx);
     });
   };
-
-  function isTimeHHmm(s) {
-    return typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
-  }
-
-  function timeToMinutes(hhmm) {
-    if (!isTimeHHmm(hhmm)) return null;
-    const [h, m] = hhmm.split(":").map((x) => Number(x));
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    return h * 60 + m;
-  }
 
   const validate = () => {
     const e = {};
@@ -341,7 +366,6 @@ export default function CourtUpsertLayout({
     if (!String(form.provinceCode || "").trim()) e.provinceCode = "Please select a province.";
     if (!String(form.wardCode || "").trim()) e.wardCode = "Please select a ward.";
     if (!String(form.addressLine || "").trim()) e.addressLine = "Please enter an address.";
-    
 
     const money = toNumberMoney(form.basePrice);
     if (money == null || money < 0) e.basePrice = "Base price must be a number ≥ 0.";
@@ -360,14 +384,13 @@ export default function CourtUpsertLayout({
     if (om != null && cm != null && om >= cm) {
       e.closeTime = "Closing time must be later than opening time.";
     }
-    const totalPhotos = Array.isArray(photoPreviewUrls) ? photoPreviewUrls.length : 0;
+
+    const totalPhotos = photoPreviewUrls.length;
     if (totalPhotos <= 0) e.photos = "Please upload at least 1 photo.";
-    if ((photoPreviewUrls?.length || 0) > 50) e.photos = "You can upload up to 50 photos.";
+    if (totalPhotos > 50) e.photos = "You can upload up to 50 photos.";
 
     return e;
   };
-
-  const [fieldErr, setFieldErr] = useState({});
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -385,7 +408,8 @@ export default function CourtUpsertLayout({
       const wardName = resolveWardName(form.provinceCode, form.wardCode);
 
       let uploadedUrls = [];
-      if (photoFiles.length) {
+
+      if (newPhotos.length) {
         if (!uploadImage) {
           alert("uploadImage(file) is not provided, so photos cannot be uploaded.");
           return;
@@ -394,9 +418,8 @@ export default function CourtUpsertLayout({
         try {
           setUploading(true);
 
-          for (const f of photoFiles) {
-
-            const url = await uploadImage(f);
+          for (const item of newPhotos) {
+            const url = await uploadImage(item.file);
             if (url) uploadedUrls.push(String(url).trim());
           }
         } catch (err) {
@@ -407,27 +430,12 @@ export default function CourtUpsertLayout({
         }
       }
 
-      uploadedUrls = uploadedUrls.filter((u) => {
-        const s = String(u || "").trim();
-        if (!s) return false;
-        if (s.startsWith("data:")) return false;
-        if (s.startsWith("blob:")) return false;
-        return s.startsWith("http://") || s.startsWith("https://");
-      });
-
-      const existingUrls = (photoPreviewUrls || []).filter((u) => {
-        if (typeof u !== "string") return false;
-        const s = u.trim();
-        if (!s) return false;
-        if (s.startsWith("blob:")) return false;
-        if (s.startsWith("data:")) return false;
-        return s.startsWith("http://") || s.startsWith("https://");
-      });
-
+      uploadedUrls = uploadedUrls.filter(isRemoteUrl);
+      const existingUrls = existingPhotoUrls.filter(isRemoteUrl);
       const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
 
       const backendPayload = {
-        ownerUserId: getCurrentUserId(),
+        ownerUserId: initialValues?.ownerUserId ?? getCurrentUserId(),
         name: String(form.courtName || "").trim(),
         addressLine: String(form.addressLine || "").trim(),
         ward: wardName,
@@ -439,9 +447,15 @@ export default function CourtUpsertLayout({
         openTime: String(form.openTime || "06:00"),
         closeTime: String(form.closeTime || "22:00"),
         amenities: selectedListToAmenitiesMap(selectedAmenities),
-        isPublic: true,
-        status: "ACTIVE",
+        isPublic: initialValues?.isPublic ?? true,
+        status: initialValues?.status ?? "ACTIVE",
+
+        // field mới
         photos,
+
+        // field cũ để tương thích list/detail cũ
+        coverPhotoUrl: photos[0] || "",
+        imageUrl: photos[0] || "",
       };
 
       const result = await onSubmit?.(backendPayload);
@@ -455,7 +469,6 @@ export default function CourtUpsertLayout({
     } catch (err) {
       alert("Something went wrong.");
     } finally {
-
       submitLockRef.current = false;
       setIsSubmitting(false);
     }
@@ -488,7 +501,6 @@ export default function CourtUpsertLayout({
             if (isSubmitting && e.key === "Enter") e.preventDefault();
           }}
         >
-          {/* Basic Information */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Basic Information</div>
 
@@ -529,7 +541,9 @@ export default function CourtUpsertLayout({
                   </select>
 
                   {!!vnError && <div className={styles.fieldErr}>{vnError}</div>}
-                  {!!fieldErr.provinceCode && <div className={styles.fieldErr}>{fieldErr.provinceCode}</div>}
+                  {!!fieldErr.provinceCode && (
+                    <div className={styles.fieldErr}>{fieldErr.provinceCode}</div>
+                  )}
                 </div>
 
                 <div className={styles.field}>
@@ -583,7 +597,6 @@ export default function CourtUpsertLayout({
                 />
               </div>
 
-              {/* Photo Upload */}
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="photoInput">
                   Photos <span className={styles.req}>*</span>
@@ -595,7 +608,10 @@ export default function CourtUpsertLayout({
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={(ev) => onPickPhotos(ev.target.files)}
+                  onChange={(ev) => {
+                    onPickPhotos(ev.target.files);
+                    ev.target.value = "";
+                  }}
                 />
 
                 <label
@@ -634,7 +650,7 @@ export default function CourtUpsertLayout({
 
                 {!!fieldErr.photos && <div className={styles.fieldErr}>{fieldErr.photos}</div>}
 
-                {!!photoPreviewUrls?.length && (
+                {!!photoPreviewUrls.length && (
                   <div className={styles.photoGrid}>
                     {photoPreviewUrls.map((url, idx) => (
                       <div key={`${url}-${idx}`} className={styles.photoItem}>
@@ -655,7 +671,6 @@ export default function CourtUpsertLayout({
             </div>
           </section>
 
-          {/* Pricing & Hours */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Pricing &amp; Operating Hours</div>
 
@@ -706,7 +721,6 @@ export default function CourtUpsertLayout({
             </div>
           </section>
 
-          {/* Amenities */}
           <section className={styles.card}>
             <div className={styles.cardTitle}>Amenities &amp; Features</div>
 

@@ -12,19 +12,54 @@ const AMENITY_LABELS = [
 ];
 
 function buildTags(amenities = {}) {
-  const enabled = AMENITY_LABELS.filter((a) => Boolean(amenities?.[a.key])).map((a) => a.label);
+  const enabled = AMENITY_LABELS
+    .filter((a) => Boolean(amenities?.[a.key]))
+    .map((a) => a.label);
+
   const shown = enabled.slice(0, 3);
   const rest = enabled.length - shown.length;
+
   return { shown, rest };
 }
 
-function pickFromPrice(court) {
-  const v =
-    court?.minPricePerHour ??
-    court?.baseHourlyRate ??
-    court?.maxPricePerHour ??
-    0;
-  return Number(v) || 0;
+function toSafeNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function getPriceDisplay(court) {
+  const hourlyRate = toSafeNumber(court?.hourlyRate);
+  const minPrice = toSafeNumber(court?.minPricePerHour);
+  const maxPrice = toSafeNumber(court?.maxPricePerHour);
+
+  const hasMin = minPrice > 0;
+  const hasMax = maxPrice > 0;
+
+  if (hasMin && hasMax && minPrice !== maxPrice) {
+    return {
+      label: "Price",
+      value: `${formatVndCompact(minPrice)} - ${formatVndCompact(maxPrice)}`,
+    };
+  }
+
+  if (hasMin) {
+    return {
+      label: "Price",
+      value: formatVndCompact(minPrice),
+    };
+  }
+
+  if (hasMax) {
+    return {
+      label: "Price",
+      value: formatVndCompact(maxPrice),
+    };
+  }
+
+  return {
+    label: "Price",
+    value: formatVndCompact(hourlyRate || 0),
+  };
 }
 
 const STATUS_META = {
@@ -40,17 +75,16 @@ function getStatusMeta(status) {
 
 export function CourtCard({ court, onBook }) {
   const photoUrl = court?.coverPhotoUrl;
-
   const tags = useMemo(() => buildTags(court?.amenities), [court?.amenities]);
+  const priceDisplay = useMemo(() => getPriceDisplay(court), [court]);
 
-  const rating = Number(court?.rating ?? 0);
-  const totalReviews = Number(court?.totalReviews ?? 0);
+  const rating = toSafeNumber(court?.rating);
+  const totalReviews = toSafeNumber(court?.totalReviews);
 
-  const fromPrice = pickFromPrice(court);
-  const addressText = [
-    court?.addressLine,
-    court?.district,
-  ].filter(Boolean).join(", ");
+  const addressText = [court?.addressLine, court?.district]
+    .filter(Boolean)
+    .join(", ");
+
   const st = getStatusMeta(court?.status);
   const canBook = String(court?.status || "").toUpperCase() === "ACTIVE";
 
@@ -67,7 +101,9 @@ export function CourtCard({ court, onBook }) {
           loading="lazy"
         />
 
-        <span className={`${styles.statusBadge} ${styles[st.cls]}`}>{st.label}</span>
+        <span className={`${styles.statusBadge} ${styles[st.cls]}`}>
+          {st.label}
+        </span>
       </div>
 
       <div className={styles.cardBody}>
@@ -90,25 +126,32 @@ export function CourtCard({ court, onBook }) {
               {t}
             </span>
           ))}
+
           {tags.rest > 0 && <span className={styles.tag}>+{tags.rest}</span>}
 
-          {tags.shown.length === 0 && tags.rest === 0 && Number.isFinite(court?.amenitiesCount) && (
-            <span className={styles.tag}>{court.amenitiesCount} amenities</span>
-          )}
+          {tags.shown.length === 0 &&
+            tags.rest === 0 &&
+            Number.isFinite(Number(court?.amenitiesCount)) && (
+              <span className={styles.tag}>
+                {Number(court.amenitiesCount)} amenities
+              </span>
+            )}
         </div>
 
         <div className={styles.cardFooter}>
           <div>
-            <span className={styles.priceLabel}>From</span>
+            <span className={styles.priceLabel}>{priceDisplay.label}</span>
             <span className={styles.priceValue}>
-              {formatVndCompact(fromPrice)}
+              {priceDisplay.value}
               <span className={styles.priceUnit}>/hour</span>
             </span>
           </div>
 
           <button
             type="button"
-            className={`${styles.btnBook} ${canBook ? styles.btnBookActive : styles.btnBookDisabled}`}
+            className={`${styles.btnBook} ${
+              canBook ? styles.btnBookActive : styles.btnBookDisabled
+            }`}
             disabled={!canBook}
             title={!canBook ? "Court is not available for booking" : "Book now"}
             onClick={() => {
