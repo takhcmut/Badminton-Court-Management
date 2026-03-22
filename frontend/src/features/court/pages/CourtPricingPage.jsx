@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getCourtPricingDetail, saveCourtPricing } from "../api/courtApi";
 import { CourtHeader } from "../components/CourtHeader";
@@ -24,9 +24,11 @@ const STATUS_LABEL = {
   IN_PROGRESS: "In Progress",
 };
 
+const MAX_ALLOWED_TIME = "22:59";
+
 function createEmptyRule() {
   return {
-    id: Date.now() + Math.random(),
+    id: `${Date.now()}-${Math.random()}`,
     startTime: "",
     endTime: "",
     multiplier: 1,
@@ -45,6 +47,54 @@ function formatRuleTitle(rule) {
   return `Rule ${start} - ${end}`;
 }
 
+function parseTimeToMinutes(value) {
+  if (!value || typeof value !== "string" || !value.includes(":")) return null;
+
+  const [hour, minute] = value.split(":").map(Number);
+
+  if (
+    Number.isNaN(hour) ||
+    Number.isNaN(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return null;
+  }
+
+  return hour * 60 + minute;
+}
+
+function isUuid(value) {
+  return typeof value === "string" && /^[0-9a-fA-F-]{36}$/.test(value);
+}
+
+function normalizeRuleForCompare(rule) {
+  return {
+    id: isUuid(rule.id) ? rule.id : null,
+    startTime: rule.startTime || "",
+    endTime: rule.endTime || "",
+    multiplier: Number(rule.multiplier),
+    activeDays: Array.isArray(rule.activeDays) ? [...rule.activeDays].sort() : [],
+  };
+}
+
+function buildComparableSnapshot({ basePrice, openingTime, closingTime, pricingRules }) {
+  return JSON.stringify({
+    basePrice: Number(basePrice),
+    openingTime: openingTime || "",
+    closingTime: closingTime || "",
+    pricingRules: (Array.isArray(pricingRules) ? pricingRules : [])
+      .map(normalizeRuleForCompare)
+      .sort((a, b) => {
+        const left = `${a.startTime}|${a.endTime}|${a.multiplier}|${a.activeDays.join(",")}|${a.id ?? ""}`;
+        const right = `${b.startTime}|${b.endTime}|${b.multiplier}|${b.activeDays.join(",")}|${b.id ?? ""}`;
+        return left.localeCompare(right);
+      }),
+  });
+}
+
 export default function CourtPricingPage() {
   const navigate = useNavigate();
   const { courtId } = useParams();
@@ -60,40 +110,119 @@ export default function CourtPricingPage() {
   const [pricingRules, setPricingRules] = useState([]);
   const [schedulePreview, setSchedulePreview] = useState([]);
 
-  useEffect(() => {
-    async function loadData() {
+  const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [initialSnapshot, setInitialSnapshot] = useState("");
+
+  const MAX_ALLOWED_MINUTES = useMemo(
+    () => parseTimeToMinutes(MAX_ALLOWED_TIME),
+    []
+  );
+
+  const loadPricingDetail = useCallback(
+    async ({ silent = false } = {}) => {
       try {
-        setLoading(true);
+        if (!silent) {
+          setLoading(true);
+        }
+
         const res = await getCourtPricingDetail(courtId);
         const data = res?.data || {};
-        console.log("court pricing detail =", data);
+
+        const loadedBasePrice = data.basePrice ?? 0;
+        const loadedOpeningTime = data.openingTime || "";
+        const loadedClosingTime = data.closingTime || "";
+        const loadedRules = Array.isArray(data.pricingRules) ? data.pricingRules : [];
+        const loadedPreview = Array.isArray(data.schedulePreview) ? data.schedulePreview : [];
 
         setCourtName(data.courtName || "");
         setRole(data.role || "OWNER");
-        setBasePrice(data.basePrice || 0);
-        setOpeningTime(data.openingTime || "");
-        setClosingTime(data.closingTime || "");
-        setPricingRules(Array.isArray(data.pricingRules) ? data.pricingRules : []);
-        setSchedulePreview(Array.isArray(data.schedulePreview) ? data.schedulePreview : []);
-      } catch (error) {
-        console.error("load pricing detail failed", error);
-      } finally {
-        setLoading(false);
-      }
-    }
+        setBasePrice(loadedBasePrice);
+        setOpeningTime(loadedOpeningTime);
+        setClosingTime(loadedClosingTime);
+        setPricingRules(loadedRules);
+        setSchedulePreview(loadedPreview);
+        setFieldErrors({});
+        setFormError("");
 
-    loadData();
-  }, [courtId]);
+        setInitialSnapshot(
+          buildComparableSnapshot({
+            basePrice: loadedBasePrice,
+            openingTime: loadedOpeningTime,
+            closingTime: loadedClosingTime,
+            pricingRules: loadedRules,
+          })
+        );
+
+        return data;
+      } catch (error) {
+        console.error("Failed to load pricing details", error);
+        setFormError("Failed to load pricing details.");
+        throw error;
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [courtId]
+  );
+
+  useEffect(() => {
+    loadPricingDetail();
+  }, [loadPricingDetail]);
+
+  const currentSnapshot = useMemo(() => {
+    return buildComparableSnapshot({
+      basePrice,
+      openingTime,
+      closingTime,
+      pricingRules,
+    });
+  }, [basePrice, openingTime, closingTime, pricingRules]);
+
+  const hasChanges = currentSnapshot !== initialSnapshot;
+
+  const clearRuleErrors = (ruleId) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((key) => {
+        if (key.startsWith(`rule-${ruleId}-`)) {
+          delete next[key];
+        }
+      });
+      return next;
+    });
+  };
 
   const handleRuleChange = (ruleId, field, value) => {
+    setFormError("");
+    clearRuleErrors(ruleId);
+
     setPricingRules((prev) =>
-      prev.map((rule) =>
-        rule.id === ruleId ? { ...rule, [field]: value } : rule
-      )
+      prev.map((rule) => {
+        if (rule.id !== ruleId) return rule;
+
+        if (field === "multiplier") {
+          if (value === "") {
+            return { ...rule, multiplier: "" };
+          }
+
+          const numericValue = Number(value);
+          if (Number.isNaN(numericValue)) return rule;
+
+          return { ...rule, multiplier: numericValue };
+        }
+
+        return { ...rule, [field]: value };
+      })
     );
   };
 
   const handleToggleDay = (ruleId, dayKey) => {
+    setFormError("");
+    clearRuleErrors(ruleId);
+
     setPricingRules((prev) =>
       prev.map((rule) => {
         if (rule.id !== ruleId) return rule;
@@ -112,23 +241,174 @@ export default function CourtPricingPage() {
   };
 
   const handleAddRule = () => {
+    setFormError("");
     setPricingRules((prev) => [...prev, createEmptyRule()]);
   };
 
   const handleDeleteRule = (ruleId) => {
+    setFormError("");
+    clearRuleErrors(ruleId);
     setPricingRules((prev) => prev.filter((rule) => rule.id !== ruleId));
   };
 
   const normalizedRules = useMemo(() => {
-    return pricingRules.map((rule) => ({
-      ...rule,
-      activeDays: Array.isArray(rule.activeDays) ? rule.activeDays : [],
-      multiplier: Number(rule.multiplier || 0),
-      previewPrice: Number(basePrice || 0) * Number(rule.multiplier || 0),
-    }));
+    return pricingRules.map((rule) => {
+      const multiplier = Number(rule.multiplier);
+      const safeMultiplier = Number.isNaN(multiplier) ? 0 : multiplier;
+
+      return {
+        ...rule,
+        activeDays: Array.isArray(rule.activeDays) ? rule.activeDays : [],
+        multiplier: rule.multiplier,
+        previewPrice: Number(basePrice || 0) * safeMultiplier,
+      };
+    });
   }, [pricingRules, basePrice]);
 
+  const validateForm = () => {
+    const errors = {};
+
+    const basePriceValue = Number(basePrice);
+    if (basePrice === "" || Number.isNaN(basePriceValue) || basePriceValue < 0) {
+      errors.basePrice = "Base price must be greater than or equal to 0.";
+    }
+
+    const openingMinutes = parseTimeToMinutes(openingTime);
+    const closingMinutes = parseTimeToMinutes(closingTime);
+
+    if (openingMinutes == null) {
+      errors.openingTime = "Opening time is invalid.";
+    } else if (openingMinutes > MAX_ALLOWED_MINUTES) {
+      errors.openingTime = "Opening time must not be later than 22:59.";
+    }
+
+    if (closingMinutes == null) {
+      errors.closingTime = "Closing time is invalid.";
+    } else if (closingMinutes > MAX_ALLOWED_MINUTES) {
+      errors.closingTime = "Closing time must not be later than 22:59.";
+    }
+
+    if (
+      openingMinutes != null &&
+      closingMinutes != null &&
+      openingMinutes < MAX_ALLOWED_MINUTES + 1 &&
+      closingMinutes < MAX_ALLOWED_MINUTES + 1 &&
+      openingMinutes >= closingMinutes
+    ) {
+      errors.operatingHours = "Opening time must be earlier than closing time.";
+    }
+
+    const rangesByDay = {};
+
+    pricingRules.forEach((rule) => {
+      const startMinutes = parseTimeToMinutes(rule.startTime);
+      const endMinutes = parseTimeToMinutes(rule.endTime);
+      const multiplierValue = Number(rule.multiplier);
+
+      if (startMinutes == null) {
+        errors[`rule-${rule.id}-startTime`] = "Start time is required.";
+      } else if (startMinutes > MAX_ALLOWED_MINUTES) {
+        errors[`rule-${rule.id}-startTime`] =
+          "Start time must not be later than 22:59.";
+      }
+
+      if (endMinutes == null) {
+        errors[`rule-${rule.id}-endTime`] = "End time is required.";
+      } else if (endMinutes > MAX_ALLOWED_MINUTES) {
+        errors[`rule-${rule.id}-endTime`] =
+          "End time must not be later than 22:59.";
+      }
+
+      if (
+        rule.multiplier === "" ||
+        Number.isNaN(multiplierValue) ||
+        multiplierValue < 1
+      ) {
+        errors[`rule-${rule.id}-multiplier`] =
+          "Price multiplier must be greater than or equal to 1.";
+      }
+
+      if (
+        startMinutes != null &&
+        endMinutes != null &&
+        startMinutes <= MAX_ALLOWED_MINUTES &&
+        endMinutes <= MAX_ALLOWED_MINUTES &&
+        startMinutes >= endMinutes
+      ) {
+        errors[`rule-${rule.id}-range`] =
+          "Start time must be earlier than end time.";
+      }
+
+      if (
+        openingMinutes != null &&
+        closingMinutes != null &&
+        startMinutes != null &&
+        endMinutes != null &&
+        openingMinutes <= MAX_ALLOWED_MINUTES &&
+        closingMinutes <= MAX_ALLOWED_MINUTES &&
+        startMinutes <= MAX_ALLOWED_MINUTES &&
+        endMinutes <= MAX_ALLOWED_MINUTES &&
+        (startMinutes < openingMinutes || endMinutes > closingMinutes)
+      ) {
+        errors[`rule-${rule.id}-outsideHours`] =
+          "This rule must be within the court operating hours.";
+      }
+
+      const activeDays = Array.isArray(rule.activeDays) ? rule.activeDays : [];
+
+      activeDays.forEach((day) => {
+        if (
+          startMinutes == null ||
+          endMinutes == null ||
+          startMinutes > MAX_ALLOWED_MINUTES ||
+          endMinutes > MAX_ALLOWED_MINUTES
+        ) {
+          return;
+        }
+
+        if (!rangesByDay[day]) {
+          rangesByDay[day] = [];
+        }
+
+        const overlap = rangesByDay[day].some(
+          (oldRange) =>
+            startMinutes < oldRange.endMinutes && oldRange.startMinutes < endMinutes
+        );
+
+        if (overlap) {
+          errors[`rule-${rule.id}-overlap`] =
+            `This rule overlaps with another rule on ${day}.`;
+        }
+
+        rangesByDay[day].push({
+          startMinutes,
+          endMinutes,
+        });
+      });
+    });
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      setFormError("Please fix the invalid fields before saving.");
+      return false;
+    }
+
+    setFormError("");
+    return true;
+  };
+
   const handleSave = async () => {
+    if (!hasChanges) {
+      setFormError("No changes to save.");
+      return;
+    }
+
+    const isValid = validateForm();
+    if (!isValid) {
+      return;
+    }
+
     try {
       setSaving(true);
 
@@ -140,10 +420,7 @@ export default function CourtPricingPage() {
         openingTime,
         closingTime,
         pricingRules: pricingRules.map((rule) => ({
-          id:
-            typeof rule.id === "string" && /^[0-9a-fA-F-]{36}$/.test(rule.id)
-              ? rule.id
-              : undefined,
+          id: isUuid(rule.id) ? rule.id : undefined,
           startTime: rule.startTime,
           endTime: rule.endTime,
           multiplier: Number(rule.multiplier),
@@ -151,15 +428,17 @@ export default function CourtPricingPage() {
         })),
       };
 
-      const res = await saveCourtPricing(courtId, payload);
-      console.log("save pricing success", res);
-      alert("Save pricing successfully");
+      await saveCourtPricing(courtId, payload);
+
+      await loadPricingDetail({ silent: true });
+
+      alert("Pricing saved successfully.");
     } catch (error) {
-      console.error("save pricing failed", error);
-      alert(
+      console.error("Failed to save pricing", error);
+      setFormError(
         error?.response?.data?.message ||
           error?.response?.data?.details ||
-          "Save pricing failed"
+          "Failed to save pricing."
       );
     } finally {
       setSaving(false);
@@ -199,6 +478,8 @@ export default function CourtPricingPage() {
             </div>
           </div>
 
+          {formError && <div className={styles.errorBanner}>{formError}</div>}
+
           <div className={styles.grid}>
             <section className={styles.leftColumn}>
               <div className={styles.card}>
@@ -209,10 +490,21 @@ export default function CourtPricingPage() {
                   min="0"
                   className={styles.input}
                   value={basePrice}
-                  onChange={(e) => setBasePrice(e.target.value)}
+                  onChange={(e) => {
+                    setFormError("");
+                    setFieldErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.basePrice;
+                      return next;
+                    });
+                    setBasePrice(e.target.value);
+                  }}
                 />
+                {fieldErrors.basePrice && (
+                  <p className={styles.fieldError}>{fieldErrors.basePrice}</p>
+                )}
                 <p className={styles.helperText}>
-                  This is your default hourly rate. Pricing rules below will modify
+                  This is the default hourly rate. The pricing rules below will modify
                   this base price.
                 </p>
               </div>
@@ -255,6 +547,7 @@ export default function CourtPricingPage() {
                               type="time"
                               className={styles.input}
                               value={rule.startTime}
+                              max={MAX_ALLOWED_TIME}
                               onChange={(e) =>
                                 handleRuleChange(rule.id, "startTime", e.target.value)
                               }
@@ -264,11 +557,38 @@ export default function CourtPricingPage() {
                               type="time"
                               className={styles.input}
                               value={rule.endTime}
+                              max={MAX_ALLOWED_TIME}
                               onChange={(e) =>
                                 handleRuleChange(rule.id, "endTime", e.target.value)
                               }
                             />
                           </div>
+
+                          {fieldErrors[`rule-${rule.id}-startTime`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-startTime`]}
+                            </p>
+                          )}
+                          {fieldErrors[`rule-${rule.id}-endTime`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-endTime`]}
+                            </p>
+                          )}
+                          {fieldErrors[`rule-${rule.id}-range`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-range`]}
+                            </p>
+                          )}
+                          {fieldErrors[`rule-${rule.id}-outsideHours`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-outsideHours`]}
+                            </p>
+                          )}
+                          {fieldErrors[`rule-${rule.id}-overlap`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-overlap`]}
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -283,6 +603,11 @@ export default function CourtPricingPage() {
                               handleRuleChange(rule.id, "multiplier", e.target.value)
                             }
                           />
+                          {fieldErrors[`rule-${rule.id}-multiplier`] && (
+                            <p className={styles.fieldError}>
+                              {fieldErrors[`rule-${rule.id}-multiplier`]}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -308,7 +633,7 @@ export default function CourtPricingPage() {
                       </div>
 
                       <div className={styles.previewBox}>
-                        Final price: {formatPriceVnd(rule.previewPrice)}
+                        Final Price: {formatPriceVnd(rule.previewPrice)}
                       </div>
                     </div>
                   ))}
@@ -325,8 +650,21 @@ export default function CourtPricingPage() {
                       type="time"
                       className={styles.input}
                       value={openingTime}
-                      onChange={(e) => setOpeningTime(e.target.value)}
+                      max={MAX_ALLOWED_TIME}
+                      onChange={(e) => {
+                        setFormError("");
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.openingTime;
+                          delete next.operatingHours;
+                          return next;
+                        });
+                        setOpeningTime(e.target.value);
+                      }}
                     />
+                    {fieldErrors.openingTime && (
+                      <p className={styles.fieldError}>{fieldErrors.openingTime}</p>
+                    )}
                   </div>
 
                   <div>
@@ -335,10 +673,27 @@ export default function CourtPricingPage() {
                       type="time"
                       className={styles.input}
                       value={closingTime}
-                      onChange={(e) => setClosingTime(e.target.value)}
+                      max={MAX_ALLOWED_TIME}
+                      onChange={(e) => {
+                        setFormError("");
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.closingTime;
+                          delete next.operatingHours;
+                          return next;
+                        });
+                        setClosingTime(e.target.value);
+                      }}
                     />
+                    {fieldErrors.closingTime && (
+                      <p className={styles.fieldError}>{fieldErrors.closingTime}</p>
+                    )}
                   </div>
                 </div>
+
+                {fieldErrors.operatingHours && (
+                  <p className={styles.fieldError}>{fieldErrors.operatingHours}</p>
+                )}
               </div>
             </section>
 
@@ -380,6 +735,10 @@ export default function CourtPricingPage() {
                   {!saving && <IconSave className={styles.buttonIcon} />}
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
+
+                {!hasChanges && !saving && (
+                  <p className={styles.helperText}>No unsaved changes.</p>
+                )}
               </div>
             </aside>
           </div>

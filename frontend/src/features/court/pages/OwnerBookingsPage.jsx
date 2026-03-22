@@ -287,12 +287,12 @@ export function OwnerBookingsPage() {
   const onAssignStaff = async () => {
     const actorId = getCurrentUserId();
     if (!actorId) {
-      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      alert("Current user not found. Please sign in again.");
       return;
     }
 
     if (!courtId || !selectedStaffId) {
-      alert("Vui lòng chọn staff.");
+      alert("Please select a staff member.");
       return;
     }
 
@@ -307,13 +307,13 @@ export function OwnerBookingsPage() {
       });
 
       if (!res?.success) {
-        throw new Error(res?.message || "Assign staff failed");
+        throw new Error(res?.message || "Failed to assign staff");
       }
 
       await loadAssignedStaff();
       closeAssignModal();
     } catch (error) {
-      alert(error?.message || "Assign staff failed");
+      alert(error?.message || "Failed to assign staff");
     } finally {
       setAssignSubmitting(false);
     }
@@ -322,11 +322,11 @@ export function OwnerBookingsPage() {
   const onDeactivateStaff = async (assignmentId) => {
     const actorId = getCurrentUserId();
     if (!actorId) {
-      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      alert("Current user not found. Please sign in again.");
       return;
     }
 
-    const ok = window.confirm("Deactivate staff assignment này?");
+    const ok = window.confirm("Do you want to deactivate this staff assignment?");
     if (!ok) return;
 
     try {
@@ -339,12 +339,12 @@ export function OwnerBookingsPage() {
       });
 
       if (!res?.success) {
-        throw new Error(res?.message || "Deactivate staff failed");
+        throw new Error(res?.message || "Failed to deactivate staff");
       }
 
       await loadAssignedStaff();
     } catch (error) {
-      alert(error?.message || "Deactivate staff failed");
+      alert(error?.message || "Failed to deactivate staff");
     } finally {
       setStaffActionLoadingId(null);
     }
@@ -360,7 +360,7 @@ export function OwnerBookingsPage() {
 
     const actorUserId = getCurrentUserId();
     if (!actorUserId) {
-      alert("Không tìm thấy người dùng hiện tại. Vui lòng đăng nhập lại.");
+      alert("Current user not found. Please sign in again.");
       return;
     }
 
@@ -373,13 +373,13 @@ export function OwnerBookingsPage() {
       const res = await updateBookingItemStatus(row.bookingItemId, payload);
 
       if (!res?.success) {
-        throw new Error(res?.message || "Update booking item status failed");
+        throw new Error(res?.message || "Failed to update booking item status");
       }
 
       await loadBookings();
     } catch (error) {
       console.error("Failed to update booking item status", error);
-      alert(error?.message || "Update booking item status failed");
+      alert(error?.message || "Failed to update booking item status");
     } finally {
       setActionLoadingId(null);
     }

@@ -16,28 +16,28 @@ import lombok.Setter;
 @Setter
 public class CreateBookingRequest {
 
-    @NotNull(message = "Sân không được để trống")
+    @NotNull(message = "Court must not be empty")
     private UUID courtId;
 
     private UUID bookedByUserId;
 
-    @NotNull(message = "Trạng thái khách vãng lai không được để trống")
+    @NotNull(message = "Guest status must not be empty")
     private Boolean isGuest;
 
-    @Size(max = 150, message = "Tên khách không được vượt quá 150 ký tự")
+    @Size(max = 150, message = "Guest name must not exceed 150 characters")
     private String guestName;
 
-    @Size(max = 20, message = "Số điện thoại khách không được vượt quá 20 ký tự")
+    @Size(max = 20, message = "Guest phone number must not exceed 20 characters")
     private String guestPhone;
 
-    @Size(max = 1000, message = "Ghi chú không được vượt quá 1000 ký tự")
+    @Size(max = 1000, message = "Note must not exceed 1000 characters")
     private String note;
 
     @Valid
-    @NotEmpty(message = "Danh sách khung giờ đặt không được rỗng")
+    @NotEmpty(message = "Booking slot list must not be empty")
     private List<CreateBookingItemRequest> items = new ArrayList<>();
 
-    @AssertTrue(message = "Thông tin người đặt không hợp lệ")
+    @AssertTrue(message = "Invalid booker information")
     public boolean isBookerInfoValid() {
         if (Boolean.TRUE.equals(isGuest)) {
             return guestName != null && !guestName.isBlank()

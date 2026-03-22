@@ -1,4 +1,5 @@
 package com.badmintonclub.common.request.booking;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
@@ -13,22 +14,22 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class CreateBookingItemRequest implements TimeRange{
+public class CreateBookingItemRequest implements TimeRange {
 
-    @NotNull(message = "Thời gian bắt đầu không được để trống")
+    @NotNull(message = "Start time must not be empty")
     private OffsetDateTime startTime;
 
-    @NotNull(message = "Thời gian kết thúc không được để trống")
+    @NotNull(message = "End time must not be empty")
     private OffsetDateTime endTime;
 
-    @Size(max = 1000, message = "Ghi chú khung giờ không được vượt quá 1000 ký tự")
+    @Size(max = 1000, message = "Slot note must not exceed 1000 characters")
     private String note;
 
-    @NotNull(message = "Giá không được nhỏ hơn không")
-    @DecimalMin(value = "0", inclusive = true, message = "Giá không được nhỏ hơn 0")
+    @NotNull(message = "Price must not be empty")
+    @DecimalMin(value = "0", inclusive = true, message = "Price must not be less than 0")
     private BigDecimal price;
 
-    @AssertTrue(message = "Thời gian bắt đầu phải nhỏ hơn thời gian kết thúc")
+    @AssertTrue(message = "Start time must be before end time")
     public boolean isTimeRangeValid() {
         if (startTime == null || endTime == null) {
             return true;

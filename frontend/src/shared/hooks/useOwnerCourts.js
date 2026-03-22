@@ -18,7 +18,7 @@ export function useOwnerCourts({ page = 1, limit = 50 } = {}) {
         setItems(res?.data?.items || []);
       } catch (e) {
         if (!alive) return;
-        setError(e?.message || "Có lỗi xảy ra.");
+        setError(e?.message || "Something went wrong");
       } finally {
         if (!alive) return;
         setLoading(false);

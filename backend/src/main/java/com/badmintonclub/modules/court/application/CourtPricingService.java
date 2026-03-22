@@ -1,8 +1,29 @@
 package com.badmintonclub.modules.court.application;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.exception.NotFoundException;
-import com.badmintonclub.modules.court.domain.model.*;
+import com.badmintonclub.common.request.CourtPricingSaveRequest;
+import com.badmintonclub.common.request.PricingRuleSaveItem;
+import com.badmintonclub.common.response.CourtPricingDetailResponse;
+import com.badmintonclub.modules.court.domain.model.PricingRuleViewItem;
+import com.badmintonclub.modules.court.domain.model.SchedulePreviewItem;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtPricingRule;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtSchedule;
@@ -11,19 +32,6 @@ import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepos
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtScheduleRepository;
 
 import jakarta.transaction.Transactional;
-
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import com.badmintonclub.common.request.CourtPricingSaveRequest;
-import com.badmintonclub.common.request.PricingRuleSaveItem;
-import com.badmintonclub.common.response.CourtPricingDetailResponse;
 
 @Service
 public class CourtPricingService {
@@ -51,8 +59,8 @@ public class CourtPricingService {
         List<CourtSchedule> schedules = courtScheduleRepository.findByCourtIdOrderByDayOfWeekAsc(courtId);
         List<CourtPricingRule> rules = courtPricingRuleRepository.findByCourtIdOrderByDayOfWeekAscStartTimeAsc(courtId);
 
-        LocalTime openTime = null;
-        LocalTime closeTime = null;
+        LocalTime openTime;
+        LocalTime closeTime;
 
         if (!schedules.isEmpty()) {
             CourtSchedule first = schedules.get(0);
@@ -103,18 +111,22 @@ public class CourtPricingService {
             .orElseThrow(() -> new NotFoundException("404", "Court not found with id: " + courtId));
 
         if (court.getOwnerUserId() == null) {
-            throw new BadRequestException("400", "Court owner không hợp lệ");
+            throw new BadRequestException("400", "Invalid court owner");
         }
 
         if (!court.getOwnerUserId().equals(request.getOwnerId())) {
-            throw new BadRequestException("400", "ownerId không khớp với chủ sân");
+            throw new BadRequestException("400", "ownerId does not match court owner");
+        }
+
+        if (request.getBasePrice() == null || request.getBasePrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("400", "basePrice must be greater than or equal to 0");
         }
 
         LocalTime openingTime = parseTime(request.getOpeningTime(), "openingTime");
         LocalTime closingTime = parseTime(request.getClosingTime(), "closingTime");
 
         if (!openingTime.isBefore(closingTime)) {
-            throw new BadRequestException("400", "openingTime phải nhỏ hơn closingTime");
+            throw new BadRequestException("400", "openingTime must be earlier than closingTime");
         }
 
         validateRules(request, openingTime, closingTime);
@@ -135,32 +147,49 @@ public class CourtPricingService {
         for (int i = 0; i < rules.size(); i++) {
             PricingRuleSaveItem rule = rules.get(i);
 
+            if (rule.getMultiplier() == null || rule.getMultiplier().compareTo(BigDecimal.ONE) < 0) {
+                throw new BadRequestException(
+                    "400",
+                    "pricingRules[" + i + "].multiplier must be greater than or equal to 1"
+                );
+            }
+
             LocalTime start = parseTime(rule.getStartTime(), "pricingRules[" + i + "].startTime");
             LocalTime end = parseTime(rule.getEndTime(), "pricingRules[" + i + "].endTime");
 
             if (!start.isBefore(end)) {
-                throw new BadRequestException("400", "pricingRules[" + i + "] có startTime phải nhỏ hơn endTime");
+                throw new BadRequestException(
+                    "400",
+                    "pricingRules[" + i + "] startTime must be earlier than endTime"
+                );
             }
 
             if (start.isBefore(openingTime) || end.isAfter(closingTime)) {
                 throw new BadRequestException(
                     "400",
-                    "pricingRules[" + i + "] phải nằm trong khung giờ mở cửa của sân"
+                    "pricingRules[" + i + "] must be within the court operating hours"
                 );
             }
 
-            for (String day : rule.getActiveDays()) {
-                String normalizedDay = normalizeDay(day);
-                List<TimeRange> existing = rangesByDay.computeIfAbsent(normalizedDay, k -> new ArrayList<>());
+            List<String> activeDays = rule.getActiveDays();
+            if (activeDays == null) {
+                continue;
+            }
 
+            for (String day : activeDays) {
+                String normalizedDay = normalizeDay(day);
+
+                List<TimeRange> existing = rangesByDay.computeIfAbsent(normalizedDay, k -> new ArrayList<>());
                 TimeRange current = new TimeRange(start, end);
+
                 boolean overlap = existing.stream().anyMatch(old -> old.overlaps(current));
                 if (overlap) {
                     throw new BadRequestException(
                         "400",
-                        "pricingRules[" + i + "] bị chồng thời gian trên ngày " + normalizedDay
+                        "pricingRules[" + i + "] overlaps another rule on " + normalizedDay
                     );
                 }
+
                 existing.add(current);
             }
         }
@@ -197,7 +226,12 @@ public class CourtPricingService {
             BigDecimal finalPrice = basePrice.multiply(item.getMultiplier())
                 .setScale(2, RoundingMode.HALF_UP);
 
-            for (String dayKey : item.getActiveDays()) {
+            List<String> activeDays = item.getActiveDays();
+            if (activeDays == null || activeDays.isEmpty()) {
+                continue;
+            }
+
+            for (String dayKey : activeDays) {
                 CourtPricingRule entity = new CourtPricingRule();
                 entity.setCourtId(courtId);
                 entity.setDayOfWeek(toDayOfWeek(dayKey));
@@ -217,15 +251,17 @@ public class CourtPricingService {
         BigDecimal basePrice,
         List<CourtPricingRule> rules
     ) {
+        short today = currentDayOfWeekKey();
+
         List<CourtPricingRule> todayRules = rules.stream()
-            .filter(r -> Objects.equals(r.getDayOfWeek(), (short) 1))
+            .filter(r -> Objects.equals(r.getDayOfWeek(), today))
             .sorted(Comparator.comparing(CourtPricingRule::getStartTime))
             .toList();
 
         List<SchedulePreviewItem> items = new ArrayList<>();
         LocalTime cursor = openTime;
 
-        while (!cursor.isAfter(closeTime)) {
+        while (cursor.isBefore(closeTime)) {
             BigDecimal price = resolvePriceForTime(cursor, basePrice, todayRules);
 
             items.add(SchedulePreviewItem.builder()
@@ -238,6 +274,18 @@ public class CourtPricingService {
         }
 
         return items;
+    }
+
+    private short currentDayOfWeekKey() {
+        return switch (LocalDate.now().getDayOfWeek()) {
+            case SUNDAY -> 0;
+            case MONDAY -> 1;
+            case TUESDAY -> 2;
+            case WEDNESDAY -> 3;
+            case THURSDAY -> 4;
+            case FRIDAY -> 5;
+            case SATURDAY -> 6;
+        };
     }
 
     private BigDecimal resolvePriceForTime(LocalTime time, BigDecimal basePrice, List<CourtPricingRule> rules) {
@@ -264,13 +312,13 @@ public class CourtPricingService {
         try {
             return LocalTime.parse(value, HM);
         } catch (Exception e) {
-            throw new BadRequestException("400", field + " phải đúng định dạng HH:mm");
+            throw new BadRequestException("400", field + " must match HH:mm format");
         }
     }
 
     private String normalizeDay(String day) {
         if (day == null) {
-            throw new BadRequestException("400", "activeDays không được chứa giá trị null");
+            throw new BadRequestException("400", "activeDays must not contain null values");
         }
         return day.trim().toUpperCase();
     }
@@ -286,7 +334,7 @@ public class CourtPricingService {
             case "SAT" -> 6;
             default -> throw new BadRequestException(
                 "400",
-                "activeDays chỉ nhận: MON, TUE, WED, THU, FRI, SAT, SUN"
+                "activeDays only accepts: MON, TUE, WED, THU, FRI, SAT, SUN"
             );
         };
     }
@@ -300,7 +348,7 @@ public class CourtPricingService {
             case 4 -> "THU";
             case 5 -> "FRI";
             case 6 -> "SAT";
-            default -> throw new BadRequestException("400", "day_of_week không hợp lệ: " + dayOfWeek);
+            default -> throw new BadRequestException("400", "Invalid day_of_week: " + dayOfWeek);
         };
     }
 

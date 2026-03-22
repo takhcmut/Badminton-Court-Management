@@ -121,7 +121,7 @@ export function CourtListPage({ role = "GUEST" }) {
           });
         }
       } catch (e) {
-        if (!cancelled) setError(e?.message || "Có lỗi xảy ra");
+        if (!cancelled) setError(e?.message || "Something went wrong.");
       } finally {
         if (!cancelled) setLoading(false);
       }

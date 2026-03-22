@@ -1,22 +1,25 @@
 package com.badmintonclub.modules.court.infrastructure.persistence.jpa;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
 import com.badmintonclub.modules.booking.domain.model.CourtCityDistrictWardProjection;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.staff.infrastructure.persistence.projection.MyManagedCourtProjection;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface CourtRepository extends JpaRepository<Court, UUID>, CourtRepositoryCustom {
@@ -358,4 +361,8 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         limit 1
     """, nativeQuery = true)
     Optional<MyManagedCourtProjection> findManagedCourtByOwnerId(@Param("ownerId") UUID ownerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Court c where c.id = :courtId")
+    Optional<Court> findByIdForUpdate(@Param("courtId") UUID courtId);
 }
