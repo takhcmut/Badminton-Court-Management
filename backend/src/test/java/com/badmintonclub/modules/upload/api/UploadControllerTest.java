@@ -1,7 +1,6 @@
 package com.badmintonclub.modules.upload.api;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -57,7 +56,7 @@ class UploadControllerTest {
                 .url("http://localhost:8080/uploads/image.png")
                 .build();
 
-        when(uploadService.uploadImage(any(), anyString())).thenReturn(mockResponse);
+        when(uploadService.uploadImage(any())).thenReturn(mockResponse);
 
         mockMvc.perform(multipart("/api/uploads")
                 .file(file))
