@@ -36,7 +36,6 @@ steps:
         exit 1
       }
 
-      Write-Host "Setting JAVA_HOME to $javaHome"
       Write-Host "##vso[task.setvariable variable=JAVA_HOME]$javaHome"
       Write-Host "##vso[task.prependpath]$javaHome\bin"
 
@@ -64,18 +63,25 @@ steps:
       npm run build
     displayName: "Build frontend"
 
-  - script: |
-      cd backend
-      mvnw.cmd clean verify
+  - powershell: |
+      .\mvnw.cmd clean verify
+    workingDirectory: backend
     displayName: "Test and build backend"
 
   - powershell: |
       git config --global user.email "azure-pipeline@local"
       git config --global user.name "Azure Pipeline"
 
-      git remote remove github 2>$null
-      git remote add github "https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git"
+      $repoUrl = "https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git"
+      $remoteExists = git remote | Select-String "^github$"
 
+      if ($remoteExists) {
+        git remote set-url github $repoUrl
+      } else {
+        git remote add github $repoUrl
+      }
+
+      git remote -v
       git push github HEAD:main
     displayName: "Push to GitHub for Render deploy"
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
