@@ -1,0 +1,760 @@
+{
+  "info": {
+    "_postman_id": "8bbbbbbb-1111-2222-3333-444444444444",
+    "name": "Court API - Pricing and Availability Tests",
+    "description": "API tests for Court Pricing and Availability functionality.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Setup - Create court for pricing/availability tests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Setup response has court id', function () {",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.details).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('pricing_test_court_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f\",\n  \"name\": \"Pricing Test Court\",\n  \"addressLine\": \"102 Pricing Street\",\n  \"ward\": \"Ward 1\",\n  \"district\": \"District 1\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7769,\n  \"longitude\": 106.7009,\n  \"hourlyRate\": 100000,\n  \"openTime\": \"06:00:00\",\n  \"closeTime\": \"22:00:00\",\n  \"amenities\": {\n    \"wifi\": true\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pricing and Availability",
+      "item": [
+        {
+          "name": "TC01 - Get court availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response contains valid availability data', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('date');",
+                  "    pm.expect(jsonData.details).to.have.property('slots');",
+                  "    pm.expect(jsonData.details.slots).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/availability?date=2099-03-16",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2099-03-16"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Get court availability without date (Validation Error)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Should return VALIDATION_ERROR or BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['VALIDATION_ERROR', 'BAD_REQUEST']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/availability",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "availability"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Get court pricing details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response contains pricing data', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('basePrice');",
+                  "    pm.expect(jsonData.details).to.have.property('openingTime');",
+                  "    pm.expect(jsonData.details).to.have.property('closingTime');",
+                  "    pm.expect(jsonData.details).to.have.property('pricingRules');",
+                  "    pm.expect(jsonData.details.pricingRules).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Update court pricing rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Pricing updated successfully', function () {",
+                  "    pm.expect(jsonData.status).to.be.oneOf(['OK', 200, 'SUCCESS']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f\",\n  \"basePrice\": 150000,\n  \"openingTime\": \"06:00\",\n  \"closingTime\": \"22:00\",\n  \"pricingRules\": [\n    {\n      \"name\": \"Morning Discount\",\n      \"startTime\": \"06:00\",\n      \"endTime\": \"09:00\",\n      \"multiplier\": 0.8,\n      \"activeDays\": [\"MON\", \"TUE\", \"WED\", \"THU\", \"FRI\"]\n    },\n    {\n      \"name\": \"Weekend Surge\",\n      \"startTime\": \"06:00\",\n      \"endTime\": \"22:00\",\n      \"multiplier\": 1.2,\n      \"activeDays\": [\"SAT\", \"SUN\"]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Update court pricing rules with invalid activeDays (Validation Error)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Should return VALIDATION_ERROR', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f\",\n  \"basePrice\": 150000,\n  \"openingTime\": \"06:00\",\n  \"closingTime\": \"22:00\",\n  \"pricingRules\": [\n    {\n      \"name\": \"Invalid Days Rule\",\n      \"startTime\": \"06:00\",\n      \"endTime\": \"09:00\",\n      \"multiplier\": 0.8,\n      \"activeDays\": [\"INVALID_DAY\"]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Get court pricing details for non-existing court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is 404/NOT_FOUND', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['404', 'NOT_FOUND']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Update pricing with ownerId mismatch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is 400/BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['400', 'BAD_REQUEST']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"basePrice\": 170000,\n  \"openingTime\": \"06:00\",\n  \"closingTime\": \"22:00\",\n  \"pricingRules\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Update pricing with overlapping rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is 400/BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['400', 'BAD_REQUEST']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f\",\n  \"basePrice\": 160000,\n  \"openingTime\": \"06:00\",\n  \"closingTime\": \"22:00\",\n  \"pricingRules\": [\n    {\n      \"name\": \"Rule 1\",\n      \"startTime\": \"08:00\",\n      \"endTime\": \"10:00\",\n      \"multiplier\": 1.1,\n      \"activeDays\": [\"MON\"]\n    },\n    {\n      \"name\": \"Rule 2 overlap\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"11:00\",\n      \"multiplier\": 1.2,\n      \"activeDays\": [\"MON\"]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC09 - Availability reflects updated base price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('At least one slot has numeric price', function () {",
+                  "    pm.expect(jsonData.details.slots).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(jsonData.details.slots[0].price).to.not.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/availability?date=2099-03-17",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2099-03-17"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC10 - Availability with invalid date format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is VALIDATION_ERROR/BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['VALIDATION_ERROR', 'BAD_REQUEST', '400']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/availability?date=16-03-2099",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "16-03-2099"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC11 - Availability for non-existing court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is 404/NOT_FOUND', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['404', 'NOT_FOUND']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/availability?date=2099-03-16",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2099-03-16"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC12 - Update pricing with openingTime >= closingTime",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response code is 400/BAD_REQUEST', function () {",
+                  "    pm.expect(jsonData.code).to.be.oneOf(['400', 'BAD_REQUEST']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f\",\n  \"basePrice\": 180000,\n  \"openingTime\": \"22:00\",\n  \"closingTime\": \"06:00\",\n  \"pricingRules\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC13 - Get pricing after update contains rules array",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('pricingRules exists and is array', function () {",
+                  "    pm.expect(jsonData.details.pricingRules).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}/pricing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}",
+                "pricing"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Cleanup - Delete pricing test court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{pricing_test_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{pricing_test_court_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "pricing_test_court_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ]
+}

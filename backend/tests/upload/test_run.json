@@ -1,0 +1,53 @@
+{
+    "id": "e946c88a-a63d-4724-929e-2f3daf651662",
+    "name": "Upload API Tests",
+    "timestamp": "2026-03-19T07:18:42.902568+00:00",
+    "collection_id": "959f93ae-8e81-4067-9f88-fa9d7d5288e8",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 0,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T07:18:42.903599+00:00",
+    "totalFail": 1,
+    "results": [
+        {
+            "id": "9e4bac6f-f766-41d2-8968-87cd7150a280",
+            "name": "",
+            "url": "localhost:8080/api/uploads",
+            "time": 173,
+            "responseCode": {
+                "code": 500,
+                "name": "Internal Server Error"
+            },
+            "tests": {
+                "Status code is 201": false
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                173
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": false
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 173,
+    "collection": {
+        "requests": [
+            {
+                "id": "9e4bac6f-f766-41d2-8968-87cd7150a280",
+                "method": "POST"
+            }
+        ]
+    }
+}

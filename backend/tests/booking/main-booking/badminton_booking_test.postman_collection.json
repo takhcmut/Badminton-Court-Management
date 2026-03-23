@@ -1,0 +1,966 @@
+{
+  "info": {
+    "_postman_id": "5c6512a2-ae5b-4f6f-8be1-0fd98d0f34b9",
+    "name": "Booking API - Create Booking Tests",
+    "description": "API tests for POST /api/bookings with setup/cleanup and validation/conflict scenarios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Setup - Create court for booking tests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Setup response has court id', function () {",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.details).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('booking_test_court_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"name\": \"Booking Test Court\",\n  \"addressLine\": \"101 Booking Street\",\n  \"ward\": \"Ward 1\",\n  \"district\": \"District 1\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7769,\n  \"longitude\": 106.7009,\n  \"hourlyRate\": 100000,\n  \"openTime\": \"06:00:00\",\n  \"closeTime\": \"22:00:00\",\n  \"amenities\": {\n    \"parking\": true\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/bookings",
+      "item": [
+        {
+          "name": "TC01 - Create booking (guest, happy path)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response time < 2s', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response has expected envelope', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.code).to.eql('BOOKING_CREATED');",
+                  "    pm.expect(jsonData.status).to.eql('CREATED');",
+                  "});",
+                  "",
+                  "pm.test('Booking details include expected fields', function () {",
+                  "    var d = jsonData.details;",
+                  "    pm.expect(d).to.have.property('id');",
+                  "    pm.expect(d).to.have.property('guestName');",
+                  "    pm.expect(d).to.have.property('guestPhone');",
+                  "    pm.expect(d).to.have.property('status');",
+                  "    pm.expect(d).to.have.property('items');",
+                  "    pm.expect(d.items).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('Court in first item matches setup court', function () {",
+                  "    pm.expect(jsonData.details.items[0].courtId).to.eql(pm.collectionVariables.get('booking_test_court_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Booking 1\",\n  \"guestPhone\": \"0909000001\",\n  \"note\": \"API test guest booking\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T07:00:00+07:00\",\n      \"endTime\": \"2099-03-16T08:00:00+07:00\",\n      \"price\": 100000,\n      \"note\": \"slot 1\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Create booking (user, happy path)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('bookedByUserId is returned for non-guest booking', function () {",
+                  "    pm.expect(jsonData.details.bookedByUserId).to.eql('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');",
+                  "});",
+                  "",
+                  "pm.test('Items array contains one booking item', function () {",
+                  "    pm.expect(jsonData.details.items.length).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"bookedByUserId\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\n  \"isGuest\": false,\n  \"note\": \"API test member booking\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T08:00:00+07:00\",\n      \"endTime\": \"2099-03-16T09:00:00+07:00\",\n      \"price\": 120000,\n      \"note\": \"slot 2\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Validation error when items is empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Field errors contains items', function () {",
+                  "    var hasItemsError = (jsonData.fieldErrors || []).some(function (e) {",
+                  "        return e.field === 'items';",
+                  "    });",
+                  "    pm.expect(hasItemsError).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Booking Invalid\",\n  \"guestPhone\": \"0909000002\",\n  \"items\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Validation error when guest info missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T09:00:00+07:00\",\n      \"endTime\": \"2099-03-16T10:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Validation error when startTime >= endTime",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Booking Invalid Time\",\n  \"guestPhone\": \"0909000003\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T10:00:00+07:00\",\n      \"endTime\": \"2099-03-16T10:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Conflict when booking overlaps existing slot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Conflict code is INVALID_BOOKING_TIME_RANGE', function () {",
+                  "    pm.expect(jsonData.code).to.eql('INVALID_BOOKING_TIME_RANGE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Booking Conflict\",\n  \"guestPhone\": \"0909000004\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T07:30:00+07:00\",\n      \"endTime\": \"2099-03-16T08:30:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Bad request when courtId is invalid format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Bad request code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"not-a-uuid\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Booking Invalid Court\",\n  \"guestPhone\": \"0909000005\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T11:00:00+07:00\",\n      \"endTime\": \"2099-03-16T12:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Not found when court does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Error code is COURT_NOT_FOUND', function () {",
+                  "    pm.expect(jsonData.code).to.eql('COURT_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"99999999-1111-2222-3333-444444444444\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Court Missing\",\n  \"guestPhone\": \"0909000006\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T12:00:00+07:00\",\n      \"endTime\": \"2099-03-16T13:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC09 - Not found when bookedByUserId does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Error code is USER_NOT_FOUND', function () {",
+                  "    pm.expect(jsonData.code).to.eql('USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"bookedByUserId\": \"99999999-9999-9999-9999-999999999998\",\n  \"isGuest\": false,\n  \"note\": \"Missing user\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T13:00:00+07:00\",\n      \"endTime\": \"2099-03-16T14:00:00+07:00\",\n      \"price\": 120000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC10 - Validation error when isGuest is null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": null,\n  \"guestName\": \"Guest Null\",\n  \"guestPhone\": \"0909000007\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T14:00:00+07:00\",\n      \"endTime\": \"2099-03-16T15:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC11 - Validation error when price is negative",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Negative Price\",\n  \"guestPhone\": \"0909000008\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T15:00:00+07:00\",\n      \"endTime\": \"2099-03-16T16:00:00+07:00\",\n      \"price\": -1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC12 - Create booking with unsorted non-overlap items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Created booking has two items', function () {",
+                  "    pm.expect(jsonData.details.items.length).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Unsorted\",\n  \"guestPhone\": \"0909000009\",\n  \"note\": \"unsorted request items\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T18:00:00+07:00\",\n      \"endTime\": \"2099-03-16T19:00:00+07:00\",\n      \"price\": 110000\n    },\n    {\n      \"startTime\": \"2099-03-16T17:00:00+07:00\",\n      \"endTime\": \"2099-03-16T18:00:00+07:00\",\n      \"price\": 110000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC13 - Booking with incorrect time format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Bad Time Format\",\n  \"guestPhone\": \"0909000010\",\n  \"items\": [\n    {\n      \"startTime\": \"2099/03/16 17:00\",\n      \"endTime\": \"2099/03/16 18:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC14 - Booking with missing datetime fields in items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Field errors contains items[0].startTime and items[0].endTime', function () {",
+                  "    var hasStartTimeError = (jsonData.fieldErrors || []).some(function (e) {",
+                  "        return e.field === 'items[0].startTime';",
+                  "    });",
+                  "    var hasEndTimeError = (jsonData.fieldErrors || []).some(function (e) {",
+                  "        return e.field === 'items[0].endTime';",
+                  "    });",
+                  "    pm.expect(hasStartTimeError).to.eql(true);",
+                  "    pm.expect(hasEndTimeError).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Guest Missing Time\",\n  \"guestPhone\": \"0909000011\",\n  \"items\": [\n    {\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC15 - Booking with non-boolean isGuest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Validation error code present', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BAD_REQUEST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": \"yes\",\n  \"guestName\": \"Guest NonBoolean\",\n  \"guestPhone\": \"0909000012\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T16:00:00+07:00\",\n      \"endTime\": \"2099-03-16T17:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC16 - Empty guestName",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"\",\n  \"guestPhone\": \"0909000013\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T20:00:00+07:00\",\n      \"endTime\": \"2099-03-16T21:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC17 - Missing courtId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isGuest\": true,\n  \"guestName\": \"Guest 14\",\n  \"guestPhone\": \"0909000014\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T20:00:00+07:00\",\n      \"endTime\": \"2099-03-16T21:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Cleanup - Delete booking test court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{booking_test_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{booking_test_court_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "booking_test_court_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ]
+}

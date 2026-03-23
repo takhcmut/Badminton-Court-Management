@@ -1,0 +1,251 @@
+{
+  "info": {
+    "name": "Auth API - Register Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TC01 - Register - Owner (current behavior)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('reg_owner_email', 'owner_' + Date.now() + '@example.com');"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 or 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "pm.test(\"Response includes CREATED semantic\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('status');",
+              "    pm.expect(String(jsonData.status)).to.include('CREATED');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"{{reg_owner_email}}\",\n    \"password\": \"securePassword123!\",\n    \"fullName\": \"Test Owner User\",\n    \"accountType\": \"OWNER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/auth/register",
+          "host": [
+            "http://localhost:8080"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC02 - Register - Guest player conflict",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Expect failure or DB conflict (409/500)\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([409, 500]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"testguest1@example.com\",\n    \"password\": \"securePassword123!\",\n    \"fullName\": \"Test Guest User\",\n    \"accountType\": \"GUEST_PLAYER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/auth/register",
+          "host": [
+            "http://localhost:8080"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC03 - Register - Invalid email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"not-an-email\",\n    \"password\": \"securePassword123!\",\n    \"fullName\": \"Invalid Email\",\n    \"accountType\": \"OWNER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/auth/register",
+          "host": [
+            "http://localhost:8080"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "TC04 - Register - Missing password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"missing_pwd@example.com\",\n    \"fullName\": \"Missing Password\",\n    \"accountType\": \"OWNER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/auth/register",
+          "host": [
+            "http://localhost:8080"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ]
+}

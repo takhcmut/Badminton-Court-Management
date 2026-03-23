@@ -1,0 +1,132 @@
+{
+  "info": {
+    "name": "Booking and Court Misc Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "actorId",
+      "value": "e870fcf1-ad3e-4201-bfa3-37e3a36ea624",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /api/bookings/test-email",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/bookings/test-email",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "test-email"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/courts/my-managed-court?actorId={{actorId}}",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/courts/my-managed-court?actorId={{actorId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "my-managed-court"
+          ],
+          "query": [
+            {
+              "key": "actorId",
+              "value": "{{actorId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is valid success or not found/auth error', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 403]); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

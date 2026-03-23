@@ -1,0 +1,609 @@
+{
+  "info": {
+    "_postman_id": "cb6fdfd4-f97d-41cb-a08f-fce595ad57e4",
+    "name": "Booking API - Staff Booking Items Tests",
+    "description": "API tests for staff-facing booking item flow: list by court and update status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Auth Setup - Register admin user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff_flow_bot@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Staff Flow Bot\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Auth Setup - Login and save access token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('accessToken', token);",
+                  "",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.expect(payload).to.have.property('sub');",
+                  "pm.collectionVariables.set('actorUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff_flow_bot@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Setup - Create court for staff booking flow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Court id is present', function () {",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.details).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('staff_flow_court_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"{{actorUserId}}\",\n  \"name\": \"Staff Flow Test Court\",\n  \"addressLine\": \"201 Staff Street\",\n  \"ward\": \"Ward 1\",\n  \"district\": \"District 1\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7769,\n  \"longitude\": 106.7009,\n  \"hourlyRate\": 120000,\n  \"openTime\": \"06:00:00\",\n  \"closeTime\": \"22:00:00\",\n  \"amenities\": {\n    \"parking\": true\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Setup - Create booking with one item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Booking item id is present', function () {",
+                  "    pm.expect(jsonData.details.items).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(jsonData.details.items[0]).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('staff_flow_booking_item_id', jsonData.details.items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{staff_flow_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"Staff Flow Guest\",\n  \"guestPhone\": \"0909001999\",\n  \"note\": \"Seed booking for staff flow\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-20T07:00:00+07:00\",\n      \"endTime\": \"2099-03-20T08:00:00+07:00\",\n      \"price\": 120000,\n      \"note\": \"staff-flow-slot\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/booking-items/courts/{courtId}",
+      "item": [
+        {
+          "name": "TC01 - List booking items by court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Envelope code is COURT_BOOKING_ITEMS_FETCHED', function () {",
+                  "    pm.expect(jsonData.code).to.eql('COURT_BOOKING_ITEMS_FETCHED');",
+                  "});",
+                  "",
+                  "pm.test('Contains seeded booking item', function () {",
+                  "    var items = jsonData.details.items || [];",
+                  "    var targetId = pm.collectionVariables.get('staff_flow_booking_item_id');",
+                  "    var found = items.some(function (x) { return x.itemId === targetId; });",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/courts/{{staff_flow_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "courts",
+                "{{staff_flow_court_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Filter booking items by status=PENDING",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "var items = (jsonData.details && jsonData.details.items) || [];",
+                  "",
+                  "pm.test('All returned items are PENDING', function () {",
+                  "    var allPending = items.every(function (x) { return x.status === 'PENDING'; });",
+                  "    pm.expect(allPending).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/courts/{{staff_flow_court_id}}?status=PENDING",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "courts",
+                "{{staff_flow_court_id}}"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Get booking items for invalid court id format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Error code is INVALID_UUID', function () {",
+                  "    pm.expect(jsonData.code).to.eql('INVALID_UUID');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/courts/invalid-id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "courts",
+                "invalid-id"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /api/booking-items/{bookingItemId}/status",
+      "item": [
+        {
+          "name": "TC03 - Approve pending booking item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Update code is BOOKING_ITEM_STATUS_UPDATED', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BOOKING_ITEM_STATUS_UPDATED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"actorUserId\": \"{{actorUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{staff_flow_booking_item_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "{{staff_flow_booking_item_id}}",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Filter booking items by status=CONFIRMED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "var items = (jsonData.details && jsonData.details.items) || [];",
+                  "var targetId = pm.collectionVariables.get('staff_flow_booking_item_id');",
+                  "var found = items.some(function (x) { return x.itemId === targetId; });",
+                  "",
+                  "pm.test('Approved booking item appears in CONFIRMED filter', function () {",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/courts/{{staff_flow_court_id}}?status=CONFIRMED",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "courts",
+                "{{staff_flow_court_id}}"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CONFIRMED"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Reject invalid status action",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Error code is INVALID_BOOKING_ACTION', function () {",
+                  "    pm.expect(jsonData.code).to.eql('INVALID_BOOKING_ACTION');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"actorUserId\": \"{{actorUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{staff_flow_booking_item_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "{{staff_flow_booking_item_id}}",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Cancel booking item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Update code is BOOKING_ITEM_STATUS_UPDATED', function () {",
+                  "    pm.expect(jsonData.code).to.eql('BOOKING_ITEM_STATUS_UPDATED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CANCEL\",\n  \"actorUserId\": \"{{actorUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{staff_flow_booking_item_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "booking-items",
+                "{{staff_flow_booking_item_id}}",
+                "status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Cleanup - Delete staff flow court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cleanup status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{staff_flow_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{staff_flow_court_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "actorUserId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ]
+}

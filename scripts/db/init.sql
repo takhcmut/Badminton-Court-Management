@@ -22,6 +22,9 @@ CREATE EXTENSION IF NOT EXISTS btree_gist; -- exclusion constraint for booking o
 CREATE SCHEMA IF NOT EXISTS app;
 SET search_path = app, public;
 
+-- Encoding error handling: ensure all text columns are UTF-8
+SET client_encoding = 'UTF8';
+
 -- =========================================================
 -- 1) ENUMs (Aligned with business doc)
 -- =========================================================
@@ -151,25 +154,16 @@ CREATE INDEX IF NOT EXISTS idx_auth_users_status  ON auth_users(status);
 CREATE INDEX IF NOT EXISTS idx_auth_users_deleted ON auth_users(deleted_at);
 
 -- Multi-role (simple, aligned with BA roles)
-CREATE TABLE IF NOT EXISTS auth_user_global_roles (
+CREATE TABLE IF NOT EXISTS app.auth_user_global_roles (
   user_id    UUID NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
   role       global_role NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, role)
 );
 
-CREATE INDEX IF NOT EXISTS idx_user_roles_role ON auth_user_global_roles(role);
+CREATE INDEX IF NOT EXISTS idx_user_roles_role ON app.auth_user_global_roles(role);
 
--- Default role for new user: GUEST_PLAYER
-CREATE OR REPLACE FUNCTION tg_add_default_role()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO auth_user_global_roles(user_id, role)
-  VALUES (NEW.id, 'GUEST_PLAYER')
-  ON CONFLICT DO NOTHING;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+-- Default role for new user: GUEST_PLAYER (handled in application code, no trigger needed)
 
 DO $$
 BEGIN
@@ -179,11 +173,7 @@ BEGIN
       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_auth_users_default_role') THEN
-    CREATE TRIGGER tg_auth_users_default_role
-      AFTER INSERT ON auth_users
-      FOR EACH ROW EXECUTE FUNCTION tg_add_default_role();
-  END IF;
+  -- Removed: tg_auth_users_default_role trigger since roles are handled in application code
 END $$;
 
 -- (Optional) Refresh tokens (keep if you use JWT refresh)

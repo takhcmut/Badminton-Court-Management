@@ -1,0 +1,96 @@
+{
+    "id": "03d07d47-a1fd-4ab3-ab86-3eefd903dec6",
+    "name": "Court Filter Options API Tests",
+    "timestamp": "2026-03-19T10:00:22.018984+00:00",
+    "collection_id": "ba808463-7f1a-4bfb-8892-48a5a84b971a",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 4,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T10:00:22.018984+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "e48bb37e-3345-4c09-b0fc-16040f16346b",
+            "name": "Get Filter Options",
+            "url": "http://localhost:8080/api/courts/filter-options",
+            "time": 64,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Response format is valid": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response format is valid": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                64
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Response format is valid": true
+                }
+            ]
+        },
+        {
+            "id": "e25d8313-c5fb-4f14-b038-e8153dd2be38",
+            "name": "Get Filter Options - with unexpected query",
+            "url": "http://localhost:8080/api/courts/filter-options?debug=true",
+            "time": 109,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "cities and statuses are arrays": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "cities and statuses are arrays": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                109
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "cities and statuses are arrays": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 173,
+    "collection": {
+        "requests": [
+            {
+                "id": "e48bb37e-3345-4c09-b0fc-16040f16346b",
+                "method": "GET"
+            },
+            {
+                "id": "e25d8313-c5fb-4f14-b038-e8153dd2be38",
+                "method": "GET"
+            }
+        ]
+    }
+}

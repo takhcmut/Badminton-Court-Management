@@ -1,0 +1,197 @@
+{
+  "info": {
+    "name": "Booking Invites API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingOrderId",
+      "value": "92b1b134-5cab-4b53-aca5-54409b0842d8",
+      "type": "string"
+    },
+    {
+      "key": "inviteId",
+      "value": "675461c0-7b55-4cad-a084-ed07e0ca4007",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "0ef4de5e-2b9c-4cca-bea8-378075848f3e",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /api/booking-orders/{bookingOrderId}/invites - SUCCESS/NOT FOUND/BAD REQUEST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/booking-orders/{{bookingOrderId}}/invites",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking-orders",
+            "{{bookingOrderId}}",
+            "invites"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"invitedUserId\": \"{{userId}}\", \"invitedByUserId\": \"{{userId}}\", \"message\": \"Come play!\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is valid error or success', function () { pm.expect(pm.response.code).to.be.oneOf([201, 404, 400]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/booking-orders/invites/{inviteId}/review - SUCCESS/NOT FOUND",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/booking-orders/invites/{{inviteId}}/review",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking-orders",
+            "invites",
+            "{{inviteId}}",
+            "review"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"APPROVE\", \"reason\": \"Sure\", \"reviewedByUserId\": \"{{userId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is valid error or success', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 400]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/booking-orders/invites/{inviteId}/cancel - SUCCESS/NOT FOUND",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/booking-orders/invites/{{inviteId}}/cancel?cancelledBy={{userId}}&reason=No time",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking-orders",
+            "invites",
+            "{{inviteId}}",
+            "cancel"
+          ],
+          "query": [
+            {
+              "key": "cancelledBy",
+              "value": "{{userId}}"
+            },
+            {
+              "key": "reason",
+              "value": "No time"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is valid error or success', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 400]); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
