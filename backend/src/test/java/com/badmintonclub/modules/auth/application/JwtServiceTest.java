@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import com.badmintonclub.modules.auth.domain.model.GlobalRole;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 
+import io.jsonwebtoken.security.WeakKeyException;
+
 @DisplayName("JwtService Tests")
 class JwtServiceTest {
 
@@ -40,7 +42,7 @@ class JwtServiceTest {
     @DisplayName("Should reject secrets shorter than 32 bytes")
     void rejectsWeakSecret() {
         assertThatThrownBy(() -> new JwtService("short-secret", 60_000L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("at least 32 bytes");
+                .isInstanceOf(WeakKeyException.class)
+                .hasMessageContaining("not secure enough");
     }
 }

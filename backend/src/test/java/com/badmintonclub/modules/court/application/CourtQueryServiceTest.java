@@ -3,6 +3,7 @@ package com.badmintonclub.modules.court.application;
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
@@ -55,6 +56,9 @@ class CourtQueryServiceTest {
 
     @Mock
     private BookingOrderRepository bookingOrderRepository;
+
+    @Mock
+    private CurrentUserFacade currentUserFacade;
 
     @InjectMocks
     private CourtQueryService courtQueryService;
@@ -160,6 +164,7 @@ class CourtQueryServiceTest {
             .thenReturn(List.of(rule));
         when(bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(eq(courtId), any(), any(), any()))
             .thenReturn(new ArrayList<>(List.of(confirmed, inPlay)));
+        when(currentUserFacade.getCurrentUserIdOrNull()).thenReturn(null);
 
         CourtAvailabilityResponse result = courtQueryService.getAvailability(courtId, "2026-03-16");
 

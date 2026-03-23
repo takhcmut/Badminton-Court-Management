@@ -11,6 +11,8 @@ import com.badmintonclub.common.response.CourtSlotResponse;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
+import com.badmintonclub.modules.court.application.GetMyManagedCourt;
+import com.badmintonclub.modules.court.application.OwnerCourtQueryService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court.CourtStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -72,6 +74,12 @@ class CourtControllerTest {
 
     @MockBean
     private CourtPricingService courtPricingService;
+
+    @MockBean
+    private OwnerCourtQueryService ownerCourtQueryService;
+
+    @MockBean
+    private GetMyManagedCourt getMyManagedCourt;
 
     private UUID testCourtId;
     private UUID testOwnerId;
@@ -266,7 +274,7 @@ class CourtControllerTest {
             mockMvc.perform(delete("/api/courts/{id}", testCourtId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("NO_CONTENT"))
-                    .andExpect(jsonPath("$.details").value("no content"));
+                    .andExpect(jsonPath("$.details").value("Court deleted successfully"));
 
             verify(courtService, times(1)).deleteCourt(testCourtId);
         }
