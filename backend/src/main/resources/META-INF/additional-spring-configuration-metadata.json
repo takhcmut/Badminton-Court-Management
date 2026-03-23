@@ -54,6 +54,21 @@
       "name": "app.auth.reset-password.email-from",
       "type": "java.lang.String",
       "description": "Optional sender email address for password reset emails. If not configured, the application can fall back to spring.mail.username."
+    },
+    {
+      "name": "cloudinary.cloud-name",
+      "type": "java.lang.String",
+      "description": "Cloudinary cloud name used to identify the target Cloudinary account."
+    },
+    {
+      "name": "cloudinary.api-key",
+      "type": "java.lang.String",
+      "description": "Cloudinary API key used to authenticate upload and management requests."
+    },
+    {
+      "name": "cloudinary.api-secret",
+      "type": "java.lang.String",
+      "description": "Cloudinary API secret used together with the API key to sign and authorize requests."
     }
   ]
 }
