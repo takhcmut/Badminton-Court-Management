@@ -27,16 +27,10 @@ steps:
       npm run build
     displayName: "Build frontend"
 
-  - task: Maven@4
+  - script: |
+      cd backend
+      mvnw.cmd clean verify
     displayName: "Test and build backend"
-    inputs:
-      mavenPomFile: "backend/pom.xml"
-      goals: "clean verify"
-      publishJUnitResults: true
-      testResultsFiles: "**/surefire-reports/TEST-*.xml"
-      javaHomeOption: "JDKVersion"
-      jdkVersionOption: "1.21"
-      mavenVersionOption: "Default"
 
   - powershell: |
       git config --global user.email "azure-pipeline@local"
