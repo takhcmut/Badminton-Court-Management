@@ -84,12 +84,10 @@ steps:
         git remote add github $repoUrl
       }
 
-      echo "GITHUB_USERNAME=$env:GITHUB_USERNAME"
-      echo "GITHUB_REPO=$env:GITHUB_REPO"
-
       git remote -v
-      git push github HEAD:main
-    displayName: "Push to GitHub for Render deploy"
+      git fetch github
+      git push github refs/heads/main:refs/heads/main --force
+    displayName: "Force push to GitHub for Render deploy"
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     env:
       GITHUB_USERNAME: $(GITHUB_USERNAME)
