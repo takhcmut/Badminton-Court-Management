@@ -24,19 +24,35 @@ steps:
   - powershell: |
       echo "JAVA_HOME before:"
       echo $env:JAVA_HOME
+      where.exe java
       java -version
     displayName: "Check current Java"
 
-  - task: JavaToolInstaller@0
-    displayName: "Use JDK 21"
-    inputs:
-      versionSpec: "21"
-      jdkArchitectureOption: "x64"
-      jdkSourceOption: "PreInstalled"
+  - powershell: |
+      $javaHome = "C:\Program Files\Java\jdk-21.0.10"
+
+      if (!(Test-Path "$javaHome\bin\java.exe")) {
+        Write-Error "Java 21 not found at $javaHome"
+        exit 1
+      }
+
+      Write-Host "Setting JAVA_HOME to $javaHome"
+      Write-Host "##vso[task.setvariable variable=JAVA_HOME]$javaHome"
+      Write-Host "##vso[task.prependpath]$javaHome\bin"
+
+      $env:JAVA_HOME = $javaHome
+      $env:PATH = "$javaHome\bin;$env:PATH"
+
+      echo "JAVA_HOME now:"
+      echo $env:JAVA_HOME
+      where.exe java
+      java -version
+    displayName: "Set Java 21"
 
   - powershell: |
       echo "JAVA_HOME after:"
       echo $env:JAVA_HOME
+      where.exe java
       java -version
       .\mvnw.cmd -version
     workingDirectory: backend
