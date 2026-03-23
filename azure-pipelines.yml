@@ -8,6 +8,9 @@ pr:
     include:
       - main
 
+variables:
+  - group: Production Variables
+
 pool:
   name: az-badminton-pool
 
@@ -72,7 +75,7 @@ steps:
       git config --global user.email "azure-pipeline@local"
       git config --global user.name "Azure Pipeline"
 
-      $repoUrl = "https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git"
+      $repoUrl = "https://$env:GITHUB_USERNAME`:$env:GITHUB_PAT@github.com/$env:GITHUB_USERNAME/$env:GITHUB_REPO.git"
       $remoteExists = git remote | Select-String "^github$"
 
       if ($remoteExists) {
@@ -81,7 +84,14 @@ steps:
         git remote add github $repoUrl
       }
 
+      echo "GITHUB_USERNAME=$env:GITHUB_USERNAME"
+      echo "GITHUB_REPO=$env:GITHUB_REPO"
+
       git remote -v
       git push github HEAD:main
     displayName: "Push to GitHub for Render deploy"
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    env:
+      GITHUB_USERNAME: $(GITHUB_USERNAME)
+      GITHUB_PAT: $(GITHUB_PAT)
+      GITHUB_REPO: $(GITHUB_REPO)
