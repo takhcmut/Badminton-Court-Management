@@ -9,17 +9,17 @@ pr:
       - main
 
 pool:
-  vmImage: ubuntu-latest
+  name: az-badminton-pool
 
 steps:
   - checkout: self
     persistCredentials: true
     fetchDepth: 0
 
-  - task: NodeTool@0
+  - task: UseNode@1
     displayName: "Use Node 20"
     inputs:
-      versionSpec: "20.x"
+      version: "20.x"
 
   - script: |
       cd frontend
@@ -28,22 +28,22 @@ steps:
     displayName: "Build frontend"
 
   - task: Maven@4
-    displayName: "Build backend"
+    displayName: "Test and build backend"
     inputs:
       mavenPomFile: "backend/pom.xml"
-      goals: "clean package"
-      options: "-DskipTests"
-      publishJUnitResults: false
+      goals: "clean verify"
+      publishJUnitResults: true
+      testResultsFiles: "**/surefire-reports/TEST-*.xml"
       javaHomeOption: "JDKVersion"
       jdkVersionOption: "1.21"
       mavenVersionOption: "Default"
 
-  - script: |
+  - powershell: |
       git config --global user.email "azure-pipeline@local"
       git config --global user.name "Azure Pipeline"
 
-      git remote remove github || true
-      git remote add github https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git
+      git remote remove github 2>$null
+      git remote add github "https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git"
 
       git push github HEAD:main
     displayName: "Push to GitHub for Render deploy"
