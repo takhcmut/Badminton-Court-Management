@@ -21,6 +21,27 @@ steps:
     inputs:
       version: "20.x"
 
+  - powershell: |
+      echo "JAVA_HOME before:"
+      echo $env:JAVA_HOME
+      java -version
+    displayName: "Check current Java"
+
+  - task: JavaToolInstaller@0
+    displayName: "Use JDK 21"
+    inputs:
+      versionSpec: "21"
+      jdkArchitectureOption: "x64"
+      jdkSourceOption: "PreInstalled"
+
+  - powershell: |
+      echo "JAVA_HOME after:"
+      echo $env:JAVA_HOME
+      java -version
+      .\mvnw.cmd -version
+    workingDirectory: backend
+    displayName: "Verify Java 21 and Maven"
+
   - script: |
       cd frontend
       npm ci
