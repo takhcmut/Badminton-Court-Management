@@ -1,0 +1,472 @@
+{
+  "info": {
+    "_postman_id": "5f9b7a7d-4b77-4b9f-a7ab-0f4c31e8c001",
+    "name": "Backend New APIs - Staff, Booking Email, Schedule Delete",
+    "description": "Covers newly added APIs: staff assignment flow, booking test-email endpoint, and court-schedule delete endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Register Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_admin@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New API Admin\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Register Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_staff@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New API Staff\",\n  \"accountType\": \"STAFF\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('adminAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('adminUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('staffUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_staff@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup Court",
+      "item": [
+        {
+          "name": "Create court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.details).to.have.property('id');",
+                  "pm.collectionVariables.set('newApiCourtId', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerUserId\": \"{{adminUserId}}\",\n  \"name\": \"New API Court\",\n  \"addressLine\": \"301 New API Street\",\n  \"ward\": \"Ward 1\",\n  \"district\": \"District 1\",\n  \"city\": \"Ho Chi Minh\",\n  \"latitude\": 10.7769,\n  \"longitude\": 106.7009,\n  \"hourlyRate\": 140000,\n  \"openTime\": \"06:00:00\",\n  \"closeTime\": \"22:00:00\",\n  \"amenities\": {\n    \"parking\": true\n  },\n  \"isPublic\": true,\n  \"status\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff APIs",
+      "item": [
+        {
+          "name": "TC01 - Assign staff to court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('ASSIGN_STAFF_SUCCESS');",
+                  "pm.expect(jsonData.details).to.have.property('assignmentId');",
+                  "pm.collectionVariables.set('newApiAssignmentId', jsonData.details.assignmentId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{staffUserId}}\",\n  \"actorId\": \"{{adminUserId}}\",\n  \"note\": \"Assigned in new api collection\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{newApiCourtId}}/staff-assignments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "{{newApiCourtId}}", "staff-assignments"]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Get court staff assignments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('COURT_STAFF_ASSIGNMENTS_FETCHED');",
+                  "const items = jsonData?.details?.items || [];",
+                  "const expected = pm.collectionVariables.get('newApiAssignmentId');",
+                  "const found = items.some(function (x) { return x.assignmentId === expected; });",
+                  "pm.expect(found).to.eql(true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{newApiCourtId}}/staff-assignments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "{{newApiCourtId}}", "staff-assignments"]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Get assignable staff users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('STAFF_USERS_FETCHED');",
+                  "pm.expect(jsonData.details.items).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/staff?keyword=new_api_staff",
+              "host": ["{{base_url}}"],
+              "path": ["api", "users", "staff"],
+              "query": [
+                { "key": "keyword", "value": "new_api_staff" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Deactivate staff assignment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('DEACTIVATE_STAFF_SUCCESS');",
+                  "pm.expect(jsonData.details.assignmentId).to.eql(pm.collectionVariables.get('newApiAssignmentId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"{{adminUserId}}\",\n  \"note\": \"Deactivated in new api collection\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts/staff-assignments/{{newApiAssignmentId}}/deactivate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "staff-assignments", "{{newApiAssignmentId}}", "deactivate"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other New APIs",
+      "item": [
+        {
+          "name": "TC05 - Booking test email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('TEST_EMAIL_SENT');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/bookings/test-email",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bookings", "test-email"]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Delete court schedule by random UUID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const randomId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('randomScheduleId', randomId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.status).to.eql('NO_CONTENT');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/court-schedule/{{randomScheduleId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "court-schedule", "{{randomScheduleId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Delete setup court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cleanup status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{newApiCourtId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "courts", "{{newApiCourtId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{adminAccessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "adminUserId", "value": "" },
+    { "key": "staffUserId", "value": "" },
+    { "key": "newApiCourtId", "value": "" },
+    { "key": "newApiAssignmentId", "value": "" },
+    { "key": "randomScheduleId", "value": "" }
+  ]
+}

@@ -784,6 +784,84 @@
               ]
             }
           }
+        },
+        {
+          "name": "TC16 - Empty guestName",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courtId\": \"{{booking_test_court_id}}\",\n  \"isGuest\": true,\n  \"guestName\": \"\",\n  \"guestPhone\": \"0909000013\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T20:00:00+07:00\",\n      \"endTime\": \"2099-03-16T21:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC17 - Missing courtId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isGuest\": true,\n  \"guestName\": \"Guest 14\",\n  \"guestPhone\": \"0909000014\",\n  \"items\": [\n    {\n      \"startTime\": \"2099-03-16T20:00:00+07:00\",\n      \"endTime\": \"2099-03-16T21:00:00+07:00\",\n      \"price\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bookings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
         }
       ]
     },

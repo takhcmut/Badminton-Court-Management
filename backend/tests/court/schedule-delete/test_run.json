@@ -1,0 +1,398 @@
+{
+    "id": "8ab9d59f-b38c-4423-8ade-bb081de634b6",
+    "name": "Court Schedule - Delete Tests",
+    "timestamp": "2026-03-21T09:30:51.394069+00:00",
+    "collection_id": "060364b5-dae3-4fc8-b329-ecfa0e7a6fa9",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 16,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-21T09:30:51.394069+00:00",
+    "totalFail": 5,
+    "results": [
+        {
+            "id": "d7f3566c-b2e1-46ca-a86f-a0b978a4d510",
+            "name": "TC01 - Delete schedule with valid UUID",
+            "url": "http://localhost:8080/api/court-schedule/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "time": 667,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 OK": true,
+                "Response code is 202 ACCEPTED": true,
+                "Response status is NO_CONTENT": true,
+                "Response details value is correct": true,
+                "Response time < 2s": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 OK": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response code is 202 ACCEPTED": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response status is NO_CONTENT": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response details value is correct": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                667
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 OK": true,
+                    "Response code is 202 ACCEPTED": true,
+                    "Response status is NO_CONTENT": true,
+                    "Response details value is correct": true,
+                    "Response time < 2s": true
+                }
+            ]
+        },
+        {
+            "id": "d0cd60b7-1168-405a-9e71-4866a1c2c0b8",
+            "name": "TC02 - Delete schedule with invalid ID format",
+            "url": "http://localhost:8080/api/court-schedule/invalid-uuid",
+            "time": 69,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400 Bad Request": true,
+                "Response contains error information": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400 Bad Request": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response contains error information": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                69
+            ],
+            "allTests": [
+                {
+                    "Status code is 400 Bad Request": true,
+                    "Response contains error information": true
+                }
+            ]
+        },
+        {
+            "id": "73d4e3d5-e6a1-43d2-88a0-a4d123693ef6",
+            "name": "TC03 - Delete schedule that doesn't exist",
+            "url": "http://localhost:8080/api/court-schedule/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            "time": 33,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 404 Not Found": false,
+                "Response contains error details": true
+            },
+            "testPassFailCounts": {
+                "Status code is 404 Not Found": {
+                    "pass": 0,
+                    "fail": 1
+                },
+                "Response contains error details": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                33
+            ],
+            "allTests": [
+                {
+                    "Status code is 404 Not Found": false,
+                    "Response contains error details": true
+                }
+            ]
+        },
+        {
+            "id": "c0225e2f-62a0-4a77-a71d-b18f3caa6962",
+            "name": "TC04 - Delete with nil UUID format",
+            "url": "http://localhost:8080/api/court-schedule/00000000-0000-0000-0000-000000000000",
+            "time": 26,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 OK": true,
+                "Response code is 202 ACCEPTED": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 OK": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response code is 202 ACCEPTED": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                26
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 OK": true,
+                    "Response code is 202 ACCEPTED": true
+                }
+            ]
+        },
+        {
+            "id": "29702f04-1df5-4af2-99ea-1f9e588f45cc",
+            "name": "TC05 - Delete with max UUID format",
+            "url": "http://localhost:8080/api/court-schedule/ffffffff-ffff-ffff-ffff-ffffffffffff",
+            "time": 25,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 OK": true,
+                "All response fields present": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 OK": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "All response fields present": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                25
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 OK": true,
+                    "All response fields present": true
+                }
+            ]
+        },
+        {
+            "id": "157a1b6a-0752-4999-b0de-4dc2881e7ab6",
+            "name": "TC06 - Delete with missing ID parameter",
+            "url": "http://localhost:8080/api/court-schedule/",
+            "time": 357,
+            "responseCode": {
+                "code": 500,
+                "name": "Internal Server Error"
+            },
+            "tests": {
+                "Status code is 404 Not Found": false
+            },
+            "testPassFailCounts": {
+                "Status code is 404 Not Found": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                357
+            ],
+            "allTests": [
+                {
+                    "Status code is 404 Not Found": false
+                }
+            ]
+        },
+        {
+            "id": "6972cba6-c42b-4126-91cd-e2a44ce73f43",
+            "name": "TC07 - Delete with uppercase UUID",
+            "url": "http://localhost:8080/api/court-schedule/CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+            "time": 36,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 OK": true,
+                "Response has correct code field": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 OK": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has correct code field": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                36
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 OK": true,
+                    "Response has correct code field": true
+                }
+            ]
+        },
+        {
+            "id": "fbd4f237-36cc-4e56-a047-97fb1ad5679f",
+            "name": "TC08 - Delete with mixed case UUID",
+            "url": "http://localhost:8080/api/court-schedule/12345678-AbCd-eFgh-ijKl-mnopqrstuvwx",
+            "time": 47,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 200 OK": false,
+                "Response status is NO_CONTENT": false
+            },
+            "testPassFailCounts": {
+                "Status code is 200 OK": {
+                    "pass": 0,
+                    "fail": 1
+                },
+                "Response status is NO_CONTENT": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                47
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 OK": false,
+                    "Response status is NO_CONTENT": false
+                }
+            ]
+        },
+        {
+            "id": "7a18e210-8aca-4276-8b85-1eb3837b84b9",
+            "name": "TC09 - Delete with special characters in path",
+            "url": "http://localhost:8080/api/court-schedule/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa%20",
+            "time": 22,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code indicates error": false
+            },
+            "testPassFailCounts": {
+                "Status code indicates error": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                22
+            ],
+            "allTests": [
+                {
+                    "Status code indicates error": false
+                }
+            ]
+        },
+        {
+            "id": "3dc56f36-d29c-4bcd-8c24-ca0fda703c21",
+            "name": "TC10 - Verify response headers",
+            "url": "http://localhost:8080/api/court-schedule/dddddddd-dddd-dddd-dddd-dddddddddddd",
+            "time": 21,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Response has Content-Type header": true,
+                "Response time is acceptable": true
+            },
+            "testPassFailCounts": {
+                "Response has Content-Type header": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time is acceptable": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                21
+            ],
+            "allTests": [
+                {
+                    "Response has Content-Type header": true,
+                    "Response time is acceptable": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1303,
+    "collection": {
+        "requests": [
+            {
+                "id": "d7f3566c-b2e1-46ca-a86f-a0b978a4d510",
+                "method": "DELETE"
+            },
+            {
+                "id": "d0cd60b7-1168-405a-9e71-4866a1c2c0b8",
+                "method": "DELETE"
+            },
+            {
+                "id": "73d4e3d5-e6a1-43d2-88a0-a4d123693ef6",
+                "method": "DELETE"
+            },
+            {
+                "id": "c0225e2f-62a0-4a77-a71d-b18f3caa6962",
+                "method": "DELETE"
+            },
+            {
+                "id": "29702f04-1df5-4af2-99ea-1f9e588f45cc",
+                "method": "DELETE"
+            },
+            {
+                "id": "157a1b6a-0752-4999-b0de-4dc2881e7ab6",
+                "method": "DELETE"
+            },
+            {
+                "id": "6972cba6-c42b-4126-91cd-e2a44ce73f43",
+                "method": "DELETE"
+            },
+            {
+                "id": "fbd4f237-36cc-4e56-a047-97fb1ad5679f",
+                "method": "DELETE"
+            },
+            {
+                "id": "7a18e210-8aca-4276-8b85-1eb3837b84b9",
+                "method": "DELETE"
+            },
+            {
+                "id": "3dc56f36-d29c-4bcd-8c24-ca0fda703c21",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

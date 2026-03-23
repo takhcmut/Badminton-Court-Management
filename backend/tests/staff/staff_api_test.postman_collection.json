@@ -1,0 +1,274 @@
+{
+  "info": {
+    "name": "Court Staff API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "courtId",
+      "value": "2b739825-5599-404e-90ed-5710ed2cf827",
+      "type": "string"
+    },
+    {
+      "key": "assignmentId",
+      "value": "05e71d69-8899-4302-a475-3a282455fd68",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /api/users/staff - SUCCESS",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/users/staff",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "staff"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has items', function () { var jsonData = pm.response.json(); pm.expect(jsonData.data.items).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/courts/{courtId}/staff-assignments - SUCCESS",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/courts/{{courtId}}/staff-assignments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "{{courtId}}",
+            "staff-assignments"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Should return 200 with empty items or 404', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/courts/{courtId}/staff-assignments - INVALID REQUEST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/courts/{{courtId}}/staff-assignments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "{{courtId}}",
+            "staff-assignments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH /api/courts/staff-assignments/{assignmentId}/deactivate - NOT FOUND",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/courts/staff-assignments/{{assignmentId}}/deactivate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "staff-assignments",
+            "{{assignmentId}}",
+            "deactivate"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Should return 404 or 400 or 200', function () { pm.expect(pm.response.code).to.be.oneOf([404, 400, 200]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/courts/staff-assignments/{{assignmentId}}/tags",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "staff-assignments",
+            "{{assignmentId}}",
+            "tags"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/courts/staff-assignments/{{assignmentId}}/tags",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "courts",
+            "staff-assignments",
+            "{{assignmentId}}",
+            "tags"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

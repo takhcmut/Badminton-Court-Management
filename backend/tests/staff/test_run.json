@@ -1,0 +1,214 @@
+{
+    "id": "ac80d273-e3d8-41ba-861e-a69206eea56c",
+    "name": "Court Staff API Tests",
+    "timestamp": "2026-03-21T09:38:09.623829+00:00",
+    "collection_id": "6efb939c-114a-45a3-b1af-0385771db810",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 5,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-21T09:38:09.623829+00:00",
+    "totalFail": 2,
+    "results": [
+        {
+            "id": "bee39255-d86b-400c-82b9-741b57e079e0",
+            "name": "GET /api/users/staff - SUCCESS",
+            "url": "http://localhost:8080/api/users/staff",
+            "time": 875,
+            "responseCode": {
+                "code": 500,
+                "name": "Internal Server Error"
+            },
+            "tests": {
+                "Status code is 200": false,
+                "Response has items": false
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 0,
+                    "fail": 1
+                },
+                "Response has items": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                875
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": false,
+                    "Response has items": false
+                }
+            ]
+        },
+        {
+            "id": "6c7842b8-2c06-4c2d-96db-4fe6fb0bce7a",
+            "name": "GET /api/courts/{courtId}/staff-assignments - SUCCESS",
+            "url": "http://localhost:8080/api/courts/2b739825-5599-404e-90ed-5710ed2cf827/staff-assignments",
+            "time": 536,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Should return 200 with empty items or 404": true
+            },
+            "testPassFailCounts": {
+                "Should return 200 with empty items or 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                536
+            ],
+            "allTests": [
+                {
+                    "Should return 200 with empty items or 404": true
+                }
+            ]
+        },
+        {
+            "id": "7c5be77a-7632-4469-9943-55c57c27c150",
+            "name": "POST /api/courts/{courtId}/staff-assignments - INVALID REQUEST",
+            "url": "http://localhost:8080/api/courts/2b739825-5599-404e-90ed-5710ed2cf827/staff-assignments",
+            "time": 72,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400 Bad Request": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400 Bad Request": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                72
+            ],
+            "allTests": [
+                {
+                    "Status code is 400 Bad Request": true
+                }
+            ]
+        },
+        {
+            "id": "d7042340-b58d-48fe-b550-db875ddc6e40",
+            "name": "PATCH /api/courts/staff-assignments/{assignmentId}/deactivate - NOT FOUND",
+            "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/deactivate",
+            "time": 107,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Should return 404 or 400 or 200": true
+            },
+            "testPassFailCounts": {
+                "Should return 404 or 400 or 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                107
+            ],
+            "allTests": [
+                {
+                    "Should return 404 or 400 or 200": true
+                }
+            ]
+        },
+        {
+            "id": "91d5e8e4-1977-4feb-a210-2110cd878413",
+            "name": "POST /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
+            "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/tags",
+            "time": 26,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400 Bad Request": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400 Bad Request": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                26
+            ],
+            "allTests": [
+                {
+                    "Status code is 400 Bad Request": true
+                }
+            ]
+        },
+        {
+            "id": "e5a77b30-5d26-4de5-a699-eb21f0bb6df2",
+            "name": "DELETE /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
+            "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/tags",
+            "time": 44,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400 Bad Request": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400 Bad Request": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                44
+            ],
+            "allTests": [
+                {
+                    "Status code is 400 Bad Request": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1660,
+    "collection": {
+        "requests": [
+            {
+                "id": "bee39255-d86b-400c-82b9-741b57e079e0",
+                "method": "GET"
+            },
+            {
+                "id": "6c7842b8-2c06-4c2d-96db-4fe6fb0bce7a",
+                "method": "GET"
+            },
+            {
+                "id": "7c5be77a-7632-4469-9943-55c57c27c150",
+                "method": "POST"
+            },
+            {
+                "id": "d7042340-b58d-48fe-b550-db875ddc6e40",
+                "method": "PATCH"
+            },
+            {
+                "id": "91d5e8e4-1977-4feb-a210-2110cd878413",
+                "method": "POST"
+            },
+            {
+                "id": "e5a77b30-5d26-4de5-a699-eb21f0bb6df2",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

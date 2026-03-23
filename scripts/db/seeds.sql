@@ -3,11 +3,29 @@
 SET search_path TO app, public;
 
 SET client_encoding = 'UTF8';
-INSERT INTO app.auth_users (id, email, password_hash, full_name, status) VALUES 
-('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'owner_a@example.com', '$2a$10$abcdefghijklmnopqrstuv', 'Owner A', 'ACTIVE'),
-('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'owner_b@example.com', '$2a$10$abcdefghijklmnopqrstuv', 'Owner B', 'ACTIVE'),
-('00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f', 'owner@example.com,', '$2a$10$abcdefghijklmnopqrstuv', 'Owner', 'ACTIVE')
+
+-- Truncate booking-related tables to clear existing data
+TRUNCATE TABLE app.booking_orders RESTART IDENTITY CASCADE;
+TRUNCATE TABLE app.booking_items RESTART IDENTITY CASCADE;
+
+--Truncate user-related tables to clear existing data
+TRUNCATE TABLE app.auth_user_global_roles RESTART IDENTITY CASCADE;
+TRUNCATE TABLE app.auth_users RESTART IDENTITY CASCADE;
+
+INSERT INTO app.auth_users (id, created_at, deleted_at, email, full_name, last_login_at, password_hash, password_reset_code, password_reset_expired_at, phone, status, updated_at) VALUES 
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-03-22 10:00:00+07', null, 'owner_a@example.com', 'Owner A', null, '$2a$10$abcdefghijklmnopqrstuv', null, null, null, 'ACTIVE', '2026-03-22 10:00:00+07'),
+('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '2026-03-22 10:00:00+07', null, 'owner_b@example.com', 'Owner B', null, '$2a$10$abcdefghijklmnopqrstuv', null, null, null, 'ACTIVE', '2026-03-22 10:00:00+07'),
+('00cc8f4a-0a5a-4d1e-8977-51fae2c21c5f', '2026-03-22 10:00:00+07', null, 'owner@example.com,', 'Owner', null, '$2a$10$abcdefghijklmnopqrstuv', null, null, null, 'ACTIVE', '2026-03-22 10:00:00+07'),
+('4f40055c-bc3d-455e-80f3-12bc440c201b', '2026-03-22 11:22:24.92989+07', null, 'admin@example.com', 'admin', '2026-03-22 13:54:12.074041+07', '$2a$10$VgM7819LJWuRqC6zkKtdW.K8IeMkaoZ3mE.CtHJxahRWV8AbX/y5W', null, null, null, 'ACTIVE', '2026-03-22 13:54:11.916729+07'),
+('42c36886-5858-4097-9251-efc2079d0893', '2026-03-22 11:26:52.434018+07', null, 'player@example.com', 'Player', null, '$2a$10$T/6kYfrznh9bdb7l.NT.ROZaQZ4pIYkJbXB000k.JD6wPiWivhmXy', null, null, null, 'ACTIVE', '2026-03-22 11:26:52.434018+07'),
+('d07a17f4-6250-4443-9a26-35cbca7119e2', '2026-03-22 11:44:42.178763+07', null, 'staff@example.com', 'Staff', null, '$2a$10$Gc6.jHl3.8aniDzD3F5Do.IK8lnaLUH.56iIyMXqOu9alyuFeoYI.', null, null, null, 'ACTIVE', '2026-03-22 11:44:42.178763+07')
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO app.auth_user_global_roles (user_id, role) VALUES 
+('4f40055c-bc3d-455e-80f3-12bc440c201b', 'ADMIN'),
+('42c36886-5858-4097-9251-efc2079d0893', 'GUEST_PLAYER'),
+('d07a17f4-6250-4443-9a26-35cbca7119e2', 'STAFF')
+ON CONFLICT DO NOTHING;
 
 TRUNCATE TABLE app.courts RESTART IDENTITY CASCADE;
 

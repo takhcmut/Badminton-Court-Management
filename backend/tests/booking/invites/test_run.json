@@ -1,0 +1,115 @@
+{
+    "id": "9cd60b0b-db04-4adf-a991-fe3ee6fab874",
+    "name": "Booking Invites API Tests",
+    "timestamp": "2026-03-22T02:42:08.950876+00:00",
+    "collection_id": "a5fdad36-0ba3-452e-8ac5-aa4bc5c9ee5e",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 3,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-22T02:42:08.949769+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "13175eea-b776-4c0d-89c1-daed32939442",
+            "name": "POST /api/booking-orders/{bookingOrderId}/invites - SUCCESS/NOT FOUND/BAD REQUEST",
+            "url": "http://localhost:8080/api/booking-orders/92b1b134-5cab-4b53-aca5-54409b0842d8/invites",
+            "time": 608,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is valid error or success": true
+            },
+            "testPassFailCounts": {
+                "Status is valid error or success": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                608
+            ],
+            "allTests": [
+                {
+                    "Status is valid error or success": true
+                }
+            ]
+        },
+        {
+            "id": "9619868b-d8fd-4309-8321-328a6d3121c8",
+            "name": "POST /api/booking-orders/invites/{inviteId}/review - SUCCESS/NOT FOUND",
+            "url": "http://localhost:8080/api/booking-orders/invites/675461c0-7b55-4cad-a084-ed07e0ca4007/review",
+            "time": 184,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is valid error or success": true
+            },
+            "testPassFailCounts": {
+                "Status is valid error or success": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                184
+            ],
+            "allTests": [
+                {
+                    "Status is valid error or success": true
+                }
+            ]
+        },
+        {
+            "id": "076c00d9-8142-4687-86a7-46c573db6776",
+            "name": "POST /api/booking-orders/invites/{inviteId}/cancel - SUCCESS/NOT FOUND",
+            "url": "http://localhost:8080/api/booking-orders/invites/675461c0-7b55-4cad-a084-ed07e0ca4007/cancel?cancelledBy=0ef4de5e-2b9c-4cca-bea8-378075848f3e&reason=No%20time",
+            "time": 100,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is valid error or success": true
+            },
+            "testPassFailCounts": {
+                "Status is valid error or success": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                100
+            ],
+            "allTests": [
+                {
+                    "Status is valid error or success": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 892,
+    "collection": {
+        "requests": [
+            {
+                "id": "13175eea-b776-4c0d-89c1-daed32939442",
+                "method": "POST"
+            },
+            {
+                "id": "9619868b-d8fd-4309-8321-328a6d3121c8",
+                "method": "POST"
+            },
+            {
+                "id": "076c00d9-8142-4687-86a7-46c573db6776",
+                "method": "POST"
+            }
+        ]
+    }
+}
