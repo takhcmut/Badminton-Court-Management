@@ -1,3 +1,3 @@
 # badminton-club-project
 Read spec in docs/
-initial CI/CD
+initial CI/CD - v2
