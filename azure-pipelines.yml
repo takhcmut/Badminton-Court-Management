@@ -85,8 +85,8 @@ steps:
       }
 
       git remote -v
-      git fetch github
-      git push github refs/heads/main:refs/heads/main --force
+      git rev-parse HEAD
+      git push github HEAD:refs/heads/main --force
     displayName: "Force push to GitHub for Render deploy"
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     env:
