@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.court.infrastructure.persistence.jpa;
 
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.stereotype.Repository;
 

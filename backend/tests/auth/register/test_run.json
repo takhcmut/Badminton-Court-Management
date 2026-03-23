@@ -1,0 +1,152 @@
+{
+    "id": "c9fa8d66-c745-4a8f-8c66-3194deb15754",
+    "name": "Auth API - Register Tests",
+    "timestamp": "2026-03-19T10:00:00.797199+00:00",
+    "collection_id": "4b6f3fde-8a9c-46f9-a1fc-42177bbd7906",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 5,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T10:00:00.797199+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "d2e966c7-9d42-4036-bdfe-71b6d86c8d41",
+            "name": "TC01 - Register - Owner (current behavior)",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 725,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 201": true,
+                "Response includes CREATED semantic": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response includes CREATED semantic": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                725
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 201": true,
+                    "Response includes CREATED semantic": true
+                }
+            ]
+        },
+        {
+            "id": "65f883dc-7784-459b-905a-f6ea00914d32",
+            "name": "TC02 - Register - Guest player conflict",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 764,
+            "responseCode": {
+                "code": 409,
+                "name": "Conflict"
+            },
+            "tests": {
+                "Expect failure or DB conflict (409/500)": true
+            },
+            "testPassFailCounts": {
+                "Expect failure or DB conflict (409/500)": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                764
+            ],
+            "allTests": [
+                {
+                    "Expect failure or DB conflict (409/500)": true
+                }
+            ]
+        },
+        {
+            "id": "6f3e25a9-7d97-45ed-be70-7359b8c8fb44",
+            "name": "TC03 - Register - Invalid email",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 45,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                45
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true
+                }
+            ]
+        },
+        {
+            "id": "817b2d88-3b14-4619-abe3-b297fa4c34c8",
+            "name": "TC04 - Register - Missing password",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 52,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status code is 400": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                52
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1586,
+    "collection": {
+        "requests": [
+            {
+                "id": "d2e966c7-9d42-4036-bdfe-71b6d86c8d41",
+                "method": "POST"
+            },
+            {
+                "id": "65f883dc-7784-459b-905a-f6ea00914d32",
+                "method": "POST"
+            },
+            {
+                "id": "6f3e25a9-7d97-45ed-be70-7359b8c8fb44",
+                "method": "POST"
+            },
+            {
+                "id": "817b2d88-3b14-4619-abe3-b297fa4c34c8",
+                "method": "POST"
+            }
+        ]
+    }
+}

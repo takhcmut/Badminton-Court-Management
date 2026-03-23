@@ -1,0 +1,1164 @@
+{
+  "info": {
+    "_postman_id": "get-courts-test-collection",
+    "name": "Court API - Get Courts Tests",
+    "description": "API tests for GET /api/courts (get all courts) and GET /api/courts/owner/{ownerId} (user - own courts)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup - Create test courts",
+      "item": [
+        {
+          "name": "Setup - Create court for Owner A (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('owner_a_court_1_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 1 (Public)\",\r\n    \"addressLine\":  \"100 Owner A Street\",\r\n    \"ward\":  \"Ward 1\",\r\n    \"district\":  \"District 1\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7769,\r\n    \"longitude\":  106.7009,\r\n    \"hourlyRate\":  120000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true,\r\n                      \"shower\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Setup - Create court for Owner A (private)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('owner_a_court_2_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 2 (Private)\",\r\n    \"addressLine\":  \"200 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  false,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Setup - Create court for Owner B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('owner_b_court_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ownerUserId\":  \"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\",\r\n    \"name\":  \"Owner B - Court 1\",\r\n    \"addressLine\":  \"300 Owner B Avenue\",\r\n    \"ward\":  \"Ward 3\",\r\n    \"district\":  \"District 3\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7850,\r\n    \"longitude\":  106.7100,\r\n    \"hourlyRate\":  200000,\r\n    \"amenities\":  {\r\n                      \"parking\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"ACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Setup - Create court for Owner A (Inactive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('owner_a_court_inactive_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 3 (Inactive)\",\r\n    \"addressLine\":  \"300 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"INACTIVE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Setup - Create court for Owner A (Maintenance)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('owner_a_court_maintenance_id', jsonData.details.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"ownerUserId\":  \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\r\n    \"name\":  \"Owner A - Court 4 (Maintenance)\",\r\n    \"addressLine\":  \"400 Owner A Lane\",\r\n    \"ward\":  \"Ward 2\",\r\n    \"district\":  \"District 2\",\r\n    \"city\":  \"Ho Chi Minh\",\r\n    \"latitude\":  10.7800,\r\n    \"longitude\":  106.7050,\r\n    \"hourlyRate\":  150000,\r\n    \"amenities\":  {\r\n                      \"parking\":  false,\r\n                      \"locker\":  true\r\n                  },\r\n    \"isPublic\":  true,\r\n    \"status\":  \"MAINTENANCE\",\r\n    \"openTime\":  \"06:00:00\",\r\n    \"closeTime\":  \"22:00:00\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/courts (Get All Courts)",
+      "item": [
+        {
+          "name": "TC01 - Gets all courts from all owners",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time < 2s', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response has correct structure (PagedResponse)', function () {",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('status');",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
+                  "});",
+                  "",
+                  "pm.test('Returns at least 3 courts (all created)', function () {",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(3);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Sees courts from multiple owners",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Contains courts from Owner A', function () {",
+                  "    var ownerACourt = jsonData.details.data.find(function(c) {",
+                  "        return c.id === pm.collectionVariables.get('owner_a_court_1_id');",
+                  "    });",
+                  "    pm.expect(ownerACourt).to.not.be.undefined;",
+                  "});",
+                  "",
+                  "pm.test('Contains courts from Owner B', function () {",
+                  "    var ownerBCourt = jsonData.details.data.find(function(c) {",
+                  "        return c.id === pm.collectionVariables.get('owner_b_court_id');",
+                  "    });",
+                  "    pm.expect(ownerBCourt).to.not.be.undefined;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC12 - Get Courts Filtered by Status (INACTIVE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Returns inactive court', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.status === 'INACTIVE'; });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts?status=INACTIVE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "INACTIVE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC13 - Get Courts Filtered by Status (MAINTENANCE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Returns maintenance court', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.status === 'MAINTENANCE'; });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts?status=MAINTENANCE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "MAINTENANCE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /api/courts/owner/{ownerId} - User (Own Courts)",
+      "item": [
+        {
+          "name": "TC03 - Owner A gets only their own courts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time < 2s', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Response has correct PagedResponse structure', function () {",
+                  "    pm.expect(jsonData).to.have.property('details');",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
+                  "});",
+                  "",
+                  "pm.test('Returns the 2 courts that was created for Owner A', function () {",
+                  "    var courtIds = jsonData.details.data.map(function(c) { return c.id; });",
+                  "    pm.expect(courtIds).to.include(pm.collectionVariables.get('owner_a_court_1_id'));",
+                  "    pm.expect(courtIds).to.include(pm.collectionVariables.get('owner_a_court_2_id'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Owner B gets only their own courts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns exactly 1 court for Owner B', function () {",
+                  "    pm.expect(jsonData.details.data.length).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Filter by Status (ACTIVE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Filtered response returns data array', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=ACTIVE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Filter by Keyword",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns court matching keyword', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.name.includes('Public'); });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?keyword=Public",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "Public"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns PagedResponse with data and meta', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details).to.have.property('meta');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('page');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('size');",
+                  "    pm.expect(jsonData.details.meta).to.have.property('totalElements');",
+                  "    pm.expect(jsonData.details.meta.size).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?page=0&size=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Non-existent owner returns empty list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test('Returns empty data array for non-existent owner', function () {",
+                  "    pm.expect(jsonData.details).to.have.property('data');",
+                  "    pm.expect(jsonData.details.data).to.be.an('array');",
+                  "    pm.expect(jsonData.details.data.length).to.eql(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/99999999-9999-9999-9999-999999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "99999999-9999-9999-9999-999999999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC09 - Invalid owner UUID returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Response time < 2s', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/invalid-uuid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "invalid-uuid"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC10 - Filter by Status (INACTIVE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Returns inactive court', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.status === 'INACTIVE'; });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=INACTIVE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "INACTIVE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC11 - Filter by Status (MAINTENANCE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Returns maintenance court', function () {",
+                  "    var match = jsonData.details.data.find(function(c) { return c.status === 'MAINTENANCE'; });",
+                  "    pm.expect(match).to.not.be.undefined;",
+                  "    pm.expect(jsonData.details.data.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/owner/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?status=MAINTENANCE",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "owner",
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "MAINTENANCE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup - Delete test courts",
+      "item": [
+        {
+          "name": "Cleanup - Delete Owner A Court 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_1_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete Owner A Court 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_2_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete Owner B Court",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_b_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_b_court_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup - Test Courts",
+      "item": [
+        {
+          "name": "Cleanup owner_a_court_1_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_1_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_1_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup owner_a_court_2_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_2_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup owner_b_court_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_b_court_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_b_court_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup owner_a_court_inactive_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_inactive_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_inactive_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup owner_a_court_maintenance_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 204', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/courts/{{owner_a_court_maintenance_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "courts",
+                "{{owner_a_court_maintenance_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const loginReq = {",
+          "  url: 'http://localhost:8080/api/auth/login',",
+          "  method: 'POST',",
+          "  header: {'Content-Type': 'application/json'},",
+          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
+          "};",
+          "pm.sendRequest(loginReq, function (err, res) {",
+          "  if (res && res.code === 200) {",
+          "     let data = res.json();",
+          "     if(data && data.details && data.details.accessToken) {",
+          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
+          "     }",
+          "  } else {",
+          "     const regReq = {",
+          "        url: 'http://localhost:8080/api/auth/register',",
+          "        method: 'POST',",
+          "        header: {'Content-Type': 'application/json'},",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
+          "     };",
+          "     pm.sendRequest(regReq, function(err2, res2) {",
+          "         if (res2 && res2.code === 200 || res2.code === 201) {",
+          "             let data2 = res2.json();",
+          "             if(data2 && data2.details && data2.details.accessToken) {",
+          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
+          "             }",
+          "         }",
+          "     });",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "owner_a_court_1_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "owner_a_court_2_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "owner_b_court_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "owner_a_court_inactive_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "owner_a_court_maintenance_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}

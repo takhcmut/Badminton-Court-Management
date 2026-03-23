@@ -1,0 +1,84 @@
+{
+    "id": "e0cda8ac-bc58-47c8-ae75-4effbea1be7f",
+    "name": "Booking and Court Misc Tests",
+    "timestamp": "2026-03-22T02:42:47.781649+00:00",
+    "collection_id": "2b1ecccd-c650-42cb-867d-0854786c4703",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 1,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-22T02:42:47.781649+00:00",
+    "totalFail": 1,
+    "results": [
+        {
+            "id": "245fc6dd-aaa4-405e-88a1-221d79230ff5",
+            "name": "GET /api/bookings/test-email",
+            "url": "http://localhost:8080/api/bookings/test-email",
+            "time": 3947,
+            "responseCode": {
+                "code": 500,
+                "name": "Internal Server Error"
+            },
+            "tests": {
+                "Status is 200": false
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                3947
+            ],
+            "allTests": [
+                {
+                    "Status is 200": false
+                }
+            ]
+        },
+        {
+            "id": "722c8f1c-e886-4ac4-948b-2bfbea691e3a",
+            "name": "GET /api/courts/my-managed-court?actorId={{actorId}}",
+            "url": "http://localhost:8080/api/courts/my-managed-court?actorId=e870fcf1-ad3e-4201-bfa3-37e3a36ea624",
+            "time": 885,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is valid success or not found/auth error": true
+            },
+            "testPassFailCounts": {
+                "Status is valid success or not found/auth error": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                885
+            ],
+            "allTests": [
+                {
+                    "Status is valid success or not found/auth error": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 4832,
+    "collection": {
+        "requests": [
+            {
+                "id": "245fc6dd-aaa4-405e-88a1-221d79230ff5",
+                "method": "GET"
+            },
+            {
+                "id": "722c8f1c-e886-4ac4-948b-2bfbea691e3a",
+                "method": "GET"
+            }
+        ]
+    }
+}

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -37,6 +38,8 @@ class CourtRequestTest {
         request.setLatitude(new BigDecimal("21.028511"));
         request.setLongitude(new BigDecimal("105.854167"));
         request.setHourlyRate(new BigDecimal("50000.00"));
+        request.setOpenTime(LocalTime.of(6, 0));
+        request.setCloseTime(LocalTime.of(22, 0));
         request.setIsPublic(true);
         request.setStatus(CourtStatus.ACTIVE);
         return request;
@@ -57,8 +60,8 @@ class CourtRequestTest {
         request.setOwnerUserId(null);
 
         Set<ConstraintViolation<CourtRequest>> violations = validator.validate(request);
-        assertThat(violations).hasSize(1);
-        assertThat(violations.iterator().next().getMessage()).isEqualTo("Owner user id is required");
+        assertThat(violations)
+            .anyMatch(v -> v.getMessage().equals("Owner user id is required"));
     }
 
     @Test

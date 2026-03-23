@@ -1,0 +1,1389 @@
+{
+    "id": "dd1be4de-00d9-4e40-860f-f02a3b47ebba",
+    "name": "Court API - Create/Edit/Delete Tests",
+    "timestamp": "2026-03-19T07:17:55.663229+00:00",
+    "collection_id": "b3baf392-52e0-4264-a969-fadf90eaa3d0",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 83,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T07:17:55.663229+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "e4e38355-2403-412c-aec8-e8eadeb5a36c",
+            "name": "TC01 - create court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 227,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Response time < 2s": true,
+                "Content-Type is JSON": true,
+                "Response has correct structure": true,
+                "Court details has all expected fields": true,
+                "Court details match request body": true,
+                "Court ID is a valid UUID": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Content-Type is JSON": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court details has all expected fields": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court details match request body": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court ID is a valid UUID": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                227
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Response time < 2s": true,
+                    "Content-Type is JSON": true,
+                    "Response has correct structure": true,
+                    "Court details has all expected fields": true,
+                    "Court details match request body": true,
+                    "Court ID is a valid UUID": true
+                }
+            ]
+        },
+        {
+            "id": "5b4a7421-d1cf-44c4-9195-3e8ea49a3f2e",
+            "name": "TC02 - update court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 203,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 201": true,
+                "Response time < 2s": true,
+                "Court name updated correctly": true,
+                "Hourly rate updated correctly": true,
+                "isPublic changed to false": true,
+                "Amenities updated correctly": true,
+                "Court ID matches the one we created": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court name updated correctly": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Hourly rate updated correctly": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "isPublic changed to false": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Amenities updated correctly": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court ID matches the one we created": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                203
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 201": true,
+                    "Response time < 2s": true,
+                    "Court name updated correctly": true,
+                    "Hourly rate updated correctly": true,
+                    "isPublic changed to false": true,
+                    "Amenities updated correctly": true,
+                    "Court ID matches the one we created": true
+                }
+            ]
+        },
+        {
+            "id": "dc5372f9-4a44-4bc9-a359-ce9931c6385a",
+            "name": "TC03 - delete court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 473,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true,
+                "Response time < 2s": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                473
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true,
+                    "Response time < 2s": true
+                }
+            ]
+        },
+        {
+            "id": "1478e780-4657-4fe8-9959-fb39f8bc7736",
+            "name": "TC03a - create court INACTIVE",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 196,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Status is INACTIVE": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Status is INACTIVE": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                196
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Status is INACTIVE": true
+                }
+            ]
+        },
+        {
+            "id": "64bfdbc8-6254-4fb8-8436-ab13da6b6daf",
+            "name": "TC03b - cleanup court INACTIVE",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                141
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "1370e780-a6be-4146-bc92-fa3848f6faa6",
+            "name": "TC03c - create court MAINTENANCE",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Status is MAINTENANCE": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Status is MAINTENANCE": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                141
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Status is MAINTENANCE": true
+                }
+            ]
+        },
+        {
+            "id": "8521cad3-c413-41aa-9244-520d74ab8d6b",
+            "name": "TC03d - cleanup court MAINTENANCE",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 151,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                151
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "f8c2ac89-bf94-4b60-9c70-91609c3166da",
+            "name": "TC04 - create court with blank name",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 141,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain name violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain name violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                141
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain name violation": true
+                }
+            ]
+        },
+        {
+            "id": "9391a4ba-d8b1-425c-9f43-223c7f254176",
+            "name": "TC05 - create court missing ownerUserId",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 153,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain ownerUserId violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain ownerUserId violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                153
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain ownerUserId violation": true
+                }
+            ]
+        },
+        {
+            "id": "9bcbbb17-035c-4e62-8535-35f014bff11c",
+            "name": "TC06 - create court missing addressLine",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 143,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain addressLine violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain addressLine violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                143
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain addressLine violation": true
+                }
+            ]
+        },
+        {
+            "id": "d8c72648-0776-48d3-abd1-51fa8b8f8bab",
+            "name": "TC07 - create court with negative hourlyRate",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain hourlyRate violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain hourlyRate violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                140
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain hourlyRate violation": true
+                }
+            ]
+        },
+        {
+            "id": "f06b41c1-71e1-482a-a288-f29d545586df",
+            "name": "TC08 - create court with latitude out of range",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 145,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain latitude violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain latitude violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                145
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain latitude violation": true
+                }
+            ]
+        },
+        {
+            "id": "9cb7eb9f-8eeb-4020-8125-784cdd8e24b9",
+            "name": "TC09 - create court with longitude out of range",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 156,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Field errors contain longitude violation": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Field errors contain longitude violation": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                156
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Field errors contain longitude violation": true
+                }
+            ]
+        },
+        {
+            "id": "6d4031a6-f9ee-4d7c-bf14-f22521d75f30",
+            "name": "TC10 - create court with multiple validation errors",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 144,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is VALIDATION_ERROR": true,
+                "Multiple field errors returned": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is VALIDATION_ERROR": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Multiple field errors returned": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                144
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is VALIDATION_ERROR": true,
+                    "Multiple field errors returned": true
+                }
+            ]
+        },
+        {
+            "id": "9a774020-a352-4b4c-84f8-4e0ee5d39b7b",
+            "name": "TC11 - create court with invalid JSON body",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 143,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is BAD_REQUEST for malformed JSON": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is BAD_REQUEST for malformed JSON": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                143
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is BAD_REQUEST for malformed JSON": true
+                }
+            ]
+        },
+        {
+            "id": "189b79fc-bf3b-4476-a850-678c983e71b2",
+            "name": "TC12 - create court with empty body",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 145,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error response has correct structure": true,
+                "Error code is BAD_REQUEST for empty body": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is BAD_REQUEST for empty body": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                145
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error response has correct structure": true,
+                    "Error code is BAD_REQUEST for empty body": true
+                }
+            ]
+        },
+        {
+            "id": "5c791ea0-fb4d-4a5e-b39e-456ca78244ea",
+            "name": "Cleanup - Long name court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {},
+            "testPassFailCounts": {},
+            "times": [
+                140
+            ],
+            "allTests": [
+                {}
+            ]
+        },
+        {
+            "id": "16e6e5ec-3b2f-456c-92b5-6020ce3c7431",
+            "name": "Cleanup - Complex court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 151,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {},
+            "testPassFailCounts": {},
+            "times": [
+                151
+            ],
+            "allTests": [
+                {}
+            ]
+        },
+        {
+            "id": "3ddf4757-4875-4e9f-b7ac-148286d8b702",
+            "name": "TC13 - update court with non-existent ID",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 228,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Success response has correct structure": true,
+                "Response status is 200/OK": true,
+                "Details contains court id": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Success response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response status is 200/OK": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Details contains court id": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                228
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Success response has correct structure": true,
+                    "Response status is 200/OK": true,
+                    "Details contains court id": true
+                }
+            ]
+        },
+        {
+            "id": "9b61780d-b129-4397-9b9e-80d3a5e87ff0",
+            "name": "TC14 - create court with minimal required fields only",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 437,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Response has correct structure": true,
+                "Court created with defaults": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has correct structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court created with defaults": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                437
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Response has correct structure": true,
+                    "Court created with defaults": true
+                }
+            ]
+        },
+        {
+            "id": "4c5f7870-f565-44f2-b220-c823f6f8b1a0",
+            "name": "TC15 - cleanup minimal court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 211,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Cleanup - status is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Cleanup - status is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                211
+            ],
+            "allTests": [
+                {
+                    "Cleanup - status is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "c59438c1-6b4f-49ad-80ba-86b2d2889ec0",
+            "name": "TC16 - create court with boundary latitude/longitude",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 195,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Boundary lat/lng accepted": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Boundary lat/lng accepted": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                195
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Boundary lat/lng accepted": true
+                }
+            ]
+        },
+        {
+            "id": "62b33f78-468b-4810-80b7-0a66712a825a",
+            "name": "TC17 - cleanup boundary court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 240,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Cleanup - status is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Cleanup - status is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                240
+            ],
+            "allTests": [
+                {
+                    "Cleanup - status is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "a0184051-1126-43a2-8ac9-ac024fc4de21",
+            "name": "TC18 - Delete non-existent court returns 404",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 153,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                153
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true
+                }
+            ]
+        },
+        {
+            "id": "5bba109b-8d62-4fa6-8f81-b23423daae63",
+            "name": "TC19 - Invalid UUID in path returns 400",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 174,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error code is INVALID_UUID": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is INVALID_UUID": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                174
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error code is INVALID_UUID": true
+                }
+            ]
+        },
+        {
+            "id": "e8b8dcd4-a421-46b4-95bd-74200e763e94",
+            "name": "TC20 - Invalid ownerUserId format returns 400",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 274,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Error code is BAD_REQUEST": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Error code is BAD_REQUEST": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                274
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Error code is BAD_REQUEST": true
+                }
+            ]
+        },
+        {
+            "id": "e2c236d8-e0e1-4356-8fd7-2868155255d0",
+            "name": "TC21 - Name at max length (200 chars)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 369,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Court created with 200-char name": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Court created with 200-char name": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                369
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Court created with 200-char name": true
+                }
+            ]
+        },
+        {
+            "id": "4a1e1c96-7b6e-473e-add9-0ab166abf73c",
+            "name": "TC22 - Complex amenities JSON",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 122,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true,
+                "Complex amenities stored correctly": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Complex amenities stored correctly": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                122
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true,
+                    "Complex amenities stored correctly": true
+                }
+            ]
+        },
+        {
+            "id": "aac68b1c-ee2c-4646-b910-1a0090a1a291",
+            "name": "Cleanup court_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 118,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                118
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "e6d72498-15ea-468d-bd24-cdc3d81725a4",
+            "name": "Cleanup court_id_inactive",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 148,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                148
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "371897ad-08b0-4e17-ad42-ca3fa35093f4",
+            "name": "Cleanup court_id_maintenance",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 220,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                220
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "8eeeb070-eab1-43ac-b5b8-cbf6c5d2a29d",
+            "name": "Cleanup court_id_minimal",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 159,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                159
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "6a4f059f-119d-4082-bbcc-0218e7f431ce",
+            "name": "Cleanup court_id_boundary",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 262,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                262
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "cf0bcde9-65f3-42cf-9aab-5283fe9a7c16",
+            "name": "Cleanup long_name_court_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 210,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                210
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "dc1e17a8-c7c7-4619-8ff8-e11c1a16f76a",
+            "name": "Cleanup complex_court_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 140,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                140
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 6793,
+    "collection": {
+        "requests": [
+            {
+                "id": "e4e38355-2403-412c-aec8-e8eadeb5a36c",
+                "method": "POST"
+            },
+            {
+                "id": "5b4a7421-d1cf-44c4-9195-3e8ea49a3f2e",
+                "method": "POST"
+            },
+            {
+                "id": "dc5372f9-4a44-4bc9-a359-ce9931c6385a",
+                "method": "POST"
+            },
+            {
+                "id": "1478e780-4657-4fe8-9959-fb39f8bc7736",
+                "method": "POST"
+            },
+            {
+                "id": "64bfdbc8-6254-4fb8-8436-ab13da6b6daf",
+                "method": "POST"
+            },
+            {
+                "id": "1370e780-a6be-4146-bc92-fa3848f6faa6",
+                "method": "POST"
+            },
+            {
+                "id": "8521cad3-c413-41aa-9244-520d74ab8d6b",
+                "method": "POST"
+            },
+            {
+                "id": "f8c2ac89-bf94-4b60-9c70-91609c3166da",
+                "method": "POST"
+            },
+            {
+                "id": "9391a4ba-d8b1-425c-9f43-223c7f254176",
+                "method": "POST"
+            },
+            {
+                "id": "9bcbbb17-035c-4e62-8535-35f014bff11c",
+                "method": "POST"
+            },
+            {
+                "id": "d8c72648-0776-48d3-abd1-51fa8b8f8bab",
+                "method": "POST"
+            },
+            {
+                "id": "f06b41c1-71e1-482a-a288-f29d545586df",
+                "method": "POST"
+            },
+            {
+                "id": "9cb7eb9f-8eeb-4020-8125-784cdd8e24b9",
+                "method": "POST"
+            },
+            {
+                "id": "6d4031a6-f9ee-4d7c-bf14-f22521d75f30",
+                "method": "POST"
+            },
+            {
+                "id": "9a774020-a352-4b4c-84f8-4e0ee5d39b7b",
+                "method": "POST"
+            },
+            {
+                "id": "189b79fc-bf3b-4476-a850-678c983e71b2",
+                "method": "POST"
+            },
+            {
+                "id": "5c791ea0-fb4d-4a5e-b39e-456ca78244ea",
+                "method": "POST"
+            },
+            {
+                "id": "16e6e5ec-3b2f-456c-92b5-6020ce3c7431",
+                "method": "POST"
+            },
+            {
+                "id": "3ddf4757-4875-4e9f-b7ac-148286d8b702",
+                "method": "POST"
+            },
+            {
+                "id": "9b61780d-b129-4397-9b9e-80d3a5e87ff0",
+                "method": "POST"
+            },
+            {
+                "id": "4c5f7870-f565-44f2-b220-c823f6f8b1a0",
+                "method": "POST"
+            },
+            {
+                "id": "c59438c1-6b4f-49ad-80ba-86b2d2889ec0",
+                "method": "POST"
+            },
+            {
+                "id": "62b33f78-468b-4810-80b7-0a66712a825a",
+                "method": "POST"
+            },
+            {
+                "id": "a0184051-1126-43a2-8ac9-ac024fc4de21",
+                "method": "POST"
+            },
+            {
+                "id": "5bba109b-8d62-4fa6-8f81-b23423daae63",
+                "method": "POST"
+            },
+            {
+                "id": "e8b8dcd4-a421-46b4-95bd-74200e763e94",
+                "method": "POST"
+            },
+            {
+                "id": "e2c236d8-e0e1-4356-8fd7-2868155255d0",
+                "method": "POST"
+            },
+            {
+                "id": "4a1e1c96-7b6e-473e-add9-0ab166abf73c",
+                "method": "POST"
+            },
+            {
+                "id": "aac68b1c-ee2c-4646-b910-1a0090a1a291",
+                "method": "POST"
+            },
+            {
+                "id": "e6d72498-15ea-468d-bd24-cdc3d81725a4",
+                "method": "POST"
+            },
+            {
+                "id": "371897ad-08b0-4e17-ad42-ca3fa35093f4",
+                "method": "POST"
+            },
+            {
+                "id": "8eeeb070-eab1-43ac-b5b8-cbf6c5d2a29d",
+                "method": "POST"
+            },
+            {
+                "id": "6a4f059f-119d-4082-bbcc-0218e7f431ce",
+                "method": "POST"
+            },
+            {
+                "id": "cf0bcde9-65f3-42cf-9aab-5283fe9a7c16",
+                "method": "POST"
+            },
+            {
+                "id": "dc1e17a8-c7c7-4619-8ff8-e11c1a16f76a",
+                "method": "POST"
+            }
+        ]
+    }
+}

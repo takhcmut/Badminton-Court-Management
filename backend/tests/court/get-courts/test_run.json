@@ -1,0 +1,942 @@
+{
+    "id": "ce8d8386-29c8-4e44-9e59-7291b0692943",
+    "name": "Court API - Get Courts Tests",
+    "timestamp": "2026-03-19T07:18:24.013393+00:00",
+    "collection_id": "fb0263fb-933b-4b1a-9f78-7a5263807054",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 44,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-03-19T07:18:24.013893+00:00",
+    "totalFail": 1,
+    "results": [
+        {
+            "id": "5e7ad46c-67df-4c8f-947e-7748260b8d23",
+            "name": "Setup - Create court for Owner A (public)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 286,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                286
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true
+                }
+            ]
+        },
+        {
+            "id": "80c8bfb4-d5aa-45da-a4a5-6422c977883d",
+            "name": "Setup - Create court for Owner A (private)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 313,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                313
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true
+                }
+            ]
+        },
+        {
+            "id": "31af4cf8-b0e7-4543-abf4-f9be2cc72a1a",
+            "name": "Setup - Create court for Owner B",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 203,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                203
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true
+                }
+            ]
+        },
+        {
+            "id": "45a6faef-dae7-4862-b221-f10f356c3114",
+            "name": "Setup - Create court for Owner A (Inactive)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 162,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                162
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true
+                }
+            ]
+        },
+        {
+            "id": "74fcb0ce-0fc1-45e5-87d8-3e5b3cecb565",
+            "name": "Setup - Create court for Owner A (Maintenance)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 622,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 201": true
+            },
+            "testPassFailCounts": {
+                "Status code is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                622
+            ],
+            "allTests": [
+                {
+                    "Status code is 201": true
+                }
+            ]
+        },
+        {
+            "id": "239e2eb5-fc67-4667-b285-927a9da3abdc",
+            "name": "TC01 - Gets all courts from all owners",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 200,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Response time < 2s": true,
+                "Content-Type is JSON": true,
+                "Response has correct structure (PagedResponse)": true,
+                "Returns at least 3 courts (all created)": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Content-Type is JSON": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has correct structure (PagedResponse)": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns at least 3 courts (all created)": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                200
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Response time < 2s": true,
+                    "Content-Type is JSON": true,
+                    "Response has correct structure (PagedResponse)": true,
+                    "Returns at least 3 courts (all created)": true
+                }
+            ]
+        },
+        {
+            "id": "dae8b13f-732e-4aad-a4ac-e9fc5f19d02d",
+            "name": "TC02 - Sees courts from multiple owners",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 147,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Contains courts from Owner A": true,
+                "Contains courts from Owner B": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Contains courts from Owner A": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Contains courts from Owner B": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                147
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Contains courts from Owner A": true,
+                    "Contains courts from Owner B": true
+                }
+            ]
+        },
+        {
+            "id": "c7948bdd-e2ec-4c36-86e4-4b9d1377a781",
+            "name": "TC12 - Get Courts Filtered by Status (INACTIVE)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 186,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns inactive court": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns inactive court": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                186
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns inactive court": true
+                }
+            ]
+        },
+        {
+            "id": "ce81701b-4e0a-4c8a-9bc5-2e2922859817",
+            "name": "TC13 - Get Courts Filtered by Status (MAINTENANCE)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 436,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns maintenance court": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns maintenance court": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                436
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns maintenance court": true
+                }
+            ]
+        },
+        {
+            "id": "3d06ebb3-0fbb-464d-bf46-3e659fdb0506",
+            "name": "TC03 - Owner A gets only their own courts",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 319,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Response time < 2s": true,
+                "Response has correct PagedResponse structure": true,
+                "Returns the 2 courts that was created for Owner A": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response has correct PagedResponse structure": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns the 2 courts that was created for Owner A": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                319
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Response time < 2s": true,
+                    "Response has correct PagedResponse structure": true,
+                    "Returns the 2 courts that was created for Owner A": true
+                }
+            ]
+        },
+        {
+            "id": "a3bc1092-1528-4de9-9bfb-b92a3d045268",
+            "name": "TC04 - Owner B gets only their own courts",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 591,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns exactly 1 court for Owner B": false
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns exactly 1 court for Owner B": {
+                    "pass": 0,
+                    "fail": 1
+                }
+            },
+            "times": [
+                591
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns exactly 1 court for Owner B": false
+                }
+            ]
+        },
+        {
+            "id": "1b3cd9db-ff08-4464-ae0d-764efa303853",
+            "name": "TC05 - Filter by Status (ACTIVE)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 460,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Filtered response returns data array": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Filtered response returns data array": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                460
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Filtered response returns data array": true
+                }
+            ]
+        },
+        {
+            "id": "51a22186-1bb9-4e51-b5b7-cc9801e3a893",
+            "name": "TC06 - Filter by Keyword",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 315,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns court matching keyword": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns court matching keyword": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                315
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns court matching keyword": true
+                }
+            ]
+        },
+        {
+            "id": "5acd4c2b-cab2-4c56-b126-4ca9a05c51f3",
+            "name": "TC07 - Pagination",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 220,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns PagedResponse with data and meta": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns PagedResponse with data and meta": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                220
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns PagedResponse with data and meta": true
+                }
+            ]
+        },
+        {
+            "id": "10918f7f-8989-4c15-9c69-ea86dd33b2f8",
+            "name": "TC08 - Non-existent owner returns empty list",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 389,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns empty data array for non-existent owner": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns empty data array for non-existent owner": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                389
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns empty data array for non-existent owner": true
+                }
+            ]
+        },
+        {
+            "id": "9419b67d-8cd5-4a59-b035-ce77d2b245aa",
+            "name": "TC09 - Invalid owner UUID returns 400",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 281,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 400": true,
+                "Response time < 2s": true
+            },
+            "testPassFailCounts": {
+                "Status code is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response time < 2s": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                281
+            ],
+            "allTests": [
+                {
+                    "Status code is 400": true,
+                    "Response time < 2s": true
+                }
+            ]
+        },
+        {
+            "id": "2d4a328d-1b31-4c48-adb8-26ffca526510",
+            "name": "TC10 - Filter by Status (INACTIVE)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 216,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns inactive court": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns inactive court": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                216
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns inactive court": true
+                }
+            ]
+        },
+        {
+            "id": "9cce51cc-14f8-4caf-b3c0-08e865376eec",
+            "name": "TC11 - Filter by Status (MAINTENANCE)",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 248,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200": true,
+                "Returns maintenance court": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns maintenance court": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                248
+            ],
+            "allTests": [
+                {
+                    "Status code is 200": true,
+                    "Returns maintenance court": true
+                }
+            ]
+        },
+        {
+            "id": "24f24378-120f-4a0e-a2f2-cd166b00a7ac",
+            "name": "Cleanup - Delete Owner A Court 1",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 300,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                300
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "875bf231-3f5b-40d4-bff8-c1703deb3f2b",
+            "name": "Cleanup - Delete Owner A Court 2",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 237,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                237
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "709da300-d8ac-4f7a-8c3c-0d822ddc28ad",
+            "name": "Cleanup - Delete Owner B Court",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 461,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                461
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "e9dbe353-e035-4b9c-bda4-0fbf83bbbb05",
+            "name": "Cleanup owner_a_court_1_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 302,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                302
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "e413b761-8276-448c-a8d8-8bcbf9856bb6",
+            "name": "Cleanup owner_a_court_2_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 248,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                248
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "56000bd4-9ba7-4bbf-a499-9f139d8d7551",
+            "name": "Cleanup owner_b_court_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 214,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                214
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "63eafb6a-1072-4a63-b9bf-4a7c5a6e1127",
+            "name": "Cleanup owner_a_court_inactive_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 150,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                150
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        },
+        {
+            "id": "942c3612-33f4-44c5-b825-0f3551e2d3b2",
+            "name": "Cleanup owner_a_court_maintenance_id",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 218,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status code is 200 or 204": true
+            },
+            "testPassFailCounts": {
+                "Status code is 200 or 204": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                218
+            ],
+            "allTests": [
+                {
+                    "Status code is 200 or 204": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 7724,
+    "collection": {
+        "requests": [
+            {
+                "id": "5e7ad46c-67df-4c8f-947e-7748260b8d23",
+                "method": "POST"
+            },
+            {
+                "id": "80c8bfb4-d5aa-45da-a4a5-6422c977883d",
+                "method": "POST"
+            },
+            {
+                "id": "31af4cf8-b0e7-4543-abf4-f9be2cc72a1a",
+                "method": "POST"
+            },
+            {
+                "id": "45a6faef-dae7-4862-b221-f10f356c3114",
+                "method": "POST"
+            },
+            {
+                "id": "74fcb0ce-0fc1-45e5-87d8-3e5b3cecb565",
+                "method": "POST"
+            },
+            {
+                "id": "239e2eb5-fc67-4667-b285-927a9da3abdc",
+                "method": "POST"
+            },
+            {
+                "id": "dae8b13f-732e-4aad-a4ac-e9fc5f19d02d",
+                "method": "POST"
+            },
+            {
+                "id": "c7948bdd-e2ec-4c36-86e4-4b9d1377a781",
+                "method": "POST"
+            },
+            {
+                "id": "ce81701b-4e0a-4c8a-9bc5-2e2922859817",
+                "method": "POST"
+            },
+            {
+                "id": "3d06ebb3-0fbb-464d-bf46-3e659fdb0506",
+                "method": "POST"
+            },
+            {
+                "id": "a3bc1092-1528-4de9-9bfb-b92a3d045268",
+                "method": "POST"
+            },
+            {
+                "id": "1b3cd9db-ff08-4464-ae0d-764efa303853",
+                "method": "POST"
+            },
+            {
+                "id": "51a22186-1bb9-4e51-b5b7-cc9801e3a893",
+                "method": "POST"
+            },
+            {
+                "id": "5acd4c2b-cab2-4c56-b126-4ca9a05c51f3",
+                "method": "POST"
+            },
+            {
+                "id": "10918f7f-8989-4c15-9c69-ea86dd33b2f8",
+                "method": "POST"
+            },
+            {
+                "id": "9419b67d-8cd5-4a59-b035-ce77d2b245aa",
+                "method": "POST"
+            },
+            {
+                "id": "2d4a328d-1b31-4c48-adb8-26ffca526510",
+                "method": "POST"
+            },
+            {
+                "id": "9cce51cc-14f8-4caf-b3c0-08e865376eec",
+                "method": "POST"
+            },
+            {
+                "id": "24f24378-120f-4a0e-a2f2-cd166b00a7ac",
+                "method": "POST"
+            },
+            {
+                "id": "875bf231-3f5b-40d4-bff8-c1703deb3f2b",
+                "method": "POST"
+            },
+            {
+                "id": "709da300-d8ac-4f7a-8c3c-0d822ddc28ad",
+                "method": "POST"
+            },
+            {
+                "id": "e9dbe353-e035-4b9c-bda4-0fbf83bbbb05",
+                "method": "POST"
+            },
+            {
+                "id": "e413b761-8276-448c-a8d8-8bcbf9856bb6",
+                "method": "POST"
+            },
+            {
+                "id": "56000bd4-9ba7-4bbf-a499-9f139d8d7551",
+                "method": "POST"
+            },
+            {
+                "id": "63eafb6a-1072-4a63-b9bf-4a7c5a6e1127",
+                "method": "POST"
+            },
+            {
+                "id": "942c3612-33f4-44c5-b825-0f3551e2d3b2",
+                "method": "POST"
+            }
+        ]
+    }
+}
