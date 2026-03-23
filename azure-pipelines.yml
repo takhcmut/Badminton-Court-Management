@@ -1,0 +1,50 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    persistCredentials: true
+    fetchDepth: 0
+
+  - task: NodeTool@0
+    displayName: "Use Node 20"
+    inputs:
+      versionSpec: "20.x"
+
+  - script: |
+      cd frontend
+      npm ci
+      npm run build
+    displayName: "Build frontend"
+
+  - task: Maven@4
+    displayName: "Build backend"
+    inputs:
+      mavenPomFile: "backend/pom.xml"
+      goals: "clean package"
+      options: "-DskipTests"
+      publishJUnitResults: false
+      javaHomeOption: "JDKVersion"
+      jdkVersionOption: "1.21"
+      mavenVersionOption: "Default"
+
+  - script: |
+      git config --global user.email "azure-pipeline@local"
+      git config --global user.name "Azure Pipeline"
+
+      git remote remove github || true
+      git remote add github https://$(GITHUB_USERNAME):$(GITHUB_PAT)@github.com/$(GITHUB_USERNAME)/$(GITHUB_REPO).git
+
+      git push github HEAD:main
+    displayName: "Push to GitHub for Render deploy"
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
