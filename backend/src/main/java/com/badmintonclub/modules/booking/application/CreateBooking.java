@@ -1,5 +1,6 @@
 package com.badmintonclub.modules.booking.application;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +24,10 @@ import com.badmintonclub.modules.booking.domain.dto.BookingOrderCreatedEvent;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.domain.model.TimeRange;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemRepresentativeEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingOrderEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingParticipantEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepresentativeRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingParticipantRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.mapper.BookingMapper;
@@ -40,6 +43,7 @@ public class CreateBooking {
 
     private final BookingOrderRepository bookingOrderRepository;
     private final BookingParticipantRepository bookingParticipantRepository;
+    private final BookingItemRepresentativeRepository bookingItemRepresentativeRepository;
     private final UserRepository userRepository;
     private final CourtRepository courtRepository;
     private final BookingMapper bookingMapper;
@@ -66,6 +70,9 @@ public class CreateBooking {
             throw new BadRequestException("INVALID_TIME_RANGE", "Time range is invalid");
         }
 
+        OffsetDateTime now = OffsetDateTime.now();
+        validateNotInPast(requestItems, now);
+
         UserEntity user = null;
         if (!Boolean.TRUE.equals(req.getIsGuest())) {
             user = userRepository.findById(req.getBookedByUserId())
@@ -74,7 +81,7 @@ public class CreateBooking {
 
         OffsetDateTime minTime = requestItems.get(0).getStartTime();
         OffsetDateTime maxTime = requestItems.get(requestItems.size() - 1).getEndTime();
-        
+
         Court court = courtRepository.findById(req.getCourtId())
                 .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court does not exist"));
 
@@ -107,6 +114,12 @@ public class CreateBooking {
                 .guestPhone(Boolean.TRUE.equals(req.getIsGuest()) ? req.getGuestPhone() : null)
                 .isGuest(req.getIsGuest())
                 .note(req.getNote())
+                .totalPrice(
+                        acceptedItems.stream()
+                                .map(CreateBookingItemRequest::getPrice)
+                                .filter(p -> p != null)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                )
                 .build();
 
         for (CreateBookingItemRequest item : acceptedItems) {
@@ -127,12 +140,21 @@ public class CreateBooking {
         }
 
         if (!Boolean.TRUE.equals(req.getIsGuest()) && user != null) {
-            BookingParticipantEntity host = BookingParticipantEntity.builder()
-                    .bookingOrder(savedOrder)
-                    .user(user)
-                    .isHost(true)
-                    .build();
-            bookingParticipantRepository.save(host);
+            for (BookingItemEntity item : savedOrder.getItems()) {
+                BookingParticipantEntity host = BookingParticipantEntity.builder()
+                        .bookingItem(item)
+                        .user(user)
+                        .isHost(true)
+                        .build();
+                bookingParticipantRepository.save(host);
+
+                BookingItemRepresentativeEntity representative = BookingItemRepresentativeEntity.builder()
+                        .bookingItem(item)
+                        .representativeUser(user)
+                        .note("AUTO_CREATED_WHEN_BOOKING_CREATED")
+                        .build();
+                bookingItemRepresentativeRepository.save(representative);
+            }
         }
 
         domainEventBus.publish(new BookingOrderCreatedEvent(
@@ -213,6 +235,24 @@ public class CreateBooking {
         }
 
         return true;
+    }
+
+    private void validateNotInPast(List<CreateBookingItemRequest> items, OffsetDateTime now) {
+        for (CreateBookingItemRequest item : items) {
+            if (item.getStartTime() == null || item.getEndTime() == null) {
+                throw new BadRequestException(
+                        "INVALID_TIME_RANGE",
+                        "Start time and end time must not be null"
+                );
+            }
+
+            if (!item.getStartTime().isAfter(now)) {
+                throw new BadRequestException(
+                        "BOOKING_TIME_IN_PAST",
+                        "Cannot create booking for a slot that has already started or is in the past"
+                );
+            }
+        }
     }
 
     public record ConflictSlotDto(

@@ -12,6 +12,7 @@ import com.badmintonclub.modules.booking.domain.dto.BookingInviteCancelledEvent;
 import com.badmintonclub.modules.booking.domain.dto.BookingInviteStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingInviteEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingInviteRepository;
+import com.badmintonclub.modules.payment.domain.model.PaymentStatus;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -39,18 +40,24 @@ public class CancelBookingInvite {
             throw new BadRequestException("FORBIDDEN_CANCEL_INVITE", "You cannot cancel this invite");
         }
 
+        OffsetDateTime now = OffsetDateTime.now();
+
         invite.setStatus(BookingInviteStatus.CANCELLED);
-        invite.setCancelledAt(OffsetDateTime.now());
+        invite.setCancelledAt(now);
+        invite.setCancelledByUser(isInviter ? invite.getInvitedByUser() : invite.getInvitedUser());
         invite.setCancellationReason(reason);
+        if (invite.getSharePaymentStatus() != PaymentStatus.PAID) {
+            invite.setSharePaymentStatus(PaymentStatus.CANCELLED);
+        }
         bookingInviteRepository.save(invite);
 
         domainEventBus.publish(new BookingInviteCancelledEvent(
                 invite.getId(),
-                invite.getBookingOrder().getId(),
+                invite.getBookingItem().getId(),
                 invite.getInvitedUser().getId(),
                 cancelledBy,
                 reason,
-                OffsetDateTime.now()
+                now
         ));
     }
 }

@@ -87,3 +87,25 @@ export async function deactivateCourtStaff({ assignmentId, actorId, note }) {
     };
   }
 }
+
+/**
+ * Lấy sân mà user hiện tại đang quản lý/phụ trách
+ * Backend hiện đang trả OWNER | STAFF
+ */
+export async function getMyManagedCourt() {
+  try {
+    const res = await http.get("/api/courts/my-managed-court");
+
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+      message: "Fetch my managed court successful",
+    };
+  } catch (err) {
+    return {
+      success: false,
+      data: null,
+      message: extractErrorMessage(err),
+    };
+  }
+}

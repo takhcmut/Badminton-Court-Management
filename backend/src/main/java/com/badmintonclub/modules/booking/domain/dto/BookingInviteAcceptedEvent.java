@@ -1,20 +1,20 @@
 package com.badmintonclub.modules.booking.domain.dto;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import com.badmintonclub.common.event.DomainEvent;
 
-public record BookingInviteApprovedEvent(
+public record BookingInviteAcceptedEvent(
         UUID inviteId,
-        UUID bookingOrderId,
+        UUID bookingItemId,
         UUID invitedUserId,
-        UUID reviewedBy,
         OffsetDateTime occurredAt
 ) implements DomainEvent {
 
     @Override
     public String eventType() {
-        return "BOOKING_INVITE_APPROVED";
+        return "BOOKING_INVITE_ACCEPTED";
     }
 
     @Override

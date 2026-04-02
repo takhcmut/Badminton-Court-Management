@@ -5,6 +5,9 @@ import org.springframework.stereotype.Component;
 import com.badmintonclub.common.event.DomainEvent;
 import com.badmintonclub.common.event.DomainEventListener;
 import com.badmintonclub.modules.booking.domain.dto.BookingInviteRequestedEvent;
+import com.badmintonclub.modules.booking.domain.model.BookingParticipantSource;
+import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingInviteEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingInviteRepository;
 import com.badmintonclub.modules.notification.domain.NotificationMessage;
 import com.badmintonclub.modules.notification.provider.NotificationSender;
 
@@ -15,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class BookingInviteRequestedNotificationListener implements DomainEventListener<BookingInviteRequestedEvent> {
 
     private final NotificationSender notificationSender;
+    private final BookingInviteRepository bookingInviteRepository;
 
     @Override
     public boolean supports(DomainEvent event) {
@@ -23,11 +27,25 @@ public class BookingInviteRequestedNotificationListener implements DomainEventLi
 
     @Override
     public void onEvent(BookingInviteRequestedEvent event) {
+        BookingInviteEntity invite = bookingInviteRepository.findById(event.inviteId()).orElse(null);
+        if (invite == null) {
+            return;
+        }
+
+        boolean isPublicJoin = invite.getSource() == BookingParticipantSource.PUBLIC_JOIN;
+        String recipient = isPublicJoin
+                ? String.valueOf(event.invitedByUserId())
+                : String.valueOf(event.invitedUserId());
+        String subject = isPublicJoin ? "New join request" : "Booking invitation";
+        String content = isPublicJoin
+                ? "A player requested to join booking item " + event.bookingItemId() + "."
+                : "You have been invited to join booking item " + event.bookingItemId() + ".";
+
         notificationSender.send(NotificationMessage.builder()
                 .channel("SYSTEM")
-                .recipient(String.valueOf(event.invitedUserId()))
-                .subject("Booking invitation pending approval")
-                .content("Your invitation for booking order " + event.bookingOrderId() + " is pending approval.")
+                .recipient(recipient)
+                .subject(subject)
+                .content(content)
                 .build());
     }
 }

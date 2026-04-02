@@ -69,6 +69,32 @@
       "name": "cloudinary.api-secret",
       "type": "java.lang.String",
       "description": "Cloudinary API secret used together with the API key to sign and authorize requests."
+    },
+    {
+      "name": "vnpay.tmn-code",
+      "type": "java.lang.String",
+      "description": "VNPay terminal code used to identify the merchant account."
+    },
+    {
+      "name": "vnpay.hash-secret",
+      "type": "java.lang.String",
+      "description": "VNPay secret key used to sign requests and verify return signatures."
+    },
+    {
+      "name": "vnpay.pay-url",
+      "type": "java.lang.String",
+      "description": "VNPay payment gateway URL used to create redirect links.",
+      "defaultValue": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    },
+    {
+      "name": "vnpay.return-url",
+      "type": "java.lang.String",
+      "description": "Frontend return URL VNPay redirects the user back to after payment."
+    },
+    {
+      "name": "vnpay.ipn-url",
+      "type": "java.lang.String",
+      "description": "Backend callback URL used by VNPay for server-to-server payment notifications."
     }
   ]
 }

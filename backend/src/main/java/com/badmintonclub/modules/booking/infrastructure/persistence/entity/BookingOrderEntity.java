@@ -64,7 +64,7 @@ public class BookingOrderEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status", nullable = false, columnDefinition = "booking_order_status")
+    @Column(name = "status", nullable = false, columnDefinition = "app.booking_order_status")
     @Builder.Default
     private BookingOrderStatus status = BookingOrderStatus.PENDING;
 
@@ -121,7 +121,7 @@ public class BookingOrderEntity {
     public void preUpdate() {
         updatedAt = OffsetDateTime.now();
     }
-    
+
     public void addItem(BookingItemEntity item) {
         items.add(item);
         item.setBookingOrder(this);

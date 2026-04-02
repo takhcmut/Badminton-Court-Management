@@ -7,10 +7,9 @@ import com.badmintonclub.common.event.DomainEvent;
 
 public record BookingInviteRequestedEvent(
         UUID inviteId,
-        UUID bookingOrderId,
+        UUID bookingItemId,
         UUID invitedUserId,
         UUID invitedByUserId,
-        UUID courtId,
         OffsetDateTime occurredAt
 ) implements DomainEvent {
 

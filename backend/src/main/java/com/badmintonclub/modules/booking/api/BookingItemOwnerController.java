@@ -12,6 +12,7 @@ import com.badmintonclub.common.request.booking.GetCourtBookingItemsRequest;
 import com.badmintonclub.common.request.booking.UpdateBookingItemStatusRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.booking.GetCourtBookingItemsResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.booking.application.GetCourtBookingItems;
 import com.badmintonclub.modules.booking.application.UpdateBookingItemStatus;
 
@@ -26,6 +27,7 @@ public class BookingItemOwnerController {
 
     private final UpdateBookingItemStatus updateBookingItemStatus;
     private final GetCourtBookingItems getCourtBookingItems;
+    private final CurrentUserFacade currentUserFacade;
 
     @GetMapping("/courts/{courtId}")
     public ResponseEntity<ApiResponse<GetCourtBookingItemsResponse>> getByCourt(
@@ -53,7 +55,8 @@ public class BookingItemOwnerController {
             @PathVariable UUID bookingItemId,
             @Valid @RequestBody UpdateBookingItemStatusRequest request
     ) {
-        updateBookingItemStatus.execute(bookingItemId, request);
+        UUID currentUserId = currentUserFacade.getCurrentUserId();
+        updateBookingItemStatus.execute(bookingItemId, currentUserId, request);
 
         ApiResponse<Map<String, Object>> response = ApiResponse.<Map<String, Object>>builder()
                 .code("BOOKING_ITEM_STATUS_UPDATED")

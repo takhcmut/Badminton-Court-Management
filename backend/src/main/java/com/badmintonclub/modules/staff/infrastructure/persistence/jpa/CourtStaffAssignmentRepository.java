@@ -76,4 +76,11 @@ public interface CourtStaffAssignmentRepository extends JpaRepository<CourtStaff
         order by u.full_name asc nulls last, u.email asc
         """, nativeQuery = true)
     List<CourtStaffListItemProjection> findStaffListByCourtId(@Param("courtId") UUID courtId);
+
+    boolean existsByUser_IdAndIsActiveTrue(UUID userId);
+
+    Optional<CourtStaffAssignmentEntity> findByUser_IdAndCourt_IdAndIsActiveTrue(UUID userId, UUID courtId);
+
+    Optional<CourtStaffAssignmentEntity> findByUser_IdAndIsActiveTrue(UUID userId);
+
 }

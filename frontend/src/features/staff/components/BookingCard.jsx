@@ -12,7 +12,7 @@ function formatDateTime(value) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "-";
 
-  return d.toLocaleString("en-GB", {
+  return d.toLocaleString("vi-VN", {
     hour: "2-digit",
     minute: "2-digit",
     day: "2-digit",
@@ -29,12 +29,12 @@ function formatTimeRange(startTime, endTime) {
 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "-";
 
-  const startText = start.toLocaleTimeString("en-GB", {
+  const startText = start.toLocaleTimeString("vi-VN", {
     hour: "2-digit",
     minute: "2-digit",
   });
 
-  const endText = end.toLocaleTimeString("en-GB", {
+  const endText = end.toLocaleTimeString("vi-VN", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -52,23 +52,111 @@ function resolvePhone(booking) {
   return booking?.phone || booking?.customerPhone || booking?.guestPhone || "-";
 }
 
-export function BookingCard({ booking, loading, onAction }) {
-  const isCompleted = booking?.status === "COMPLETED";
-  const showPrice = !["COMPLETED", "CANCELLED", "REJECTED"].includes(booking?.status);
+function renderActions({ booking, loading, onAction, onCheckout, onCheckin }) {
+  const status = booking?.status;
+
+  if (status === "COMPLETED") {
+    return <div className={styles.completedNote}>Completed</div>;
+  }
+
+  if (status === "CONFIRMED") {
+    return (
+      <div className={styles.cardFooter}>
+        <button
+          type="button"
+          className={`${styles.primaryButton} ${styles.fullWidthButton}`}
+          disabled={loading}
+          onClick={onCheckin}
+        >
+          {loading ? "Check-in in progress..." : "Start Check-in"}
+        </button>
+      </div>
+    );
+  }
+
+  if (status === "IN_PLAY") {
+    return (
+      <div className={styles.cardFooter}>
+        <button
+          type="button"
+          className={`${styles.primaryButton} ${styles.fullWidthButton}`}
+          disabled={loading}
+          onClick={() => onAction?.("CHECK_OUT")}
+        >
+          {loading ? "Processing..." : "Check Out"}
+        </button>
+      </div>
+    );
+  }
+
+  if (status === "CHECKED_OUT") {
+    return (
+      <div className={styles.cardFooter}>
+        <button
+          type="button"
+          className={`${styles.primaryButton} ${styles.fullWidthButton}`}
+          disabled={loading}
+          onClick={onCheckout}
+        >
+          {loading ? "Processing..." : "Checkout Settlement"}
+        </button>
+      </div>
+    );
+  }
+
+  if (status === "CHECKED_IN") {
+    return (
+      <div className={styles.cardFooter}>
+        <button
+          type="button"
+          className={`${styles.primaryButton} ${styles.fullWidthButton}`}
+          disabled={loading}
+          onClick={() => onAction?.("START_PLAYING")}
+        >
+          {loading ? "Processing..." : "Start Playing"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.cardFooter}>
+      <BookingActionButton
+        status={status}
+        loading={loading}
+        onClick={onAction}
+      />
+    </div>
+  );
+}
+
+export function BookingCard({
+  booking,
+  loading,
+  onAction,
+  onCheckout,
+  onCheckin,
+}) {
+  const status = booking?.status;
+  const paymentStatus = booking?.paymentStatus || "-";
+  const showPrice = !["CANCELLED", "REJECTED"].includes(status);
 
   return (
     <article className={styles.bookingCard}>
       <div className={styles.bookingHeader}>
         <div className={styles.bookingTitleWrap}>
           <h3 className={styles.bookingTitle}>{booking?.courtName || "-"}</h3>
-          <BookingStatusBadge status={booking?.status} />
+          <BookingStatusBadge status={status} />
         </div>
       </div>
 
       <div className={styles.bookingInfoBlock}>
-        <div className={styles.bookingIdLabel}>Booking ID:</div>
+        <div className={styles.bookingIdLabel}>Booking ID</div>
         <div className={styles.bookingIdValue}>
-          {booking?.bookingOrderId || "-"}
+          {booking?.bookingOrderId ||
+            booking?.bookingItemId ||
+            booking?.id ||
+            "-"}
         </div>
       </div>
 
@@ -79,12 +167,12 @@ export function BookingCard({ booking, loading, onAction }) {
         </div>
 
         <div className={styles.metaItem}>
-          <div className={styles.metaLabel}>Phone</div>
+          <div className={styles.metaLabel}>Phone number</div>
           <div className={styles.metaValue}>{resolvePhone(booking)}</div>
         </div>
 
         <div className={styles.metaItem}>
-          <div className={styles.metaLabel}>Time Slot</div>
+          <div className={styles.metaLabel}>Time slot</div>
           <div className={styles.metaValue}>
             {formatTimeRange(booking?.startTime, booking?.endTime)}
           </div>
@@ -99,18 +187,14 @@ export function BookingCard({ booking, loading, onAction }) {
           </div>
         ) : null}
 
-        {booking?.checkInTime ? (
-          <div className={styles.metaItem}>
-            <div className={styles.metaLabel}>Check-in Time</div>
-            <div className={styles.metaValue}>
-              {formatDateTime(booking?.checkInTime)}
-            </div>
-          </div>
-        ) : null}
+        <div className={styles.metaItem}>
+          <div className={styles.metaLabel}>Payment</div>
+          <div className={styles.metaValue}>{paymentStatus}</div>
+        </div>
 
         {booking?.approvedAt ? (
           <div className={styles.metaItem}>
-            <div className={styles.metaLabel}>Approved At</div>
+            <div className={styles.metaLabel}>Approved at</div>
             <div className={styles.metaValue}>
               {formatDateTime(booking?.approvedAt)}
             </div>
@@ -119,7 +203,7 @@ export function BookingCard({ booking, loading, onAction }) {
 
         {booking?.cancelledAt ? (
           <div className={styles.metaItem}>
-            <div className={styles.metaLabel}>Cancelled At</div>
+            <div className={styles.metaLabel}>Cancelled at</div>
             <div className={styles.metaValue}>
               {formatDateTime(booking?.cancelledAt)}
             </div>
@@ -128,7 +212,7 @@ export function BookingCard({ booking, loading, onAction }) {
 
         {booking?.cancellationReason ? (
           <div className={styles.metaItem}>
-            <div className={styles.metaLabel}>Cancellation Reason</div>
+            <div className={styles.metaLabel}>Cancellation reason</div>
             <div className={styles.metaValue}>
               {booking?.cancellationReason || "-"}
             </div>
@@ -136,15 +220,13 @@ export function BookingCard({ booking, loading, onAction }) {
         ) : null}
       </div>
 
-      {isCompleted ? (
-        <div className={styles.completedNote}>Session completed</div>
-      ) : (
-        <BookingActionButton
-          status={booking?.status}
-          loading={loading}
-          onClick={onAction}
-        />
-      )}
+      {renderActions({
+        booking,
+        loading,
+        onAction,
+        onCheckout,
+        onCheckin,
+      })}
     </article>
   );
 }

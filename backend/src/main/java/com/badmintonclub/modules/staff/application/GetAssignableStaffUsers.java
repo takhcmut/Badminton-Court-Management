@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.badmintonclub.modules.auth.domain.model.GlobalRole;
 import com.badmintonclub.modules.auth.domain.model.UserStatus;
+import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
 import com.badmintonclub.modules.staff.domain.dto.AssignableStaffUserDto;
 
@@ -20,18 +21,24 @@ public class GetAssignableStaffUsers {
 
     @Transactional(readOnly = true)
     public List<AssignableStaffUserDto> execute(String keyword) {
-        String kw = keyword == null ? null : keyword.trim();
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
 
-        return userRepository
-                .searchUsersByGlobalRole(GlobalRole.STAFF, UserStatus.ACTIVE, kw)
-                .stream()
-                .map(user -> AssignableStaffUserDto.builder()
-                        .userId(user.getId())
-                        .fullName(user.getFullName())
-                        .email(user.getEmail())
-                        .phone(user.getPhone())
-                        .status(user.getStatus() != null ? user.getStatus().name() : null)
-                        .build())
-                .toList();
+        List<UserEntity> users = normalizedKeyword.isEmpty()
+                ? userRepository.findActiveUsersByGlobalRole(GlobalRole.STAFF, UserStatus.ACTIVE)
+                : userRepository.searchUsersByGlobalRole(
+                        GlobalRole.STAFF,
+                        UserStatus.ACTIVE,
+                        normalizedKeyword
+                );
+
+        return users.stream().map(this::toDto).toList();
+    }
+    private AssignableStaffUserDto toDto(UserEntity user) {
+        return AssignableStaffUserDto.builder()
+                .userId(user.getId())
+                .fullName(user.getFullName() == null ? "" : user.getFullName())
+                .email(user.getEmail())
+                .phone(user.getPhone() == null ? "" : user.getPhone())
+                .build();
     }
 }

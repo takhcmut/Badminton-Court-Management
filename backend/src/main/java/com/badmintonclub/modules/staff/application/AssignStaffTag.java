@@ -43,6 +43,13 @@ public class AssignStaffTag {
             throw new ConflictException("STAFF_TAG_COURT_MISMATCH", "Tag and assignment must belong to same court");
         }
 
+        if (!Boolean.TRUE.equals(assignment.getIsActive())) {
+            throw new ConflictException(
+                "STAFF_ASSIGNMENT_INACTIVE",
+                "Cannot assign tag to inactive staff assignment"
+            );
+        }
+
         if (assignmentTagRepository.existsByAssignmentAndTag(assignment, tag)) {
             throw new ConflictException("STAFF_TAG_ALREADY_ASSIGNED", "Tag already assigned to this staff");
         }

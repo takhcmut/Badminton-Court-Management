@@ -37,21 +37,61 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     @Query("""
         select distinct u
         from UserEntity u
-        join u.globalRoles r
-        where r = :role
+        join u.globalRoles gr
+        where gr = :role
           and u.deletedAt is null
           and u.status = :status
-          and (
-                :keyword is null
-                or trim(:keyword) = ''
-                or lower(u.fullName) like lower(concat('%', :keyword, '%'))
-                or lower(u.email) like lower(concat('%', :keyword, '%'))
-                or lower(coalesce(u.phone, '')) like lower(concat('%', :keyword, '%'))
-          )
-        order by u.fullName asc, u.email asc
+        order by u.fullName, u.email
     """)
+    List<UserEntity> findActiveUsersByGlobalRole(
+            @Param("role") GlobalRole role,
+            @Param("status") UserStatus status
+    );
+
+    @Query(value = """
+        select distinct u.*
+        from app.auth_users u
+        join app.auth_user_global_roles gr on u.id = gr.user_id
+        where gr.role = cast(:#{#role.name()} as app.global_role)
+          and u.deleted_at is null
+          and u.status = cast(:#{#status.name()} as app.user_status)
+          and (
+                lower(coalesce(u.full_name, '')) like '%' || lower(cast(:keyword as text)) || '%'
+                or lower(u.email) like '%' || lower(cast(:keyword as text)) || '%'
+                or lower(coalesce(u.phone, '')) like '%' || lower(cast(:keyword as text)) || '%'
+          )
+        order by u.full_name, u.email
+    """, nativeQuery = true)
     List<UserEntity> searchUsersByGlobalRole(
             @Param("role") GlobalRole role,
+            @Param("status") UserStatus status,
+            @Param("keyword") String keyword
+    );
+
+    @Query("""
+        select u
+        from UserEntity u
+        where u.deletedAt is null
+          and u.status = :status
+        order by u.fullName asc, u.email asc
+    """)
+    List<UserEntity> findActiveUsers(
+            @Param("status") UserStatus status
+    );
+
+    @Query(value = """
+        select u.*
+        from app.auth_users u
+        where u.deleted_at is null
+          and u.status = cast(:#{#status.name()} as app.user_status)
+          and (
+                lower(coalesce(u.full_name, '')) like '%' || lower(cast(:keyword as text)) || '%'
+                or lower(u.email) like '%' || lower(cast(:keyword as text)) || '%'
+                or lower(coalesce(u.phone, '')) like '%' || lower(cast(:keyword as text)) || '%'
+          )
+        order by u.full_name asc, u.email asc
+    """, nativeQuery = true)
+    List<UserEntity> searchActiveUsers(
             @Param("status") UserStatus status,
             @Param("keyword") String keyword
     );

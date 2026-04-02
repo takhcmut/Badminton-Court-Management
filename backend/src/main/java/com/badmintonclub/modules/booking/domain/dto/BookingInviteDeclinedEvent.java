@@ -5,18 +5,16 @@ import java.util.UUID;
 
 import com.badmintonclub.common.event.DomainEvent;
 
-public record BookingInviteRejectedEvent(
+public record BookingInviteDeclinedEvent(
         UUID inviteId,
-        UUID bookingOrderId,
+        UUID bookingItemId,
         UUID invitedUserId,
-        UUID reviewedBy,
-        String reason,
         OffsetDateTime occurredAt
 ) implements DomainEvent {
 
     @Override
     public String eventType() {
-        return "BOOKING_INVITE_REJECTED";
+        return "BOOKING_INVITE_DECLINED";
     }
 
     @Override

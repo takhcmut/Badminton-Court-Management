@@ -62,6 +62,8 @@ function formatTimeSlot(startIso, endIso) {
   const start = new Date(startIso);
   const end = new Date(endIso);
 
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "-";
+
   const fmt = (d) =>
     d.toLocaleTimeString("en-GB", {
       hour: "2-digit",
@@ -98,48 +100,91 @@ function getItemStatusMeta(statusRaw) {
   }
 }
 
-function getRowActions(statusRaw) {
-  const s = String(statusRaw || "").trim().toUpperCase();
+function addMinutes(date, minutes) {
+  return new Date(date.getTime() + minutes * 60 * 1000);
+}
+
+function isValidDate(value) {
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
+function getRowActions(row) {
+  const s = String(row?.status || "").trim().toUpperCase();
+  const now = new Date();
+
+  const start = row?.startTime ? new Date(row.startTime) : null;
+  const end = row?.endTime ? new Date(row.endTime) : null;
+
+  const hasValidStart = isValidDate(start);
+  const hasValidEnd = isValidDate(end);
+
+  const fallbackView = [{ key: "view", label: "View", tone: "ghost" }];
 
   switch (s) {
-    case "PENDING":
+    case "PENDING": {
+      if (hasValidStart && now > start) {
+        return fallbackView;
+      }
+
       return [
         { key: "approve", label: "Approve", tone: "primary" },
         { key: "reject", label: "Reject", tone: "danger" },
         { key: "cancel", label: "Cancel", tone: "ghost" },
       ];
+    }
 
-    case "CONFIRMED":
-      return [
-        { key: "start", label: "Start", tone: "primary" },
-        { key: "cancel", label: "Cancel", tone: "ghost" },
-      ];
+    case "CONFIRMED": {
+      const actions = [];
 
-    case "IN_PLAY":
+      if (hasValidStart) {
+        const earliestStart = addMinutes(start, -15);
+        const latestStart = addMinutes(start, 15);
+        const canStart = now >= earliestStart && now <= latestStart;
+
+        if (canStart) {
+          actions.push({ key: "start", label: "Start", tone: "primary" });
+        }
+
+        if (now < start) {
+          actions.push({ key: "cancel", label: "Cancel", tone: "ghost" });
+        }
+      }
+
+      return actions.length > 0 ? actions : fallbackView;
+    }
+
+    case "IN_PLAY": {
+      if (!hasValidEnd) return fallbackView;
+
+      const earliestComplete = addMinutes(end, -15);
+      const latestComplete = addMinutes(end, 15);
+      const canComplete = now >= earliestComplete && now <= latestComplete;
+
+      if (!canComplete) return fallbackView;
+
       return [{ key: "complete", label: "Complete", tone: "primary" }];
+    }
 
     case "COMPLETED":
     case "REJECTED":
     case "CANCELLED":
     default:
-      return [{ key: "view", label: "View", tone: "ghost" }];
+      return fallbackView;
   }
 }
 
-function toActionPayload(actionKey, actorUserId) {
-  if (!actorUserId) return null;
-
+function toActionPayload(actionKey) {
   switch (actionKey) {
     case "approve":
-      return { action: "APPROVE", actorUserId };
+      return { action: "APPROVE" };
     case "reject":
-      return { action: "REJECT", actorUserId };
+      return { action: "REJECT" };
     case "cancel":
-      return { action: "CANCEL", actorUserId };
+      return { action: "CANCEL" };
     case "start":
-      return { action: "START", actorUserId };
+      return { action: "START" };
     case "complete":
-      return { action: "COMPLETE", actorUserId };
+      return { action: "COMPLETE" };
     default:
       return null;
   }
@@ -358,13 +403,7 @@ export function OwnerBookingsPage() {
 
     if (loading || actionLoadingId) return;
 
-    const actorUserId = getCurrentUserId();
-    if (!actorUserId) {
-      alert("Current user not found. Please sign in again.");
-      return;
-    }
-
-    const payload = toActionPayload(actionKey, actorUserId);
+    const payload = toActionPayload(actionKey);
     if (!payload) return;
 
     try {
@@ -509,7 +548,7 @@ export function OwnerBookingsPage() {
                 ) : (
                   bookingItems.map((row) => {
                     const status = getItemStatusMeta(row.status);
-                    const actions = getRowActions(row.status);
+                    const actions = getRowActions(row);
                     const isSubmitting = actionLoadingId === row.bookingItemId;
                     const disableRow = loading || !!actionLoadingId;
 

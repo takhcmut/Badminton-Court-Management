@@ -14,13 +14,16 @@ import { useAuthSession } from "../../shared/hooks/useAuthSession";
 import { RoleRoute } from "./RoleRoute";
 import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
 import { ForgotPasswordPage } from "../../features/auth/pages/AuthPage";
+import BookingConfirmationPage from "../../features/booking/pages/BookingConfirmationPage";
+import MyBookingsPage from "../../features/booking/pages/MyBookingsPage";
+import SessionDetailsPage from "../../features/booking/pages/SessionDetailPage";
+import FindPlayersPage from "../../features/booking/pages/FindPlayersPage";
+import { VnpayReturnPage } from "../../features/payment/pages/VnpayReturnPage";
 
 export function AppRoutes() {
-  const { loggedIn, user, roles } = useAuthSession();
+  const { loggedIn, roles } = useAuthSession();
 
-  const homePath = loggedIn
-    ? getDefaultRouteByRoles(roles)
-    : "/login";
+  const homePath = loggedIn ? getDefaultRouteByRoles(roles) : "/login";
 
   return (
     <Routes>
@@ -93,6 +96,11 @@ export function AppRoutes() {
         }
       />
 
+      <Route path="/confirm-booking" element={<BookingConfirmationPage />} />
+      <Route path="/my-bookings" element={<MyBookingsPage />} />
+      <Route path="/find-players" element={<FindPlayersPage />} />
+      <Route path="/booking-session/:bookingItemId" element={<SessionDetailsPage />} />
+      <Route path="/payment/vnpay/return" element={<VnpayReturnPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="*" element={<Navigate to={homePath} replace />} />
     </Routes>

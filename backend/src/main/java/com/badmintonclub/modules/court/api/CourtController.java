@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.badmintonclub.common.request.CourtAvailabilityRequest;
@@ -31,6 +30,7 @@ import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.MyManagedCourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
@@ -61,6 +61,9 @@ public class CourtController {
 
     @Autowired
     private GetMyManagedCourt getMyManagedCourt;
+
+    @Autowired
+    private CurrentUserFacade currentUserFacade;
 
     @PostMapping
     public ResponseEntity<ApiResponse<CourtResponse>> createCourt(
@@ -257,10 +260,9 @@ public class CourtController {
     }
 
     @GetMapping("/my-managed-court")
-    public ResponseEntity<ApiResponse<MyManagedCourtResponse>> getMyManagedCourt(
-            @RequestParam UUID actorId
-    ) {
-        MyManagedCourtResponse details = getMyManagedCourt.execute(actorId);
+    public ResponseEntity<ApiResponse<MyManagedCourtResponse>> getMyManagedCourt() {
+        MyManagedCourtResponse details =
+                getMyManagedCourt.execute(currentUserFacade.getCurrentUserId());
 
         return ResponseEntity.ok(
                 ApiResponse.<MyManagedCourtResponse>builder()

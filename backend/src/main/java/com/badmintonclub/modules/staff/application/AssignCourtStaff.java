@@ -43,15 +43,30 @@ public class AssignCourtStaff {
                     .orElseThrow(() -> new NotFoundException("ASSIGNED_BY_NOT_FOUND", "Assigned by user does not exist"));
         }
 
+        // Check active assignment anywhere
+        var activeAssignmentOpt = assignmentRepository.findByUser_IdAndIsActiveTrue(req.getUserId());
+
+        if (activeAssignmentOpt.isPresent()) {
+            CourtStaffAssignmentEntity activeAssignment = activeAssignmentOpt.get();
+
+            if (activeAssignment.getCourt().getId().equals(courtId)) {
+                throw new ConflictException(
+                        "STAFF_ALREADY_ASSIGNED",
+                        "User is already active staff in this court"
+                );
+            }
+
+            throw new ConflictException(
+                    "STAFF_ALREADY_ASSIGNED_OTHER_COURT",
+                    "User is already assigned to another active court"
+            );
+        }
+
         var existedOpt = assignmentRepository.findByCourt_IdAndUser_Id(courtId, req.getUserId());
 
         CourtStaffAssignmentEntity saved;
         if (existedOpt.isPresent()) {
             CourtStaffAssignmentEntity existed = existedOpt.get();
-
-            if (Boolean.TRUE.equals(existed.getIsActive())) {
-                throw new ConflictException("STAFF_ALREADY_ASSIGNED", "User is already active staff in this court");
-            }
 
             existed.setIsActive(true);
             existed.setAssignedAt(OffsetDateTime.now());

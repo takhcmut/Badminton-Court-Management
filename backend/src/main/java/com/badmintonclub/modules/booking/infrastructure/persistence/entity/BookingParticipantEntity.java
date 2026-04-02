@@ -9,13 +9,19 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "booking_participants", schema = "app",
-       uniqueConstraints = @UniqueConstraint(columnNames = {"booking_order_id", "user_id"}))
+@Table(
+        name = "booking_participants",
+        schema = "app",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_booking_participants_item_user",
+                columnNames = {"booking_item_id", "user_id"}
+        )
+)
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class BookingParticipantEntity {
 
     @Id
@@ -23,8 +29,8 @@ public class BookingParticipantEntity {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "booking_order_id", nullable = false)
-    private BookingOrderEntity bookingOrder;
+    @JoinColumn(name = "booking_item_id", nullable = false)
+    private BookingItemEntity bookingItem;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
@@ -33,29 +39,30 @@ public class BookingParticipantEntity {
     @Column(name = "joined_by_invite_id")
     private UUID joinedByInviteId;
 
-    @Column(nullable = false)
-    private Boolean isHost;
+    @Column(name = "is_host", nullable = false)
+    private boolean isHost;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "cancelled_at")
+    private OffsetDateTime cancelledAt;
+
+    @Column(name = "cancellation_reason")
+    private String cancellationReason;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    @Column(nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
     @PrePersist
-    @SuppressWarnings("unused")
-    void onCreate() {
+    void prePersist() {
         OffsetDateTime now = OffsetDateTime.now();
         this.createdAt = now;
         this.updatedAt = now;
-        if (this.isHost == null) {
-            this.isHost = false;
-        }
     }
 
     @PreUpdate
-    @SuppressWarnings("unused")
-    void onUpdate() {
+    void preUpdate() {
         this.updatedAt = OffsetDateTime.now();
     }
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.badmintonclub.common.event.DomainEventBus;
+import com.badmintonclub.common.exception.ConflictException;
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
@@ -27,12 +28,25 @@ public class DeactivateCourtStaff {
     @Transactional
     public void execute(UUID assignmentId, UUID deactivatedByUserId, String note) {
         CourtStaffAssignmentEntity assignment = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new NotFoundException("STAFF_ASSIGNMENT_NOT_FOUND", "Staff assignment does not exist"));
+                .orElseThrow(() -> new NotFoundException(
+                        "STAFF_ASSIGNMENT_NOT_FOUND",
+                        "Staff assignment does not exist"
+                ));
+
+        if (!Boolean.TRUE.equals(assignment.getIsActive())) {
+            throw new ConflictException(
+                    "STAFF_ASSIGNMENT_ALREADY_INACTIVE",
+                    "Staff assignment is already inactive"
+            );
+        }
 
         UserEntity deactivatedBy = null;
         if (deactivatedByUserId != null) {
             deactivatedBy = userRepository.findById(deactivatedByUserId)
-                    .orElseThrow(() -> new NotFoundException("DEACTIVATED_BY_NOT_FOUND", "Deactivated by user does not exist"));
+                    .orElseThrow(() -> new NotFoundException(
+                            "DEACTIVATED_BY_NOT_FOUND",
+                            "Deactivated by user does not exist"
+                    ));
         }
 
         assignment.setIsActive(false);

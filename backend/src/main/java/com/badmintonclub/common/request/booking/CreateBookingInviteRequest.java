@@ -9,6 +9,5 @@ import lombok.Setter;
 @Setter
 public class CreateBookingInviteRequest {
     private UUID invitedUserId;
-    private UUID invitedByUserId;
     private String message;
 }

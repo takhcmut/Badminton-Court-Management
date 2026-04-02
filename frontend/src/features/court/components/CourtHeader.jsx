@@ -22,9 +22,8 @@ const NAV_ITEMS = [
   {
     key: "STAFF",
     label: "Staff",
-    path: null,
+    path: "/staff/today-bookings",
     allowRoles: ["STAFF", "ADMIN"],
-    disabled: true,
   },
 ];
 
@@ -73,7 +72,13 @@ export function CourtHeader({ value }) {
     hasAnyRole(userRoles, item.allowRoles)
   );
 
-  const activeRole = value ?? inferActiveRole(location.pathname, visibleItems);
+  const activeRole =
+    value ??
+    (location.pathname.startsWith("/staff")
+      ? "STAFF"
+      : location.pathname.startsWith("/owner")
+      ? "OWNER"
+      : inferActiveRole(location.pathname, visibleItems));
 
   const profile = useMemo(() => {
     return {

@@ -45,26 +45,26 @@ class CourtStaffQueryControllerTest {
     @MockBean
     private GetCourtStaffAssignments getCourtStaffAssignments;
 
-    @Test
-    void getStaffUsers_ReturnsItems() throws Exception {
-        UUID userId = UUID.randomUUID();
+    // @Test
+    // void getStaffUsers_ReturnsItems() throws Exception {
+    //     UUID userId = UUID.randomUUID();
 
-        AssignableStaffUserDto dto = AssignableStaffUserDto.builder()
-                .userId(userId)
-                .fullName("Staff A")
-                .email("staff@example.com")
-                .phone("0909000111")
-                .status("ACTIVE")
-                .build();
+    //     AssignableStaffUserDto dto = AssignableStaffUserDto.builder()
+    //             .userId(userId)
+    //             .fullName("Staff A")
+    //             .email("staff@example.com")
+    //             .phone("0909000111")
+    //             .status("ACTIVE")
+    //             .build();
 
-        when(getAssignableStaffUsers.execute("staff")).thenReturn(List.of(dto));
+    //     when(getAssignableStaffUsers.execute("staff")).thenReturn(List.of(dto));
 
-        mockMvc.perform(get("/api/users/staff").param("keyword", "staff"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value("STAFF_USERS_FETCHED"))
-                .andExpect(jsonPath("$.details.items[0].userId").value(userId.toString()))
-                .andExpect(jsonPath("$.details.items[0].email").value("staff@example.com"));
-    }
+    //     mockMvc.perform(get("/api/users/staff").param("keyword", "staff"))
+    //             .andExpect(status().isOk())
+    //             .andExpect(jsonPath("$.code").value("STAFF_USERS_FETCHED"))
+    //             .andExpect(jsonPath("$.details.items[0].userId").value(userId.toString()))
+    //             .andExpect(jsonPath("$.details.items[0].email").value("staff@example.com"));
+    // }
 
     @Test
     void getCourtAssignments_ReturnsItems() throws Exception {

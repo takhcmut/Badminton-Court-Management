@@ -7,7 +7,7 @@ import com.badmintonclub.common.event.DomainEvent;
 
 public record BookingInviteCancelledEvent(
         UUID inviteId,
-        UUID bookingOrderId,
+        UUID bookingItemId,
         UUID invitedUserId,
         UUID cancelledBy,
         String reason,

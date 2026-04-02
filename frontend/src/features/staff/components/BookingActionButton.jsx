@@ -1,30 +1,15 @@
 import styles from "../pages/StaffCourtBookingsPage.module.css";
 
 const ACTION_META = {
-  PENDING: {
-    label: "Check In",
-    className: styles.checkInBtn,
-    action: "APPROVE",
-  },
-  CONFIRMED: {
-    label: "Start Session",
-    className: styles.startBtn,
-    action: "START",
-  },
   CHECKED_IN: {
-    label: "Start Session",
+    label: "Start Playing",
     className: styles.startBtn,
-    action: "START",
-  },
-  IN_PLAY: {
-    label: "Complete Session",
-    className: styles.completeBtn,
-    action: "COMPLETE",
+    action: "START_PLAYING",
   },
   IN_PROGRESS: {
-    label: "Complete Session",
+    label: "Check Out",
     className: styles.completeBtn,
-    action: "COMPLETE",
+    action: "CHECK_OUT",
   },
 };
 

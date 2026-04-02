@@ -11,6 +11,7 @@ import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEnti
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.domain.model.TimeRange;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.payment.domain.model.PaymentStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -61,11 +62,38 @@ public class BookingItemEntity implements TimeRange {
     @Builder.Default
     private BigDecimal price = BigDecimal.ZERO;
 
+    @Column(name = "target_player_count")
+    private Integer targetPlayerCount;
+
+    @Column(name = "player_count_locked", nullable = false)
+    @Builder.Default
+    private Boolean playerCountLocked = false;
+
+    @Column(name = "share_amount", precision = 18, scale = 0)
+    private BigDecimal shareAmount;
+
+    @Column(name = "find_player_published", nullable = false)
+    @Builder.Default
+    private Boolean findPlayerPublished = false;
+
+    @Column(name = "find_player_published_at")
+    private OffsetDateTime findPlayerPublishedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "find_player_published_by")
+    private UserEntity findPlayerPublishedBy;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status", nullable = false, length = 30)
+    @Column(name = "status", nullable = false, length = 30, columnDefinition = "booking_status")
     @Builder.Default
     private BookingStatus status = BookingStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "payment_status", nullable = false, columnDefinition = "app.payment_status")
+    @Builder.Default
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
     @Column(name = "note", columnDefinition = "TEXT")
     private String note;
@@ -106,6 +134,15 @@ public class BookingItemEntity implements TimeRange {
         }
         if (status == null) {
             status = BookingStatus.PENDING;
+        }
+        if (paymentStatus == null) {
+            paymentStatus = PaymentStatus.UNPAID;
+        }
+        if (playerCountLocked == null) {
+            playerCountLocked = false;
+        }
+        if (findPlayerPublished == null) {
+            findPlayerPublished = false;
         }
     }
 
