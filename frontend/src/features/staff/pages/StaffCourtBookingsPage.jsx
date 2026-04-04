@@ -11,7 +11,11 @@ import {
   scanCheckinQr,
   settleCheckoutPayment,
 } from "../../booking/api/bookingApi";
-import { getMyManagedCourt } from "../api/staffApi";
+import {
+  getCourtStaffAssignments,
+  getMyCourts,
+  getMyManagedCourt,
+} from "../api/staffApi";
 import styles from "./StaffCourtBookingsPage.module.css";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 
@@ -32,37 +36,6 @@ const ACTION_STATUS_RULES = {
 function normalizeDisplayDate(value) {
   if (!value) return "";
   return String(value).trim();
-}
-
-function getEarliestBookingDate(items = []) {
-  const firstStartTime = [...items]
-    .map((item) => item?.startTime)
-    .filter(Boolean)
-    .sort()[0];
-
-  return firstStartTime ? normalizeDisplayDate(firstStartTime) : "";
-}
-
-function deriveStats(items = []) {
-  return {
-    total: items.length,
-    pending: items.filter((x) => x.status === "PENDING").length,
-    active: items.filter((x) =>
-      ["CONFIRMED", "CHECKED_IN", "IN_PLAY", "CHECKED_OUT"].includes(x.status)
-    ).length,
-    completed: items.filter((x) => x.status === "COMPLETED").length,
-  };
-}
-
-function normalizeBookingItems(rawItems = []) {
-  return rawItems.map((item) => ({
-    ...item,
-    bookingItemId: item?.bookingItemId ?? item?.itemId ?? item?.id,
-  }));
-}
-
-function formatMoney(value) {
-  return `${Number(value || 0).toLocaleString("en-US")} VND`;
 }
 
 function parseDateTime(value) {
@@ -244,16 +217,27 @@ function getActionValidation(booking, action) {
     }
   }
 
-  if (normalizedAction === "COMPLETE") {
-    if (status !== "CHECKED_OUT") {
-      return {
-        valid: false,
-        message: 'Only "CHECKED_OUT" bookings can be completed.',
-      };
-    }
+  if (normalizedAction === "COMPLETE" && status !== "CHECKED_OUT") {
+    return {
+      valid: false,
+      message: 'Only "CHECKED_OUT" bookings can be completed.',
+    };
   }
 
   return { valid: true, message: "" };
+}
+
+function normalizeBookingItems(rawItems = [], extra = {}) {
+  return rawItems.map((item) => ({
+    ...item,
+    ...extra,
+    bookingItemId: item?.bookingItemId ?? item?.itemId ?? item?.id,
+    courtName:
+      item?.courtName ||
+      item?.venueName ||
+      extra?.courtName ||
+      "Unknown Court",
+  }));
 }
 
 function deriveBookingUiState(booking) {
@@ -263,7 +247,7 @@ function deriveBookingUiState(booking) {
   let blockReason = "";
 
   if (status === "CONFIRMED" && runtime.startDate && runtime.isCheckinExpired) {
-    blockReason = `Quá ${CHECKIN_LATE_LIMIT_MINUTES} phút nên không thể check-in`;
+    blockReason = `More than ${CHECKIN_LATE_LIMIT_MINUTES} minutes late, check-in is blocked.`;
   }
 
   return {
@@ -275,16 +259,62 @@ function deriveBookingUiState(booking) {
   };
 }
 
+function deriveStats(items = []) {
+  return {
+    total: items.length,
+    pending: items.filter((x) => x.status === "PENDING").length,
+    active: items.filter((x) =>
+      ["CONFIRMED", "CHECKED_IN", "IN_PLAY", "CHECKED_OUT"].includes(x.status)
+    ).length,
+    completed: items.filter((x) => x.status === "COMPLETED").length,
+  };
+}
+
+function sortBookings(items = []) {
+  return [...items].sort((left, right) => {
+    const leftStart = getBookingStartDate(left)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+    const rightStart = getBookingStartDate(right)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+
+    if (leftStart !== rightStart) return leftStart - rightStart;
+
+    const leftCourt = String(left?.courtName || "");
+    const rightCourt = String(right?.courtName || "");
+
+    return leftCourt.localeCompare(rightCourt);
+  });
+}
+
+function formatMoney(value) {
+  return `${Number(value || 0).toLocaleString("en-US")} VND`;
+}
+
+function buildHeaderSubtitle({ viewMode, managedCourtsCount, displayDate, courtName }) {
+  const datePart = displayDate ? ` • ${displayDate}` : "";
+
+  if (viewMode === "ADMIN" || viewMode === "OWNER") {
+    if (managedCourtsCount <= 1) {
+      return `Managed court${datePart}`;
+    }
+    return `Managed courts (${managedCourtsCount})${datePart}`;
+  }
+
+  return `${courtName || "Assigned court"}${datePart}`;
+}
+
 export function StaffCourtBookingsPage() {
+  const [viewMode, setViewMode] = useState("STAFF");
   const [displayDate, setDisplayDate] = useState("");
   const [courtName, setCourtName] = useState("");
+  const [managedCourtsCount, setManagedCourtsCount] = useState(0);
+  const [courtSections, setCourtSections] = useState([]);
+  const [items, setItems] = useState([]);
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
     active: 0,
     completed: 0,
   });
-  const [items, setItems] = useState([]);
+
   const [loadingPage, setLoadingPage] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -334,6 +364,148 @@ export function StaffCourtBookingsPage() {
     return () => window.clearTimeout(timeoutId);
   }, [toast]);
 
+  const safeLoadCourtAssignments = useCallback(async (courtId) => {
+    const res = await getCourtStaffAssignments({ courtId });
+
+    if (!res?.success) {
+      throw new Error(res?.message || `Failed to load staff assignments for court ${courtId}`);
+    }
+
+    const raw = res?.data;
+
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw?.items)) return raw.items;
+    if (Array.isArray(raw?.data)) return raw.data;
+
+    throw new Error(`Invalid staff assignments response for court ${courtId}`);
+  }, []);
+
+  const loadOwnerAdminView = useCallback(
+    async (courts) => {
+      const sections = await Promise.all(
+        courts.map(async (court) => {
+          const [bookingsRes, assignments] = await Promise.all([
+            getCourtBookingItems({
+              courtId: court.id,
+              status: "",
+              from: "",
+              to: "",
+            }),
+            safeLoadCourtAssignments(court.id),
+          ]);
+
+          const details = bookingsRes?.success ? bookingsRes?.data || {} : {};
+          const bookingItems = Array.isArray(details?.items) ? details.items : [];
+
+          const normalizedItems = sortBookings(
+            normalizeBookingItems(bookingItems, {
+              courtId: court.id,
+              courtName: court.name,
+            }).map(deriveBookingUiState)
+          );
+
+          return {
+            courtId: court.id,
+            courtName: court.name || "Unknown Court",
+            staffAssignments: assignments,
+            items: normalizedItems,
+            bookingDate:
+              normalizeDisplayDate(details?.bookingDate) ||
+              normalizeDisplayDate(
+                normalizedItems
+                  .map((item) => item?.startTime)
+                  .filter(Boolean)
+                  .sort()[0]
+              ),
+          };
+        })
+      );
+
+      const allItems = sortBookings(
+        sections.flatMap((section) => section.items || [])
+      );
+
+      const firstDisplayDate =
+        normalizeDisplayDate(
+          sections.find((section) => section?.bookingDate)?.bookingDate
+        ) || "";
+
+      setViewMode("ADMIN");
+      setManagedCourtsCount(courts.length);
+      setCourtSections(sections);
+      setItems(allItems);
+      setCourtName("");
+      setDisplayDate(firstDisplayDate);
+      setStats(deriveStats(allItems));
+    },
+    [safeLoadCourtAssignments]
+  );
+
+  const loadStaffView = useCallback(
+    async (managedCourt) => {
+      const [bookingsRes, assignments] = await Promise.all([
+        getCourtBookingItems({
+          courtId: managedCourt.courtId,
+          status: "",
+          from: "",
+          to: "",
+        }),
+        safeLoadCourtAssignments(managedCourt.courtId),
+      ]);
+
+      if (!bookingsRes?.success) {
+        throw new Error(bookingsRes?.message || "Failed to load bookings.");
+      }
+
+      const details = bookingsRes?.data || {};
+      const bookingItems = Array.isArray(details?.items) ? details.items : [];
+
+      const normalizedItems = sortBookings(
+        normalizeBookingItems(bookingItems, {
+          courtId: managedCourt.courtId,
+          courtName: managedCourt.courtName,
+        }).map(deriveBookingUiState)
+      );
+
+      setViewMode("STAFF");
+      setManagedCourtsCount(1);
+      setCourtSections([
+        {
+          courtId: managedCourt.courtId,
+          courtName: managedCourt.courtName || "Unknown Court",
+          staffAssignments: assignments,
+          items: normalizedItems,
+          bookingDate:
+            normalizeDisplayDate(details?.bookingDate) ||
+            normalizeDisplayDate(
+              normalizedItems
+                .map((item) => item?.startTime)
+                .filter(Boolean)
+                .sort()[0]
+            ),
+        },
+      ]);
+      setItems(normalizedItems);
+      setCourtName(
+        managedCourt.courtName ||
+          details?.courtName ||
+          normalizedItems?.[0]?.courtName ||
+          ""
+      );
+      setDisplayDate(
+        normalizeDisplayDate(details?.bookingDate) ||
+          normalizeDisplayDate(
+            normalizedItems
+              .map((item) => item?.startTime)
+              .filter(Boolean)
+              .sort()[0]
+          )
+      );
+      setStats(deriveStats(normalizedItems));
+    },
+    [safeLoadCourtAssignments]
+  );
+
   const reloadBookings = useCallback(
     async ({ keepLoading = false } = {}) => {
       try {
@@ -343,6 +515,16 @@ export function StaffCourtBookingsPage() {
 
         setError("");
 
+        const myCourtsRes = await getMyCourts({ page: 0, size: 100 });
+        const ownedCourts = Array.isArray(myCourtsRes?.data?.items)
+          ? myCourtsRes.data.items
+          : [];
+
+        if (myCourtsRes?.success && ownedCourts.length > 0) {
+          await loadOwnerAdminView(ownedCourts);
+          return;
+        }
+
         const managedCourtRes = await getMyManagedCourt();
 
         if (!managedCourtRes?.success || !managedCourtRes?.data?.courtId) {
@@ -350,46 +532,13 @@ export function StaffCourtBookingsPage() {
             managedCourtRes?.message || "Managed court could not be found.";
           setError(message);
           showToast("error", message);
+          setCourtSections([]);
+          setItems([]);
+          setStats({ total: 0, pending: 0, active: 0, completed: 0 });
           return;
         }
 
-        const managedCourt = managedCourtRes.data;
-        const resolvedCourtId = managedCourt.courtId;
-
-        setCourtName(managedCourt.courtName || "");
-
-        const res = await getCourtBookingItems({
-          courtId: resolvedCourtId,
-          status: "",
-          from: "",
-          to: "",
-        });
-
-        if (!res?.success) {
-          const message = res?.message || "Failed to load bookings.";
-          setError(message);
-          showToast("error", message);
-          return;
-        }
-
-        const details = res?.data || {};
-        const bookingItems = Array.isArray(details?.items) ? details.items : [];
-        const normalizedItems = normalizeBookingItems(bookingItems).map(
-          deriveBookingUiState
-        );
-
-        setItems(normalizedItems);
-        setCourtName(
-          managedCourt.courtName ||
-            details?.courtName ||
-            normalizedItems?.[0]?.courtName ||
-            ""
-        );
-        setDisplayDate(
-          normalizeDisplayDate(details?.bookingDate) ||
-            getEarliestBookingDate(normalizedItems)
-        );
-        setStats(details?.stats || deriveStats(normalizedItems));
+        await loadStaffView(managedCourtRes.data);
       } catch (err) {
         const message = err?.message || "Failed to load bookings.";
         setError(message);
@@ -400,7 +549,7 @@ export function StaffCourtBookingsPage() {
         }
       }
     },
-    []
+    [loadOwnerAdminView, loadStaffView, showToast]
   );
 
   useEffect(() => {
@@ -612,6 +761,17 @@ export function StaffCourtBookingsPage() {
     }
   }
 
+  const headerSubtitle = useMemo(
+    () =>
+      buildHeaderSubtitle({
+        viewMode,
+        managedCourtsCount,
+        displayDate,
+        courtName,
+      }),
+    [viewMode, managedCourtsCount, displayDate, courtName]
+  );
+
   const derivedStatsMemo = useMemo(() => deriveStats(items), [items]);
 
   return (
@@ -632,10 +792,7 @@ export function StaffCourtBookingsPage() {
 
         <section className={styles.hero}>
           <h1 className={styles.pageTitle}>Staff Booking Management</h1>
-          <p className={styles.pageDate}>
-            {courtName || "Unknown Court"}
-            {displayDate ? ` • ${displayDate}` : ""}
-          </p>
+          <p className={styles.pageDate}>{headerSubtitle}</p>
         </section>
 
         <BookingsStats stats={items.length ? derivedStatsMemo : stats} />
@@ -650,28 +807,120 @@ export function StaffCourtBookingsPage() {
           <div className={styles.successBox}>{successMessage}</div>
         ) : null}
 
-        {!loadingPage && !error && !items.length ? (
-          <div className={styles.stateBox}>No bookings found.</div>
-        ) : null}
+        {!loadingPage && !error && !courtSections.length ? (
+          <div className={styles.stateBox}>No managed courts found.</div>
+                  ) : null}
 
-        {!loadingPage && items.length ? (
-          <section className={styles.listSection}>
-            {items.map((booking) => (
-              <div key={booking.bookingItemId} className={styles.bookingWrap}>
-                <BookingCard
-                  booking={booking}
-                  loading={processingId === booking.bookingItemId}
-                  blockReason={booking.blockReason}
-                  canCheckin={booking.canOpenCheckin}
-                  canCheckout={booking.canOpenSettlement}
-                  onAction={(action) =>
-                    handleAction(booking.bookingItemId, action)
-                  }
-                  onCheckout={() => openSettlementModal(booking)}
-                  onCheckin={() => openCheckinModal(booking)}
-                />
+                  {!loadingPage && !error && courtSections.length ? (
+                    <section className={styles.listSection}>
+                      {courtSections.map((section) => {
+                        const staffAssignments = Array.isArray(section?.staffAssignments)
+                          ? section.staffAssignments
+                          : [];
+
+                        return (
+                          <div key={section.courtId} className={styles.bookingWrap}>
+                            <div className={styles.courtSectionHeader}>
+            <div className={styles.courtSectionTop}>
+              <div className={styles.courtTitleGroup}>
+                <div className={styles.courtIconBox} aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className={styles.courtIcon}
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M3 10.75C3 8.12665 3 6.81498 3.76924 5.90749C4.53848 5 5.77797 5 8.25694 5H15.7431C18.222 5 19.4615 5 20.2308 5.90749C21 6.81498 21 8.12665 21 10.75V13.25C21 15.8734 21 17.185 20.2308 18.0925C19.4615 19 18.222 19 15.7431 19H8.25694C5.77797 19 4.53848 19 3.76924 18.0925C3 17.185 3 15.8734 3 13.25V10.75Z"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    />
+                    <path
+                      d="M7 8.5H17"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M7.5 15.5C8.32843 15.5 9 14.8284 9 14C9 13.1716 8.32843 12.5 7.5 12.5C6.67157 12.5 6 13.1716 6 14C6 14.8284 6.67157 15.5 7.5 15.5Z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M16.5 15.5C17.3284 15.5 18 14.8284 18 14C18 13.1716 17.3284 12.5 16.5 12.5C15.6716 12.5 15 13.1716 15 14C15 14.8284 15.6716 15.5 16.5 15.5Z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M12 8.5V19"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      opacity="0.5"
+                    />
+                  </svg>
+                </div>
+
+                <div className={styles.courtTitleText}>
+                  <h2 className={styles.courtSectionTitle}>
+                    {section.courtName || "Unknown Court"}
+                  </h2>
+                  <p className={styles.courtSectionSubtext}>
+                    Booking schedule for this court
+                  </p>
+                </div>
               </div>
-            ))}
+
+              <div className={styles.courtScheduleBadge}>Court Schedule</div>
+            </div>
+
+            <div className={styles.courtSectionBottom}>
+              <div className={styles.courtStaffLabel}>
+                {viewMode === "ADMIN" || viewMode === "OWNER"
+                  ? "Staff in charge"
+                  : "Assigned staff"}
+              </div>
+
+              <div className={styles.courtStaffList}>
+                {staffAssignments.length ? (
+                  staffAssignments.map((staff, index) => (
+                    <span
+                      key={`${section.courtId}-${staff?.id || staff?.email || index}`}
+                      className={styles.staffChip}
+                    >
+                      {staff?.fullName || staff?.email || "Unnamed staff"}
+                    </span>
+                  ))
+                ) : (
+                  <span className={styles.staffEmpty}>No active staff assigned</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+                  {section.items?.length ? (
+                    section.items.map((booking) => (
+                      <div key={booking.bookingItemId} className={styles.bookingWrap}>
+                        <BookingCard
+                          booking={booking}
+                          loading={processingId === booking.bookingItemId}
+                          blockReason={booking.blockReason}
+                          canCheckin={booking.canOpenCheckin}
+                          canCheckout={booking.canOpenSettlement}
+                          onAction={(action) =>
+                            handleAction(booking.bookingItemId, action)
+                          }
+                          onCheckout={() => openSettlementModal(booking)}
+                          onCheckin={() => openCheckinModal(booking)}
+                        />
+                      </div>
+                    ))
+                  ) : (
+                    <div className={styles.stateBox}>
+                      No bookings found for this court.
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </section>
         ) : null}
 
@@ -757,9 +1006,7 @@ export function StaffCourtBookingsPage() {
                   </div>
                   <div className={styles.settlementRow}>
                     <span>Settlement status</span>
-                    <strong>
-                      {settlementResult.settlementStatus || "-"}
-                    </strong>
+                    <strong>{settlementResult.settlementStatus || "-"}</strong>
                   </div>
 
                   {settlementResult.paymentUrl ? (

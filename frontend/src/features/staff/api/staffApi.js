@@ -38,7 +38,7 @@ export async function getCourtStaffAssignments({ courtId }) {
   } catch (err) {
     return {
       success: false,
-      data: { items: [] },
+      data: [],
       message: extractErrorMessage(err),
     };
   }
@@ -89,8 +89,63 @@ export async function deactivateCourtStaff({ assignmentId, actorId, note }) {
 }
 
 /**
- * Lấy sân mà user hiện tại đang quản lý/phụ trách
- * Backend hiện đang trả OWNER | STAFF
+ * Get all courts owned by the current owner/admin.
+ * Backend response shape:
+ * {
+ *   data: CourtResponse[],
+ *   meta: { page, size, totalElements, totalPages, hasNext, hasPrevious }
+ * }
+ */
+export async function getMyCourts(params = {}) {
+  try {
+    const res = await http.get("/api/courts/my", {
+      params: {
+        keyword: params.keyword || undefined,
+        city: params.city || undefined,
+        ward: params.ward || undefined,
+        status: params.status || undefined,
+        page: Math.max(0, Number(params.page) || 0),
+        size: Math.min(100, Math.max(1, Number(params.size) || 100)),
+      },
+    });
+
+    const details = unwrapDetails(res?.data) || {};
+    const data = Array.isArray(details?.data) ? details.data : [];
+    const meta = details?.meta || {};
+
+    return {
+      success: true,
+      data: {
+        items: data,
+        total: Number(meta?.totalElements || 0),
+        page: Number(meta?.page || 0),
+        size: Number(meta?.size || params.size || 100),
+        totalPages: Number(meta?.totalPages || 0),
+        hasNext: Boolean(meta?.hasNext),
+        hasPrevious: Boolean(meta?.hasPrevious),
+      },
+      message: "Fetch my courts successful",
+    };
+  } catch (err) {
+    return {
+      success: false,
+      data: {
+        items: [],
+        total: 0,
+        page: 0,
+        size: Number(params.size || 100),
+        totalPages: 0,
+        hasNext: false,
+        hasPrevious: false,
+      },
+      message: extractErrorMessage(err),
+    };
+  }
+}
+
+/**
+ * Get the single court currently managed/assigned to the current user.
+ * Suitable for staff view.
  */
 export async function getMyManagedCourt() {
   try {

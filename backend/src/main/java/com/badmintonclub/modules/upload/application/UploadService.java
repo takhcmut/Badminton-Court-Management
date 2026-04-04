@@ -40,6 +40,9 @@ public class UploadService {
     @Value("${upload.public-base:/uploads}")
     private String uploadPublicBase;
 
+    @Value("${upload.public-origin:}")
+    private String uploadPublicOrigin;
+
     @Value("${cloudinary.cloud-name:}")
     private String cloudinaryCloudName;
 
@@ -129,7 +132,8 @@ public class UploadService {
         }
 
         String publicBase = normalizePublicBase(uploadPublicBase);
-        return buildResponse(file, publicBase + "/" + storedFilename);
+        String publicUrl = toPublicUrl(publicBase + "/" + storedFilename);
+        return buildResponse(file, publicUrl);
     }
 
     private UploadResponse buildResponse(MultipartFile file, String url) {
@@ -153,6 +157,29 @@ public class UploadService {
 
         String normalized = message.toLowerCase(Locale.ROOT);
         return normalized.contains("cloud_name is disabled") || normalized.contains("must supply cloud_name");
+    }
+
+    private String toPublicUrl(String pathOrUrl) {
+        String value = hasText(pathOrUrl) ? pathOrUrl.trim() : "";
+        if (!hasText(value)) {
+            return value;
+        }
+
+        String normalized = value.toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+            return value;
+        }
+
+        String origin = normalizePublicOrigin(uploadPublicOrigin);
+        return origin + (value.startsWith("/") ? value : "/" + value);
+    }
+
+    private String normalizePublicOrigin(String value) {
+        String origin = hasText(value) ? value.trim() : "http://localhost:8080";
+        while (origin.endsWith("/")) {
+            origin = origin.substring(0, origin.length() - 1);
+        }
+        return origin;
     }
 
     private String normalizePublicBase(String value) {
