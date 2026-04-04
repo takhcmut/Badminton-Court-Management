@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { Container } from "../../../shared/components/Container";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { CourtFooter } from "../../court/components/CourtFooter";
-import { BookingsStats } from "../components/BookingStats";
+import BookingsStats from "../components/BookingsStats";
 import { BookingCard } from "../components/BookingCard";
 import { CheckinQrScannerModal } from "../components/CheckinQrScannerModal";
 import {

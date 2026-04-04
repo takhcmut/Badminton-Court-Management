@@ -11,21 +11,90 @@ function isPaymentSuccess(responseCode, transactionStatus) {
   return !transactionStatus || String(transactionStatus) === "00";
 }
 
+function isAsciiText(value) {
+  return /^[\x00-\x7F]*$/.test(String(value || ""));
+}
+
 function getDisplayMessage(success, apiMessage) {
   const normalized = String(apiMessage || "").trim();
+  const lower = normalized.toLowerCase();
+
+  const defaultSuccessMessage =
+    "Your payment has been confirmed successfully. Thank you for your booking.";
+  const defaultFailureMessage =
+    "The payment was not completed successfully. Please review your booking status.";
 
   if (success) {
-    if (!normalized || normalized === "Transaction successful" || normalized === "Transaction already processed") {
-      return "Payment successfully processed. Thank you for your booking!";
+    if (
+      !normalized ||
+      lower === "transaction successful" ||
+      lower === "transaction already processed"
+    ) {
+      return defaultSuccessMessage;
     }
-    return normalized;
+
+    return isAsciiText(normalized) ? normalized : defaultSuccessMessage;
   }
 
-  if (!normalized || normalized === "Transaction failed" || normalized === "Transaction already failed") {
-    return "Payment failed";
+  if (
+    !normalized ||
+    lower === "transaction failed" ||
+    lower === "transaction already failed"
+  ) {
+    return defaultFailureMessage;
   }
 
-  return normalized;
+  return isAsciiText(normalized) ? normalized : defaultFailureMessage;
+}
+
+function StatusIcon({ status }) {
+  if (status === "loading") {
+    return (
+      <div
+        className={`${styles.statusIcon} ${styles.loadingIcon}`}
+        aria-hidden="true"
+      >
+        <div className={styles.spinner} />
+      </div>
+    );
+  }
+
+  if (status === "success") {
+    return (
+      <div
+        className={`${styles.statusIcon} ${styles.successIcon}`}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 48 48" className={styles.iconSvg}>
+          <path
+            d="M14 24.5L21 31.5L35 17.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${styles.statusIcon} ${styles.errorIcon}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 48 48" className={styles.iconSvg}>
+        <path
+          d="M17 17L31 31M31 17L17 31"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
 }
 
 export function VnpayReturnPage() {
@@ -42,14 +111,18 @@ export function VnpayReturnPage() {
   });
 
   useEffect(() => {
+    let isMounted = true;
+
     async function run() {
       const params = Object.fromEntries(searchParams.entries());
 
       if (!params?.vnp_TxnRef) {
+        if (!isMounted) return;
+
         setState({
           loading: false,
           success: false,
-          message: "Thiếu dữ liệu trả về từ VNPAY",
+          message: "Missing return data from VNPAY.",
           txnRef: "",
           responseCode: "",
           transactionStatus: "",
@@ -57,58 +130,166 @@ export function VnpayReturnPage() {
         return;
       }
 
-      const res = await handleVnpayReturn(params);
-      const responseCode = res?.data?.responseCode || params?.vnp_ResponseCode || "";
-      const transactionStatus =
-        res?.data?.transactionStatus || params?.vnp_TransactionStatus || "";
-      const success = isPaymentSuccess(responseCode, transactionStatus);
+      try {
+        const res = await handleVnpayReturn(params);
 
-      setState({
-        loading: false,
-        success,
-        message: getDisplayMessage(success, res?.message),
-        txnRef: res?.data?.txnRef || params?.vnp_TxnRef || "",
-        responseCode,
-        transactionStatus,
-      });
+        const responseCode =
+          res?.data?.responseCode || params?.vnp_ResponseCode || "";
+        const transactionStatus =
+          res?.data?.transactionStatus || params?.vnp_TransactionStatus || "";
+        const success = isPaymentSuccess(responseCode, transactionStatus);
+
+        if (!isMounted) return;
+
+        setState({
+          loading: false,
+          success,
+          message: getDisplayMessage(success, res?.message),
+          txnRef: res?.data?.txnRef || params?.vnp_TxnRef || "",
+          responseCode,
+          transactionStatus,
+        });
+      } catch {
+        const responseCode = params?.vnp_ResponseCode || "";
+        const transactionStatus = params?.vnp_TransactionStatus || "";
+        const success = isPaymentSuccess(responseCode, transactionStatus);
+
+        if (!isMounted) return;
+
+        setState({
+          loading: false,
+          success,
+          message: success
+            ? "Your payment appears successful, but we could not sync the result with our system right now. Please check My Bookings shortly."
+            : "We could not verify the payment result at this time. Please check My Bookings again or contact support.",
+          txnRef: params?.vnp_TxnRef || "",
+          responseCode,
+          transactionStatus,
+        });
+      }
     }
 
     run();
+
+    return () => {
+      isMounted = false;
+    };
   }, [searchParams]);
+
+  const status = state.loading ? "loading" : state.success ? "success" : "error";
+
+  const title =
+    status === "loading"
+      ? "Verifying payment"
+      : status === "success"
+      ? "Payment successful"
+      : "Payment failed";
+
+  const badgeText =
+    status === "loading"
+      ? "Processing"
+      : status === "success"
+      ? "Transaction completed"
+      : "Transaction failed";
+
+  const liveRole = state.loading ? "status" : state.success ? "status" : "alert";
+  const liveMode = state.loading ? "polite" : "assertive";
+
+  const cardClassName = [
+    styles.card,
+    status === "loading"
+      ? styles.cardLoading
+      : status === "success"
+      ? styles.cardSuccess
+      : styles.cardError,
+  ].join(" ");
 
   return (
     <div className={styles.page}>
       <CourtHeader />
 
       <Container className={styles.container}>
-        <div className={styles.card}>
-          {state.loading ? (
-            <>
-              <h1 className={styles.title}>Đang xử lý thanh toán...</h1>
-              <p className={styles.message}>
-                Hệ thống đang xác thực kết quả từ VNPAY.
+        <div className={cardClassName} aria-busy={state.loading}>
+          <div className={styles.hero} role={liveRole} aria-live={liveMode}>
+            <StatusIcon status={status} />
+
+            <span
+              className={[
+                styles.badge,
+                status === "loading"
+                  ? styles.badgeLoading
+                  : status === "success"
+                  ? styles.badgeSuccess
+                  : styles.badgeError,
+              ].join(" ")}
+            >
+              {badgeText}
+            </span>
+
+            <h1 className={styles.title}>{title}</h1>
+
+            <p className={styles.message}>
+              {state.loading
+                ? "Please wait while we securely verify your payment with VNPAY. This usually takes only a few seconds."
+                : state.message}
+            </p>
+
+            {state.loading && (
+              <p className={styles.loadingSubtext}>
+                Please do not close or refresh this page.
               </p>
-            </>
-          ) : (
+            )}
+          </div>
+
+          {!state.loading && (
             <>
-              <h1 className={styles.title}>
-                {state.success ? "Thanh toán thành công" : "Thanh toán thất bại"}
-              </h1>
+              <div className={styles.summary}>
+                <div className={styles.summaryItem}>
+                  <span className={styles.summaryLabel}>Transaction reference</span>
+                  <strong className={styles.summaryValue}>
+                    {state.txnRef || "-"}
+                  </strong>
+                </div>
 
-              <p className={styles.message}>{state.message}</p>
+                <div className={styles.summaryItem}>
+                  <span className={styles.summaryLabel}>Response code</span>
+                  <strong className={styles.summaryValue}>
+                    {state.responseCode || "-"}
+                  </strong>
+                </div>
 
-              <div className={styles.metaList}>
-                <div><strong>Mã giao dịch:</strong> {state.txnRef || "-"}</div>
-                <div><strong>Response code:</strong> {state.responseCode || "-"}</div>
-                <div><strong>Transaction status:</strong> {state.transactionStatus || "-"}</div>
+                <div className={styles.summaryItem}>
+                  <span className={styles.summaryLabel}>Transaction status</span>
+                  <strong className={styles.summaryValue}>
+                    {state.transactionStatus || "-"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className={styles.noteBox}>
+                <h2 className={styles.noteTitle}>Additional information</h2>
+                <p className={styles.noteText}>
+                  {state.success
+                    ? "You can visit My Bookings to review your booking status and payment details."
+                    : "If money was deducted but your booking status has not updated yet, please check My Bookings again or contact support."}
+                </p>
               </div>
 
               <div className={styles.actions}>
                 <button
+                  type="button"
                   className={styles.primaryButton}
                   onClick={() => navigate("/my-bookings")}
                 >
-                  Quay về trang bookings
+                  View my bookings
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => navigate("/")}
+                >
+                  Back to home
                 </button>
               </div>
             </>
