@@ -59,13 +59,13 @@ const normName = (s) =>
     .toLowerCase()
     .replace(/\s+/g, " ");
 
-function isRemoteUrl(value) {
+function isPersistedPhotoUrl(value) {
   if (typeof value !== "string") return false;
   const s = value.trim();
   if (!s) return false;
   if (s.startsWith("blob:")) return false;
   if (s.startsWith("data:")) return false;
-  return s.startsWith("http://") || s.startsWith("https://");
+  return s.startsWith("http://") || s.startsWith("https://") || s.startsWith("/");
 }
 
 function isTimeHHmm(s) {
@@ -121,7 +121,7 @@ export default function CourtUpsertLayout({
     const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
     const legacy =
       initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
-    return uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isRemoteUrl);
+    return uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isPersistedPhotoUrl);
   });
 
   // Ảnh mới user vừa chọn
@@ -173,7 +173,7 @@ export default function CourtUpsertLayout({
       initialValues?.imageUrl || initialValues?.image || initialValues?.coverPhotoUrl || "";
 
     setExistingPhotoUrls(
-      uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isRemoteUrl)
+      uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isPersistedPhotoUrl)
     );
   }, [initialValues]);
 
@@ -430,8 +430,8 @@ export default function CourtUpsertLayout({
         }
       }
 
-      uploadedUrls = uploadedUrls.filter(isRemoteUrl);
-      const existingUrls = existingPhotoUrls.filter(isRemoteUrl);
+      uploadedUrls = uploadedUrls.filter(isPersistedPhotoUrl);
+      const existingUrls = existingPhotoUrls.filter(isPersistedPhotoUrl);
       const photos = uniqKeepOrder([...existingUrls, ...uploadedUrls]).slice(0, 50);
 
       const backendPayload = {

@@ -98,7 +98,7 @@ export function ForgotPasswordPage() {
       }
 
       alert(result.message || "Reset code sent successfully");
-      setStep("reset");
+      setStep("emailSent");
     } finally {
       setSubmitting(false);
     }
@@ -192,6 +192,46 @@ export function ForgotPasswordPage() {
             </>
           )}
 
+          {step === "emailSent" && (
+            <>
+              <div className={styles.successCard}>
+                <div className={styles.successIconWrap}>
+                  <IconMail className={styles.successIcon} />
+                </div>
+
+                <div className={styles.heading}>
+                  <h1>Check your email</h1>
+                  <p>
+                    We sent a verification code to <strong>{form.email}</strong>.
+                    Use that code to reset your password.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  onClick={() => setStep("reset")}
+                >
+                  <IconMail className={styles.btnIcon} />
+                  <span>I have a code</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => setStep("request")}
+                >
+                  Use another email
+                </button>
+
+                <Link to="/login" className={styles.backLink}>
+                  <IconArrowLeft className={styles.smallIcon} />
+                  <span>Back to Login</span>
+                </Link>
+              </div>
+            </>
+          )}
+
           {step === "reset" && (
             <>
               <div className={styles.heading}>
@@ -257,6 +297,15 @@ export function ForgotPasswordPage() {
                   <span>{submitting ? "Updating..." : "Reset Password"}</span>
                 </button>
 
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => setStep("emailSent")}
+                  disabled={submitting}
+                >
+                  Back to Check your email
+                </button>
+
                 <Link to="/login" className={styles.backLink}>
                   <IconArrowLeft className={styles.smallIcon} />
                   <span>Back to Login</span>
@@ -273,16 +322,16 @@ export function ForgotPasswordPage() {
                 </div>
 
                 <div className={styles.heading}>
-                  <h1>Check your email</h1>
+                  <h1>Password reset successful</h1>
                   <p>
-                    We&apos;ve sent password reset instructions to{" "}
-                    <strong>{form.email}</strong>
+                    Your password for <strong>{form.email}</strong> has been updated.
+                    Please log in with your new password.
                   </p>
                 </div>
 
                 <Link to="/login" className={styles.primaryBtnLink}>
                   <IconArrowLeft className={styles.btnIcon} />
-                  <span>Back to Login</span>
+                  <span>Go to Login</span>
                 </Link>
               </div>
             </>

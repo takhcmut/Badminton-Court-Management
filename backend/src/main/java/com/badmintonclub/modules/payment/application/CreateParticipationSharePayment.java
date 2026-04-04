@@ -69,26 +69,29 @@ public class CreateParticipationSharePayment {
 
         long shareAmount = resolveShareAmount(invite.getBookingItem());
 
-        if (existingPendingTxn != null) {
-            existingPendingTxn.setStatus(PaymentTransactionStatus.FAILED);
-            existingPendingTxn.setUpdatedAt(OffsetDateTime.now());
-            paymentTransactionRepository.save(existingPendingTxn);
+        OffsetDateTime now = OffsetDateTime.now();
+
+        if (isRetryBlockedByPendingTransaction(existingPendingTxn, shareAmount)) {
+            invite.setSharePaymentStatus(PaymentStatus.PENDING);
+            bookingInviteRepository.save(invite);
+            throw new BadRequestException(
+                    "SHARE_PAYMENT_IN_PROGRESS",
+                    "A share payment is still being processed. Please wait a moment and check the current payment result before retrying."
+            );
         }
 
         String txnRef = "SP" + System.currentTimeMillis();
-        PaymentTransactionEntity txn = PaymentTransactionEntity.builder()
-                .id(UUID.randomUUID())
-                .bookingItem(invite.getBookingItem())
-                .bookingInvite(invite)
-                .provider(PaymentProvider.VNPAY)
-                .transactionType(PaymentTransactionType.INVITE_SHARE)
-                .txnRef(txnRef)
-                .amount(shareAmount)
-                .status(PaymentTransactionStatus.PENDING)
-                .orderInfo("Participation share for booking invite " + invite.getId())
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .build();
+        PaymentTransactionEntity txn = existingPendingTxn != null
+                ? existingPendingTxn
+                : PaymentTransactionEntity.builder()
+                        .id(UUID.randomUUID())
+                        .bookingItem(invite.getBookingItem())
+                        .bookingInvite(invite)
+                        .provider(PaymentProvider.VNPAY)
+                        .transactionType(PaymentTransactionType.INVITE_SHARE)
+                        .build();
+
+        prepareTransactionForRetry(txn, invite, shareAmount, txnRef, now);
 
         paymentTransactionRepository.save(txn);
 
@@ -100,12 +103,52 @@ public class CreateParticipationSharePayment {
         );
 
         txn.setPaymentUrl(paymentUrl);
+        txn.setUpdatedAt(now);
         paymentTransactionRepository.save(txn);
 
         invite.setSharePaymentStatus(PaymentStatus.PENDING);
         bookingInviteRepository.save(invite);
 
         return buildResponse(invite, shareAmount, paymentUrl, txnRef);
+    }
+
+
+    private boolean isRetryBlockedByPendingTransaction(PaymentTransactionEntity txn, long expectedAmount) {
+        return txn != null
+                && txn.getStatus() == PaymentTransactionStatus.PENDING
+                && txn.getAmount() == expectedAmount
+                && hasText(txn.getPaymentUrl())
+                && vnpayService.isPaymentUrlStillActive(txn.getCreatedAt());
+    }
+
+    private void prepareTransactionForRetry(
+            PaymentTransactionEntity txn,
+            BookingInviteEntity invite,
+            long shareAmount,
+            String txnRef,
+            OffsetDateTime now
+    ) {
+        txn.setBookingItem(invite.getBookingItem());
+        txn.setBookingInvite(invite);
+        txn.setProvider(PaymentProvider.VNPAY);
+        txn.setTransactionType(PaymentTransactionType.INVITE_SHARE);
+        txn.setTxnRef(txnRef);
+        txn.setAmount(shareAmount);
+        txn.setStatus(PaymentTransactionStatus.PENDING);
+        txn.setOrderInfo("Participation share for booking invite " + invite.getId());
+        txn.setPaymentUrl(null);
+        txn.setPaidAt(null);
+        txn.setResponseCode(null);
+        txn.setTransactionStatus(null);
+        txn.setBankCode(null);
+        txn.setVnpTransactionNo(null);
+        txn.setRawResponse(null);
+        txn.setCreatedAt(now);
+        txn.setUpdatedAt(now);
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private long resolveShareAmount(BookingItemEntity item) {

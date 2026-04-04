@@ -38,8 +38,9 @@ export function CourtFooter() {
             <h4 className={styles.title}>For Players</h4>
             <ul className={styles.list}>
               <li><Link className={styles.link} to="/courts">Courts</Link></li>
-              <li><Link className={styles.link} to="/bookings">My Bookings</Link></li>
+              <li><Link className={styles.link} to="/my-bookings">My Bookings</Link></li>
               <li><Link className={styles.link} to="/clubs">Clubs</Link></li>
+              <li><Link className={styles.link} to="/find-players">Find Players</Link></li>
             </ul>
           </div>
 

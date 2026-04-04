@@ -70,6 +70,32 @@ function removeConflictedSelectedSlots(prev, conflictedItems = []) {
 
   return next;
 }
+function getSlotStartMs(slot) {
+  if (!slot?.startIso) return null;
+
+  const start = new Date(slot.startIso);
+  return Number.isNaN(start.getTime()) ? null : start.getTime();
+}
+
+function hasSlotStarted(slot) {
+  const startMs = getSlotStartMs(slot);
+  return startMs != null && startMs <= Date.now();
+}
+
+function removeStartedSelectedSlots(prev) {
+  const next = {};
+
+  for (const [dayKey, items] of Object.entries(prev || {})) {
+    next[dayKey] = (items || []).filter((slot) => !hasSlotStarted(slot));
+  }
+
+  return next;
+}
+
+function countStartedSlots(slots = []) {
+  return (slots || []).filter((slot) => hasSlotStarted(slot)).length;
+}
+
 
 function addDays(baseDate, days) {
   const d = new Date(baseDate);
@@ -405,7 +431,7 @@ export function CourtDetailPage() {
   );
 
   const handleSelectSlot = (slot) => {
-    if (slot.status !== "AVAILABLE") return;
+    if (slot.status !== "AVAILABLE" || hasSlotStarted(slot)) return;
 
     setBookingMessage("");
     setBookingError("");
@@ -499,6 +525,16 @@ export function CourtDetailPage() {
     setBookingMessage("");
     setBookingError("");
 
+    const startedSelectedCount = countStartedSlots(selectedFlatSlots);
+    if (startedSelectedCount > 0) {
+      setSelectedSlotsByDay((prev) => removeStartedSelectedSlots(prev));
+      await refreshSlotsForSelectedDay();
+      setBookingError(
+        `${startedSelectedCount} selected slot${startedSelectedCount > 1 ? "s have" : " has"} already started. Started slots were removed. Please review and submit again.`
+      );
+      return;
+    }
+
     const formError = validateBookingForm();
     if (formError) {
       setBookingError(formError);
@@ -536,6 +572,16 @@ export function CourtDetailPage() {
         const conflictCount = conflictedItems.length;
         setBookingError(
           `${conflictCount} selected slot${conflictCount > 1 ? "s were" : " was"} just booked by another account. Conflicted slots were removed. Please review and submit again.`
+        );
+        return;
+      }
+
+      const startedSlotsAfterSubmit = countStartedSlots(selectedFlatSlots);
+      if (startedSlotsAfterSubmit > 0) {
+        setSelectedSlotsByDay((prev) => removeStartedSelectedSlots(prev));
+        await refreshSlotsForSelectedDay();
+        setBookingError(
+          `${startedSlotsAfterSubmit} selected slot${startedSlotsAfterSubmit > 1 ? "s have" : " has"} already started. Started slots were removed. Please review and submit again.`
         );
         return;
       }
@@ -652,49 +698,53 @@ export function CourtDetailPage() {
 
               <div className={styles.slotGrid}>
                 {slots.map((slot) => {
-                const isSelected = selectedSlotIdsForActiveDay.some((x) => x.id === slot.id);
+                  const isSelected = selectedSlotIdsForActiveDay.some((x) => x.id === slot.id);
+                  const isPastAvailableSlot =
+                    slot.status === "AVAILABLE" && hasSlotStarted(slot);
 
-                let statusKey = slot.status;
-                if (isSelected && slot.status === "AVAILABLE") {
-                  statusKey = "SELECTED";
-                } else if (slot.bookedByCurrentUser && slot.status !== "AVAILABLE") {
-                  statusKey = "MY_BOOKING";
-                }
+                  let statusKey = slot.status;
 
-                const meta = SLOT_STATUS_META[statusKey] || SLOT_STATUS_META.BOOKED;
-                const disabled = slot.status !== "AVAILABLE";
+                  if (isSelected && slot.status === "AVAILABLE" && !isPastAvailableSlot) {
+                    statusKey = "SELECTED";
+                  } else if (slot.bookedByCurrentUser && slot.status !== "AVAILABLE") {
+                    statusKey = "MY_BOOKING";
+                  }
 
-                return (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    className={`${styles.slot} ${isSelected ? styles.slotActive : ""} ${
-                      slot.bookedByCurrentUser ? styles.slotMine : ""
-                    }`}
-                    onClick={() => handleSelectSlot(slot)}
-                    disabled={disabled}
-                  >
-                    <div>
-                      <div className={styles.slotTime}>
-                        {formatTimeDisplay(slot.startIso) || slot.time || ""}
+                  const meta = SLOT_STATUS_META[statusKey] || SLOT_STATUS_META.BOOKED;
+                  const disabled = slot.status !== "AVAILABLE" || isPastAvailableSlot;
+
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      className={`${styles.slot} ${isSelected ? styles.slotActive : ""} ${
+                        slot.bookedByCurrentUser ? styles.slotMine : ""
+                      }`}
+                      onClick={() => handleSelectSlot(slot)}
+                      disabled={disabled}
+                    >
+                      <div>
+                        <div className={styles.slotTime}>
+                          {formatTimeDisplay(slot.startIso) || slot.time || ""}
+                        </div>
+
+                        <div className={styles.slotSubTime}>
+                          {formatTimeDisplay(slot.endIso) || slot.endTime || ""}
+                        </div>
+
+                        <div className={styles.slotPriceSmall}>
+                          {formatPriceVndShort(slot.price)}
+                        </div>
                       </div>
 
-                      <div className={styles.slotSubTime}>
-                        {formatTimeDisplay(slot.endIso) || slot.endTime || ""}
-                      </div>
-
-                      <div className={styles.slotPriceSmall}>
-                        {formatPriceVndShort(slot.price)}
-                      </div>
-
-                    </div>
-
-                    <span className={`${styles.status} ${styles[meta.cls]}`}>
-                      {meta.label}
-                    </span>
-                  </button>
-                );
-              })}
+                      {!isPastAvailableSlot ? (
+                        <span className={`${styles.status} ${styles[meta.cls]}`}>
+                          {meta.label}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className={styles.legend}>

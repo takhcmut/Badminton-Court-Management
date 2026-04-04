@@ -71,27 +71,28 @@ public class CreateDepositPaymentService {
 
         long depositAmount = depositAmountDecimal.longValue();
 
-        if (existingPendingTxn != null) {
-            existingPendingTxn.setStatus(PaymentTransactionStatus.FAILED);
-            existingPendingTxn.setUpdatedAt(OffsetDateTime.now());
-            paymentTransactionRepository.save(existingPendingTxn);
+        OffsetDateTime now = OffsetDateTime.now();
+
+        if (isRetryBlockedByPendingTransaction(existingPendingTxn, depositAmount)) {
+            throw new BadRequestException(
+                    "DEPOSIT_PAYMENT_IN_PROGRESS",
+                    "A deposit payment is still being processed. Please wait a moment and check the current payment result before retrying."
+            );
         }
 
         String txnRef = "DP" + System.currentTimeMillis();
 
-        PaymentTransactionEntity txn = PaymentTransactionEntity.builder()
-                .id(UUID.randomUUID())
-                .bookingItem(item)
-                .bookingInvite(null)
-                .provider(PaymentProvider.VNPAY)
-                .transactionType(PaymentTransactionType.DEPOSIT)
-                .txnRef(txnRef)
-                .amount(depositAmount)
-                .status(PaymentTransactionStatus.PENDING)
-                .orderInfo("50 percent deposit for booking item " + item.getId())
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .build();
+        PaymentTransactionEntity txn = existingPendingTxn != null
+                ? existingPendingTxn
+                : PaymentTransactionEntity.builder()
+                        .id(UUID.randomUUID())
+                        .bookingItem(item)
+                        .bookingInvite(null)
+                        .provider(PaymentProvider.VNPAY)
+                        .transactionType(PaymentTransactionType.DEPOSIT)
+                        .build();
+
+        prepareTransactionForRetry(txn, item, depositAmount, txnRef, now);
 
         paymentTransactionRepository.save(txn);
 
@@ -103,6 +104,7 @@ public class CreateDepositPaymentService {
         );
 
         txn.setPaymentUrl(paymentUrl);
+        txn.setUpdatedAt(now);
         paymentTransactionRepository.save(txn);
 
         return CreateDepositPaymentResponse.builder()
@@ -112,6 +114,45 @@ public class CreateDepositPaymentService {
                 .txnRef(txnRef)
                 .expiredAt(expiredAt)
                 .build();
+    }
+
+
+    private boolean isRetryBlockedByPendingTransaction(PaymentTransactionEntity txn, long expectedAmount) {
+        return txn != null
+                && txn.getStatus() == PaymentTransactionStatus.PENDING
+                && txn.getAmount() == expectedAmount
+                && hasText(txn.getPaymentUrl())
+                && vnpayService.isPaymentUrlStillActive(txn.getCreatedAt());
+    }
+
+    private void prepareTransactionForRetry(
+            PaymentTransactionEntity txn,
+            BookingItemEntity item,
+            long depositAmount,
+            String txnRef,
+            OffsetDateTime now
+    ) {
+        txn.setBookingItem(item);
+        txn.setBookingInvite(null);
+        txn.setProvider(PaymentProvider.VNPAY);
+        txn.setTransactionType(PaymentTransactionType.DEPOSIT);
+        txn.setTxnRef(txnRef);
+        txn.setAmount(depositAmount);
+        txn.setStatus(PaymentTransactionStatus.PENDING);
+        txn.setOrderInfo("50 percent deposit for booking item " + item.getId());
+        txn.setPaymentUrl(null);
+        txn.setPaidAt(null);
+        txn.setResponseCode(null);
+        txn.setTransactionStatus(null);
+        txn.setBankCode(null);
+        txn.setVnpTransactionNo(null);
+        txn.setRawResponse(null);
+        txn.setCreatedAt(now);
+        txn.setUpdatedAt(now);
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private void validate(

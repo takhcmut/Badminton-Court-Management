@@ -103,27 +103,26 @@ public class SettleCheckoutPayment {
         item.setPaymentStatus(PaymentStatus.PENDING);
         bookingItemRepository.save(item);
 
-        if (existingPendingTxn != null) {
-            existingPendingTxn.setStatus(PaymentTransactionStatus.FAILED);
-            existingPendingTxn.setUpdatedAt(now);
-            paymentTransactionRepository.save(existingPendingTxn);
+        if (isRetryBlockedByPendingTransaction(existingPendingTxn, amountDue)) {
+            throw new BadRequestException(
+                    "FINAL_CHARGE_PAYMENT_IN_PROGRESS",
+                    "A final charge payment is still being processed. Please wait a moment and check the current payment result before retrying."
+            );
         }
 
         String txnRef = "FC" + System.currentTimeMillis();
 
-        PaymentTransactionEntity chargeTxn = PaymentTransactionEntity.builder()
-                .id(UUID.randomUUID())
-                .bookingItem(item)
-                .bookingInvite(null)
-                .provider(PaymentProvider.VNPAY)
-                .transactionType(PaymentTransactionType.FINAL_CHARGE)
-                .txnRef(txnRef)
-                .amount(amountDue)
-                .status(PaymentTransactionStatus.PENDING)
-                .orderInfo("Final charge for booking item " + item.getId())
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
+        PaymentTransactionEntity chargeTxn = existingPendingTxn != null
+                ? existingPendingTxn
+                : PaymentTransactionEntity.builder()
+                        .id(UUID.randomUUID())
+                        .bookingItem(item)
+                        .bookingInvite(null)
+                        .provider(PaymentProvider.VNPAY)
+                        .transactionType(PaymentTransactionType.FINAL_CHARGE)
+                        .build();
+
+        prepareTransactionForRetry(chargeTxn, item, amountDue, txnRef, now);
 
         paymentTransactionRepository.save(chargeTxn);
 
@@ -135,6 +134,7 @@ public class SettleCheckoutPayment {
         );
 
         chargeTxn.setPaymentUrl(paymentUrl);
+        chargeTxn.setUpdatedAt(now);
         paymentTransactionRepository.save(chargeTxn);
 
         return CheckoutSettlementResponse.builder()
@@ -145,6 +145,45 @@ public class SettleCheckoutPayment {
                 .settlementStatus("PENDING_PAYMENT")
                 .paymentUrl(paymentUrl)
                 .build();
+    }
+
+
+    private boolean isRetryBlockedByPendingTransaction(PaymentTransactionEntity txn, long expectedAmount) {
+        return txn != null
+                && txn.getStatus() == PaymentTransactionStatus.PENDING
+                && txn.getAmount() == expectedAmount
+                && hasText(txn.getPaymentUrl())
+                && vnpayService.isPaymentUrlStillActive(txn.getCreatedAt());
+    }
+
+    private void prepareTransactionForRetry(
+            PaymentTransactionEntity txn,
+            BookingItemEntity item,
+            long amountDue,
+            String txnRef,
+            OffsetDateTime now
+    ) {
+        txn.setBookingItem(item);
+        txn.setBookingInvite(null);
+        txn.setProvider(PaymentProvider.VNPAY);
+        txn.setTransactionType(PaymentTransactionType.FINAL_CHARGE);
+        txn.setTxnRef(txnRef);
+        txn.setAmount(amountDue);
+        txn.setStatus(PaymentTransactionStatus.PENDING);
+        txn.setOrderInfo("Final charge for booking item " + item.getId());
+        txn.setPaymentUrl(null);
+        txn.setPaidAt(null);
+        txn.setResponseCode(null);
+        txn.setTransactionStatus(null);
+        txn.setBankCode(null);
+        txn.setVnpTransactionNo(null);
+        txn.setRawResponse(null);
+        txn.setCreatedAt(now);
+        txn.setUpdatedAt(now);
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private void validate(BookingItemEntity item, long finalAmount) {

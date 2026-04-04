@@ -6,6 +6,28 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { handleVnpayReturn } from "../../booking/api/bookingApi";
 import styles from "./VnpayReturnPage.module.css";
 
+function isPaymentSuccess(responseCode, transactionStatus) {
+  if (String(responseCode || "") !== "00") return false;
+  return !transactionStatus || String(transactionStatus) === "00";
+}
+
+function getDisplayMessage(success, apiMessage) {
+  const normalized = String(apiMessage || "").trim();
+
+  if (success) {
+    if (!normalized || normalized === "Transaction successful" || normalized === "Transaction already processed") {
+      return "Payment successfully processed. Thank you for your booking!";
+    }
+    return normalized;
+  }
+
+  if (!normalized || normalized === "Transaction failed" || normalized === "Transaction already failed") {
+    return "Payment failed";
+  }
+
+  return normalized;
+}
+
 export function VnpayReturnPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -36,15 +58,18 @@ export function VnpayReturnPage() {
       }
 
       const res = await handleVnpayReturn(params);
+      const responseCode = res?.data?.responseCode || params?.vnp_ResponseCode || "";
+      const transactionStatus =
+        res?.data?.transactionStatus || params?.vnp_TransactionStatus || "";
+      const success = isPaymentSuccess(responseCode, transactionStatus);
 
       setState({
         loading: false,
-        success: !!res?.success && res?.message === "Thanh toán thành công",
-        message: res?.message || "Không xử lý được kết quả thanh toán",
+        success,
+        message: getDisplayMessage(success, res?.message),
         txnRef: res?.data?.txnRef || params?.vnp_TxnRef || "",
-        responseCode: res?.data?.responseCode || params?.vnp_ResponseCode || "",
-        transactionStatus:
-          res?.data?.transactionStatus || params?.vnp_TransactionStatus || "",
+        responseCode,
+        transactionStatus,
       });
     }
 
@@ -81,7 +106,7 @@ export function VnpayReturnPage() {
               <div className={styles.actions}>
                 <button
                   className={styles.primaryButton}
-                  onClick={() => navigate("/staff/today-bookings")}
+                  onClick={() => navigate("/my-bookings")}
                 >
                   Quay về trang bookings
                 </button>
