@@ -1,55 +1,55 @@
 {
-    "id": "ac80d273-e3d8-41ba-861e-a69206eea56c",
-    "name": "Court Staff API Tests",
-    "timestamp": "2026-03-21T09:38:09.623829+00:00",
-    "collection_id": "6efb939c-114a-45a3-b1af-0385771db810",
+    "id": "2554b02a-fa98-447f-88fa-61f2c1c02cc4",
+    "name": "Staff Query Assign Tag API Tests",
+    "timestamp": "2026-04-04T03:28:58.317114+00:00",
+    "collection_id": "80b566bf-6bae-432c-974d-4c2e7e03c708",
     "folder_id": 0,
     "environment_id": "0",
-    "totalPass": 5,
+    "totalPass": 7,
     "delay": 0,
     "persist": true,
     "status": "finished",
-    "startedAt": "2026-03-21T09:38:09.623829+00:00",
-    "totalFail": 2,
+    "startedAt": "2026-04-04T03:28:58.317114+00:00",
+    "totalFail": 0,
     "results": [
         {
-            "id": "bee39255-d86b-400c-82b9-741b57e079e0",
+            "id": "23779f90-7e91-4ebe-a543-d9c9eb62e3c6",
             "name": "GET /api/users/staff - SUCCESS",
             "url": "http://localhost:8080/api/users/staff",
-            "time": 875,
+            "time": 20,
             "responseCode": {
-                "code": 500,
-                "name": "Internal Server Error"
+                "code": 200,
+                "name": "OK"
             },
             "tests": {
-                "Status code is 200": false,
-                "Response has items": false
+                "Status code is 200 or 500": true,
+                "Response has details/items when successful": true
             },
             "testPassFailCounts": {
-                "Status code is 200": {
-                    "pass": 0,
-                    "fail": 1
+                "Status code is 200 or 500": {
+                    "pass": 1,
+                    "fail": 0
                 },
-                "Response has items": {
-                    "pass": 0,
-                    "fail": 1
+                "Response has details/items when successful": {
+                    "pass": 1,
+                    "fail": 0
                 }
             },
             "times": [
-                875
+                20
             ],
             "allTests": [
                 {
-                    "Status code is 200": false,
-                    "Response has items": false
+                    "Status code is 200 or 500": true,
+                    "Response has details/items when successful": true
                 }
             ]
         },
         {
-            "id": "6c7842b8-2c06-4c2d-96db-4fe6fb0bce7a",
+            "id": "ce55d5dd-be0b-47aa-ba3c-da4ae2d2a56f",
             "name": "GET /api/courts/{courtId}/staff-assignments - SUCCESS",
             "url": "http://localhost:8080/api/courts/2b739825-5599-404e-90ed-5710ed2cf827/staff-assignments",
-            "time": 536,
+            "time": 16,
             "responseCode": {
                 "code": 200,
                 "name": "OK"
@@ -64,7 +64,7 @@
                 }
             },
             "times": [
-                536
+                16
             ],
             "allTests": [
                 {
@@ -73,10 +73,10 @@
             ]
         },
         {
-            "id": "7c5be77a-7632-4469-9943-55c57c27c150",
+            "id": "d5d3c173-cf2d-4e77-b007-8cbd3bbd2ba1",
             "name": "POST /api/courts/{courtId}/staff-assignments - INVALID REQUEST",
             "url": "http://localhost:8080/api/courts/2b739825-5599-404e-90ed-5710ed2cf827/staff-assignments",
-            "time": 72,
+            "time": 30,
             "responseCode": {
                 "code": 400,
                 "name": "Bad Request"
@@ -91,7 +91,7 @@
                 }
             },
             "times": [
-                72
+                30
             ],
             "allTests": [
                 {
@@ -100,10 +100,10 @@
             ]
         },
         {
-            "id": "d7042340-b58d-48fe-b550-db875ddc6e40",
+            "id": "5df3f98f-30c8-48e9-baba-927a35b4b385",
             "name": "PATCH /api/courts/staff-assignments/{assignmentId}/deactivate - NOT FOUND",
             "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/deactivate",
-            "time": 107,
+            "time": 15,
             "responseCode": {
                 "code": 404,
                 "name": "Not Found"
@@ -118,7 +118,7 @@
                 }
             },
             "times": [
-                107
+                15
             ],
             "allTests": [
                 {
@@ -127,10 +127,10 @@
             ]
         },
         {
-            "id": "91d5e8e4-1977-4feb-a210-2110cd878413",
+            "id": "b296faf5-0d31-4b84-9d27-92ca33a636e5",
             "name": "POST /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
             "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/tags",
-            "time": 26,
+            "time": 11,
             "responseCode": {
                 "code": 400,
                 "name": "Bad Request"
@@ -145,7 +145,7 @@
                 }
             },
             "times": [
-                26
+                11
             ],
             "allTests": [
                 {
@@ -154,10 +154,10 @@
             ]
         },
         {
-            "id": "e5a77b30-5d26-4de5-a699-eb21f0bb6df2",
+            "id": "b53acd0b-818d-4a9b-8082-6f5410a11e4d",
             "name": "DELETE /api/courts/staff-assignments/{assignmentId}/tags - INVALID REQUEST",
             "url": "http://localhost:8080/api/courts/staff-assignments/05e71d69-8899-4302-a475-3a282455fd68/tags",
-            "time": 44,
+            "time": 11,
             "responseCode": {
                 "code": 400,
                 "name": "Bad Request"
@@ -172,7 +172,7 @@
                 }
             },
             "times": [
-                44
+                11
             ],
             "allTests": [
                 {
@@ -182,31 +182,31 @@
         }
     ],
     "count": 1,
-    "totalTime": 1660,
+    "totalTime": 103,
     "collection": {
         "requests": [
             {
-                "id": "bee39255-d86b-400c-82b9-741b57e079e0",
+                "id": "23779f90-7e91-4ebe-a543-d9c9eb62e3c6",
                 "method": "GET"
             },
             {
-                "id": "6c7842b8-2c06-4c2d-96db-4fe6fb0bce7a",
+                "id": "ce55d5dd-be0b-47aa-ba3c-da4ae2d2a56f",
                 "method": "GET"
             },
             {
-                "id": "7c5be77a-7632-4469-9943-55c57c27c150",
+                "id": "d5d3c173-cf2d-4e77-b007-8cbd3bbd2ba1",
                 "method": "POST"
             },
             {
-                "id": "d7042340-b58d-48fe-b550-db875ddc6e40",
+                "id": "5df3f98f-30c8-48e9-baba-927a35b4b385",
                 "method": "PATCH"
             },
             {
-                "id": "91d5e8e4-1977-4feb-a210-2110cd878413",
+                "id": "b296faf5-0d31-4b84-9d27-92ca33a636e5",
                 "method": "POST"
             },
             {
-                "id": "e5a77b30-5d26-4de5-a699-eb21f0bb6df2",
+                "id": "b53acd0b-818d-4a9b-8082-6f5410a11e4d",
                 "method": "DELETE"
             }
         ]

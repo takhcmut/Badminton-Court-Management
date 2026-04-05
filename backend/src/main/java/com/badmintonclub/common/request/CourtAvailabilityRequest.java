@@ -9,10 +9,10 @@ import lombok.Setter;
 @Setter
 public class CourtAvailabilityRequest {
 
-    @NotBlank(message = "date không được để trống")
+    @NotBlank(message = "date cannot be blank")
     @Pattern(
         regexp = "^\\d{4}-\\d{2}-\\d{2}$",
-        message = "date phải đúng định dạng yyyy-MM-dd"
+        message = "date must be in yyyy-MM-dd format"
     )
     private String date;
 }

@@ -21,7 +21,7 @@ public class RegisterRequest {
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 
-    // FE đang gửi accountType
+    // FE is sending "USER" or "OWNER"
     @NotBlank(message = "Account type is required")
     private String accountType;
 }

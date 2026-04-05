@@ -19,33 +19,33 @@ public class PricingRuleSaveItem {
 
     private UUID id;
 
-    @Size(max = 100, message = "name tối đa 100 ký tự")
+    @Size(max = 100, message = "name maximum 100 characters")
     private String name;
     
-    @NotBlank(message = "startTime không được để trống")
+    @NotBlank(message = "startTime cannot be blank")
     @Pattern(
         regexp = "^([01]\\d|2[0-3]):([0-5]\\d)$",
-        message = "startTime phải đúng định dạng HH:mm"
+        message = "startTime must be in HH:mm format"
     )
     private String startTime;
 
-    @NotBlank(message = "endTime không được để trống")
+    @NotBlank(message = "endTime cannot be blank")
     @Pattern(
         regexp = "^([01]\\d|2[0-3]):([0-5]\\d)$",
-        message = "endTime phải đúng định dạng HH:mm"
+        message = "endTime must be in HH:mm format"
     )
     private String endTime;
 
-    @NotNull(message = "multiplier không được để trống")
-    @DecimalMin(value = "0.0", inclusive = false, message = "multiplier phải > 0")
+    @NotNull(message = "multiplier cannot be null")
+    @DecimalMin(value = "0.0", inclusive = false, message = "multiplier must be > 0")
     private BigDecimal multiplier;
 
-    @NotEmpty(message = "activeDays không được để trống")
+    @NotEmpty(message = "activeDays cannot be empty")
     private List<
-        @NotBlank(message = "activeDays không được chứa giá trị rỗng")
+        @NotBlank(message = "activeDays cannot contain empty values")
         @Pattern(
             regexp = "^(MON|TUE|WED|THU|FRI|SAT|SUN)$",
-            message = "activeDays chỉ nhận: MON, TUE, WED, THU, FRI, SAT, SUN"
+            message = "activeDays only accepts: MON, TUE, WED, THU, FRI, SAT, SUN"
         )
         String
     > activeDays = new ArrayList<>();

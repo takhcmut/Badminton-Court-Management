@@ -1,0 +1,425 @@
+{
+    "id": "ad0a47f6-4d48-44ee-8b04-cb219d1c337d",
+    "name": "Staff Assignment Tag Flow API Tests",
+    "timestamp": "2026-04-04T03:28:54.984532+00:00",
+    "collection_id": "a2054f37-d9d2-48ed-afb4-12c69dd2947e",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 13,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-04-04T03:28:54.984532+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "d7920a8d-90c2-4a14-a14d-a9d268ab343e",
+            "name": "Register Admin",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 42,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200 or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200 or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                42
+            ],
+            "allTests": [
+                {
+                    "Status is 200 or 400": true
+                }
+            ]
+        },
+        {
+            "id": "c9954f0d-e33a-45c2-83e7-800f03ccba7b",
+            "name": "Register Staff",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 23,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200 or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200 or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                23
+            ],
+            "allTests": [
+                {
+                    "Status is 200 or 400": true
+                }
+            ]
+        },
+        {
+            "id": "f1c640fa-7de0-40d7-a90c-a2effb96b273",
+            "name": "Login Admin",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 135,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                135
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "cb82ea1c-1bd3-4294-b1e4-710523eb50de",
+            "name": "Login Staff",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 168,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                168
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "d0ae5873-b708-4348-950d-966b4a3b608e",
+            "name": "Create court",
+            "url": "http://localhost:8080/api/courts",
+            "time": 242,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                242
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true
+                }
+            ]
+        },
+        {
+            "id": "fdf3b3ac-21b0-4f47-bf59-d515ca3a9766",
+            "name": "TC01 - Assign staff to court",
+            "url": "http://localhost:8080/api/courts/d60f0c66-ce2d-4c43-a075-d32a04315956/staff-assignments",
+            "time": 109,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                109
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true
+                }
+            ]
+        },
+        {
+            "id": "d0d073f9-b5ff-4b98-989a-ca95ee5cf863",
+            "name": "TC02 - Get court staff assignments",
+            "url": "http://localhost:8080/api/courts/d60f0c66-ce2d-4c43-a075-d32a04315956/staff-assignments",
+            "time": 28,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                28
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "66031318-c691-464c-9012-108612b86ceb",
+            "name": "TC03 - Get assignable staff users",
+            "url": "http://localhost:8080/api/users/staff?keyword=new_api_staff_user",
+            "time": 81,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                81
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "1d5ef7f8-90cf-4b2e-b5b5-6f431542d438",
+            "name": "TC04 - Assign tag with missing tag",
+            "url": "http://localhost:8080/api/courts/staff-assignments/7e678e6b-e12f-4834-9fdf-a9cac83e1096/tags",
+            "time": 53,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                53
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true
+                }
+            ]
+        },
+        {
+            "id": "c821941b-0c56-4e12-9786-413bbbb37cb3",
+            "name": "TC05 - Remove tag with missing tag",
+            "url": "http://localhost:8080/api/courts/staff-assignments/7e678e6b-e12f-4834-9fdf-a9cac83e1096/tags",
+            "time": 32,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                32
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true
+                }
+            ]
+        },
+        {
+            "id": "520d6465-af39-4a18-bceb-5f20c8f8eb4d",
+            "name": "TC06 - Deactivate staff assignment",
+            "url": "http://localhost:8080/api/courts/staff-assignments/7e678e6b-e12f-4834-9fdf-a9cac83e1096/deactivate",
+            "time": 38,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                38
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "477516b4-5ced-4aeb-a15f-d1c96ebe7431",
+            "name": "TC07 - Deactivate assignment invalid UUID format",
+            "url": "http://localhost:8080/api/courts/staff-assignments/not-a-uuid/deactivate",
+            "time": 21,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                21
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "c04da87e-8643-4978-87d7-19d82e215c0f",
+            "name": "Delete setup court",
+            "url": "http://localhost:8080/api/courts/d60f0c66-ce2d-4c43-a075-d32a04315956",
+            "time": 29,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Cleanup status is 200": true
+            },
+            "testPassFailCounts": {
+                "Cleanup status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                29
+            ],
+            "allTests": [
+                {
+                    "Cleanup status is 200": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1001,
+    "collection": {
+        "requests": [
+            {
+                "id": "d7920a8d-90c2-4a14-a14d-a9d268ab343e",
+                "method": "POST"
+            },
+            {
+                "id": "c9954f0d-e33a-45c2-83e7-800f03ccba7b",
+                "method": "POST"
+            },
+            {
+                "id": "f1c640fa-7de0-40d7-a90c-a2effb96b273",
+                "method": "POST"
+            },
+            {
+                "id": "cb82ea1c-1bd3-4294-b1e4-710523eb50de",
+                "method": "POST"
+            },
+            {
+                "id": "d0ae5873-b708-4348-950d-966b4a3b608e",
+                "method": "POST"
+            },
+            {
+                "id": "fdf3b3ac-21b0-4f47-bf59-d515ca3a9766",
+                "method": "POST"
+            },
+            {
+                "id": "d0d073f9-b5ff-4b98-989a-ca95ee5cf863",
+                "method": "GET"
+            },
+            {
+                "id": "66031318-c691-464c-9012-108612b86ceb",
+                "method": "GET"
+            },
+            {
+                "id": "1d5ef7f8-90cf-4b2e-b5b5-6f431542d438",
+                "method": "POST"
+            },
+            {
+                "id": "c821941b-0c56-4e12-9786-413bbbb37cb3",
+                "method": "DELETE"
+            },
+            {
+                "id": "520d6465-af39-4a18-bceb-5f20c8f8eb4d",
+                "method": "PATCH"
+            },
+            {
+                "id": "477516b4-5ced-4aeb-a15f-d1c96ebe7431",
+                "method": "PATCH"
+            },
+            {
+                "id": "c04da87e-8643-4978-87d7-19d82e215c0f",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

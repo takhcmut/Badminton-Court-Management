@@ -8,8 +8,8 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UploadResponse {
-    private String url;       // URL public để FE lưu vào photos[]
-    private String filename;  // tên file đã lưu
+    private String url;       // URL public for FE to save to photo[]
+    private String filename;  // filename on server, used for delete file later
     private Long bytes;
     private String contentType;
 }

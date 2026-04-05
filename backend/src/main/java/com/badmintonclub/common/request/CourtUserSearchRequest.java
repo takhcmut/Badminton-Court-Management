@@ -22,19 +22,19 @@ public class CourtUserSearchRequest {
     @Size(max = 60, message = "ward tối đa 100 ký tự")
     private String ward;
 
-    @Pattern(regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$", message = "status chỉ nhận: ACTIVE, INACTIVE, PENDING")
+    @Pattern(regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$", message = "status only accepts: ACTIVE, INACTIVE, PENDING")
     private String status;
 
-    @Min(value = 0, message = "minRate phải >= 0")
+    @Min(value = 0, message = "minRate must be >= 0")
     private BigDecimal minRate;
 
-    @Min(value = 0, message = "maxRate phải >= 0")
+    @Min(value = 0, message = "maxRate must be >= 0")
     private BigDecimal maxRate;
 
-    @Min(value = 0, message = "page phải >= 0")
+    @Min(value = 0, message = "page must be >= 0")
     private Integer page = 0;
 
-    @Min(value = 1, message = "size phải >= 1")
-    @Max(value = 100, message = "size tối đa 100")
+    @Min(value = 1, message = "size must be >= 1")
+    @Max(value = 100, message = "size maximum 100")
     private Integer size = 10;
 }

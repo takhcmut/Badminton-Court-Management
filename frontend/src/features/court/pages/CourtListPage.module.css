@@ -488,7 +488,7 @@
 
 /* ===== Responsive add-on ===== */
 
-/* Giúp width/padding tính đúng, tránh bị tràn ngang */
+/* Help width/padding calculate correctly, avoid horizontal overflow */
 .page,
 .page * ,
 .page *::before,
@@ -496,18 +496,18 @@
   box-sizing: border-box;
 }
 
-/* Container có giới hạn bề rộng đẹp hơn */
+/* Container has better width limit */
 .container {
   max-width: 1200px;
   margin: 0 auto;
 }
 
-/* Input đang width:95% dễ lệch/overflow -> cho full width an toàn */
+/* Input with width:95% easy to misalign/overflow -> give full width safely */
 .searchInput {
   width: 100%;
 }
 
-/* Grid an toàn trên màn hình nhỏ (min không vượt quá 100%) */
+/* Safe grid on small screen (min not exceeding 100%) */
 .courtGrid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
 }
@@ -567,7 +567,7 @@
   }
 
   .courtGrid {
-    grid-template-columns: 1fr; /* 1 cột cho mobile */
+    grid-template-columns: 1fr; /* 1 column for mobile */
   }
 
   .cardFooter {
@@ -639,7 +639,7 @@
   }
 
   .filterItem {
-    min-width: 0; /* tránh ép width */
+    min-width: 0; /* avoid forcing width */
   }
 
   .filterActions {

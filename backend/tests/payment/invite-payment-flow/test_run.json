@@ -1,0 +1,294 @@
+{
+    "id": "ae7fca03-ced5-408b-b448-8a2e9d0115bf",
+    "name": "Payment Invite Flow API Tests",
+    "timestamp": "2026-04-04T03:28:50.402033+00:00",
+    "collection_id": "f3f42ae3-ba89-4e50-a4d8-43255aa9e73a",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 12,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-04-04T03:28:50.402033+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "203a67ad-5eda-4007-9af9-8029e0c2685d",
+            "name": "Register Admin",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 494,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200 or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200 or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                494
+            ],
+            "allTests": [
+                {
+                    "Status is 200 or 400": true
+                }
+            ]
+        },
+        {
+            "id": "2bf5b2c7-213c-4068-aa31-8c3ef09b8d3f",
+            "name": "Login Admin",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 439,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                439
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "9d06cf21-a72c-47b2-8570-c39923ffe0c3",
+            "name": "TC01 - Create deposit payment with missing booking item",
+            "url": "http://localhost:8080/api/payments/deposit/create",
+            "time": 93,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true,
+                "Code is BOOKING_ITEM_NOT_FOUND": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Code is BOOKING_ITEM_NOT_FOUND": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                93
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true,
+                    "Code is BOOKING_ITEM_NOT_FOUND": true
+                }
+            ]
+        },
+        {
+            "id": "fc2f64e0-1a13-4a6d-a231-b5116403357f",
+            "name": "TC02 - Create share payment with missing participation",
+            "url": "http://localhost:8080/api/payments/participations/8014f685-37b3-4766-be91-05b7b0462cae/share/create",
+            "time": 41,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true,
+                "Code is BOOKING_PARTICIPATION_NOT_FOUND": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Code is BOOKING_PARTICIPATION_NOT_FOUND": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                41
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true,
+                    "Code is BOOKING_PARTICIPATION_NOT_FOUND": true
+                }
+            ]
+        },
+        {
+            "id": "d8d99eee-89d5-427d-a496-98c31aed5b1a",
+            "name": "TC03 - Create deposit payment with invalid UUID format",
+            "url": "http://localhost:8080/api/payments/deposit/create",
+            "time": 21,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                21
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "04d26229-ecc9-4696-a37d-611e8b89e9b6",
+            "name": "TC04 - Create share payment with invalid participation UUID format",
+            "url": "http://localhost:8080/api/payments/participations/not-a-uuid/share/create",
+            "time": 21,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                21
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "1cf3e6b0-e93b-4336-837a-03e441e6ebda",
+            "name": "TC05 - Create deposit payment missing userId",
+            "url": "http://localhost:8080/api/payments/deposit/create",
+            "time": 28,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true,
+                "Code is BOOKING_ITEM_NOT_FOUND": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Code is BOOKING_ITEM_NOT_FOUND": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                28
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true,
+                    "Code is BOOKING_ITEM_NOT_FOUND": true
+                }
+            ]
+        },
+        {
+            "id": "fab38faa-6d02-4fa0-b748-c3df4eec656f",
+            "name": "TC06 - VNPay return with invalid signature",
+            "url": "http://localhost:8080/api/payments/vnpay/return?vnp_TxnRef=TXN_TEST_001&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_SecureHash=INVALID_HASH",
+            "time": 19,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true,
+                "Code is INVALID_SIGNATURE": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Code is INVALID_SIGNATURE": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                19
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true,
+                    "Code is INVALID_SIGNATURE": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1156,
+    "collection": {
+        "requests": [
+            {
+                "id": "203a67ad-5eda-4007-9af9-8029e0c2685d",
+                "method": "POST"
+            },
+            {
+                "id": "2bf5b2c7-213c-4068-aa31-8c3ef09b8d3f",
+                "method": "POST"
+            },
+            {
+                "id": "9d06cf21-a72c-47b2-8570-c39923ffe0c3",
+                "method": "POST"
+            },
+            {
+                "id": "fc2f64e0-1a13-4a6d-a231-b5116403357f",
+                "method": "POST"
+            },
+            {
+                "id": "d8d99eee-89d5-427d-a496-98c31aed5b1a",
+                "method": "POST"
+            },
+            {
+                "id": "04d26229-ecc9-4696-a37d-611e8b89e9b6",
+                "method": "POST"
+            },
+            {
+                "id": "1cf3e6b0-e93b-4336-837a-03e441e6ebda",
+                "method": "POST"
+            },
+            {
+                "id": "fab38faa-6d02-4fa0-b748-c3df4eec656f",
+                "method": "GET"
+            }
+        ]
+    }
+}

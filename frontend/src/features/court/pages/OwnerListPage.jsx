@@ -377,7 +377,7 @@ export function OwnerListPage() {
   };
 
   const onDelete = async (court) => {
-    const ok = window.confirm(`Xoá sân "${court.name}"?`);
+    const ok = window.confirm(`Delete court "${court.name}"?`);
     if (!ok) return;
 
     setLoading(true);

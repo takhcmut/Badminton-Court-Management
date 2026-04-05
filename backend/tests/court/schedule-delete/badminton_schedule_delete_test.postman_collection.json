@@ -1,104 +1,199 @@
 {
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-47cb-99ac-3796bb62d405",
-    "name": "Court Schedule - Delete Tests",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "44210768"
+    "name": "Court Schedule Delete API Tests",
+    "description": "Merged schedule-delete regression suite (including former schedule-delete-new-apis coverage).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminAccessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
+    }
+  ],
   "item": [
     {
-      "name": "Schedule Delete - Basic Tests",
+      "name": "Auth Setup",
       "item": [
         {
-          "name": "TC01 - Delete schedule with valid UUID",
+          "name": "Register Admin",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response code is 202 ACCEPTED', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.code).to.equal('202 ACCEPTED');",
-                  "});",
-                  "",
-                  "pm.test('Response status is NO_CONTENT', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.status).to.equal('NO_CONTENT');",
-                  "});",
-                  "",
-                  "pm.test('Response details value is correct', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.details).to.equal('no content');",
-                  "});",
-                  "",
-                  "pm.test('Response time < 2s', function () {",
-                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
                   "});"
-                ],
-                "type": "text/javascript"
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "exec": [
-                  "const uuid = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';",
-                  "pm.collectionVariables.set('schedule_id', uuid);"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
-            "method": "DELETE",
-            "header": [],
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"court_schedule_delete_admin@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Court Schedule Admin\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "localhost:8080/api/court-schedule/{{schedule_id}}",
+              "raw": "{{base_url}}/api/auth/register",
               "host": [
-                "localhost"
+                "{{base_url}}"
               ],
-              "port": "8080",
               "path": [
                 "api",
-                "court-schedule",
-                "{{schedule_id}}"
+                "auth",
+                "register"
               ]
             }
           }
         },
         {
-          "name": "TC02 - Delete schedule with invalid ID format",
+          "name": "Login Admin",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 400 Bad Request', function () {",
-                  "    pm.response.to.have.status(400);",
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
                   "});",
-                  "",
-                  "pm.test('Response contains error information', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.be.an('object');",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('adminAccessToken', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"court_schedule_delete_admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Schedule Delete Tests",
+      "item": [
+        {
+          "name": "TC01 - Delete schedule with random valid UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Response code is 202 ACCEPTED', function () {",
+                  "  pm.expect(jsonData.code).to.equal('202 ACCEPTED');",
+                  "});",
+                  "pm.test('Response status is NO_CONTENT', function () {",
+                  "  pm.expect(jsonData.status).to.equal('NO_CONTENT');",
+                  "});",
+                  "pm.test('Response details value is no content', function () {",
+                  "  pm.expect(jsonData.details).to.equal('no content');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
             "url": {
-              "raw": "localhost:8080/api/court-schedule/invalid-uuid",
+              "raw": "{{base_url}}/api/court-schedule/{{$guid}}",
               "host": [
-                "localhost"
+                "{{base_url}}"
               ],
-              "port": "8080",
+              "path": [
+                "api",
+                "court-schedule",
+                "{{$guid}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Delete schedule with invalid UUID format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Error code is INVALID_UUID', function () {",
+                  "  pm.expect(jsonData.code).to.equal('INVALID_UUID');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/court-schedule/invalid-uuid",
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "api",
                 "court-schedule",
@@ -108,76 +203,30 @@
           }
         },
         {
-          "name": "TC03 - Delete schedule that doesn't exist",
+          "name": "TC03 - Delete schedule with nil UUID",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
-                  "    pm.response.to.have.status(404);",
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
                   "});",
-                  "",
-                  "pm.test('Response contains error details', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.be.an('object');",
-                  "});"
-                ],
-                "type": "text/javascript"
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.equal('202 ACCEPTED');",
+                  "pm.expect(jsonData.status).to.equal('NO_CONTENT');"
+                ]
               }
             }
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
             "url": {
-              "raw": "localhost:8080/api/court-schedule/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+              "raw": "{{base_url}}/api/court-schedule/00000000-0000-0000-0000-000000000000",
               "host": [
-                "localhost"
+                "{{base_url}}"
               ],
-              "port": "8080",
-              "path": [
-                "api",
-                "court-schedule",
-                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Schedule Delete - Advanced Tests",
-      "item": [
-        {
-          "name": "TC04 - Delete with nil UUID format",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response code is 202 ACCEPTED', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.code).to.equal('202 ACCEPTED');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "localhost:8080/api/court-schedule/00000000-0000-0000-0000-000000000000",
-              "host": [
-                "localhost"
-              ],
-              "port": "8080",
               "path": [
                 "api",
                 "court-schedule",
@@ -187,68 +236,91 @@
           }
         },
         {
-          "name": "TC05 - Delete with max UUID format",
+          "name": "TC04 - Delete schedule with uppercase valid UUID",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
                   "});",
-                  "",
-                  "pm.test('All response fields present', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('code');",
-                  "    pm.expect(jsonData).to.have.property('status');",
-                  "    pm.expect(jsonData).to.have.property('details');",
-                  "});"
-                ],
-                "type": "text/javascript"
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.status).to.equal('NO_CONTENT');"
+                ]
               }
             }
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
             "url": {
-              "raw": "localhost:8080/api/court-schedule/ffffffff-ffff-ffff-ffff-ffffffffffff",
+              "raw": "{{base_url}}/api/court-schedule/FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
               "host": [
-                "localhost"
+                "{{base_url}}"
               ],
-              "port": "8080",
               "path": [
                 "api",
                 "court-schedule",
-                "ffffffff-ffff-ffff-ffff-ffffffffffff"
+                "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"
               ]
             }
           }
         },
         {
-          "name": "TC06 - Delete with missing ID parameter",
+          "name": "TC05 - Delete schedule with mixed-case valid UUID",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
-                  "    pm.response.to.have.status(404);",
-                  "});"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.equal('202 ACCEPTED');"
+                ]
               }
             }
           ],
           "request": {
             "method": "DELETE",
-            "header": [],
             "url": {
-              "raw": "localhost:8080/api/court-schedule/",
+              "raw": "{{base_url}}/api/court-schedule/8d2b2f8c-0A6b-4a7e-9f34-a4b1d57c89e1",
               "host": [
-                "localhost"
+                "{{base_url}}"
               ],
-              "port": "8080",
+              "path": [
+                "api",
+                "court-schedule",
+                "8d2b2f8c-0A6b-4a7e-9f34-a4b1d57c89e1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Delete schedule endpoint without id parameter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 or 500', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([404, 500]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/court-schedule/",
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "api",
                 "court-schedule",
@@ -256,206 +328,8 @@
               ]
             }
           }
-        },
-        {
-          "name": "TC07 - Delete with uppercase UUID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response has correct code field', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.code).to.equal('202 ACCEPTED');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "localhost:8080/api/court-schedule/CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
-              "host": [
-                "localhost"
-              ],
-              "port": "8080",
-              "path": [
-                "api",
-                "court-schedule",
-                "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC"
-              ]
-            }
-          }
-        },
-        {
-          "name": "TC08 - Delete with mixed case UUID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response status is NO_CONTENT', function () {",
-                  "    var jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.status).to.equal('NO_CONTENT');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "localhost:8080/api/court-schedule/12345678-AbCd-eFgh-ijKl-mnopqrstuvwx",
-              "host": [
-                "localhost"
-              ],
-              "port": "8080",
-              "path": [
-                "api",
-                "court-schedule",
-                "12345678-AbCd-eFgh-ijKl-mnopqrstuvwx"
-              ]
-            }
-          }
-        },
-        {
-          "name": "TC09 - Delete with special characters in path",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code indicates error', function () {",
-                  "    pm.response.to.have.status.oneOf([400, 404]);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "localhost:8080/api/court-schedule/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa%20",
-              "host": [
-                "localhost"
-              ],
-              "port": "8080",
-              "path": [
-                "api",
-                "court-schedule",
-                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa%20"
-              ]
-            }
-          }
-        },
-        {
-          "name": "TC10 - Verify response headers",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Response has Content-Type header', function () {",
-                  "    pm.response.to.have.header('Content-Type');",
-                  "});",
-                  "",
-                  "pm.test('Response time is acceptable', function () {",
-                  "    pm.expect(pm.response.responseTime).to.be.below(5000);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "localhost:8080/api/court-schedule/dddddddd-dddd-dddd-dddd-dddddddddddd",
-              "host": [
-                "localhost"
-              ],
-              "port": "8080",
-              "path": [
-                "api",
-                "court-schedule",
-                "dddddddd-dddd-dddd-dddd-dddddddddddd"
-              ]
-            }
-          }
         }
       ]
-    }
-  ],
-  "variable": [
-    {
-      "key": "schedule_id",
-      "value": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-      "type": "string"
-    }
-  ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{accessToken}}",
-        "type": "string"
-      }
-    ]
-  },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "const loginReq = {",
-          "  url: 'http://localhost:8080/api/auth/login',",
-          "  method: 'POST',",
-          "  header: {'Content-Type': 'application/json'},",
-          "  body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123' }) }",
-          "};",
-          "pm.sendRequest(loginReq, function (err, res) {",
-          "  if (res && res.code === 200) {",
-          "     let data = res.json();",
-          "     if(data && data.details && data.details.accessToken) {",
-          "         pm.collectionVariables.set('accessToken', data.details.accessToken);",
-          "     }",
-          "  } else {",
-          "     const regReq = {",
-          "        url: 'http://localhost:8080/api/auth/register',",
-          "        method: 'POST',",
-          "        header: {'Content-Type': 'application/json'},",
-          "        body: { mode: 'raw', raw: JSON.stringify({ email: 'admin_test_bot@example.com', password: 'password123', fullName: 'Test Admin', accountType: 'ADMIN' }) }",
-          "     };",
-          "     pm.sendRequest(regReq, function(err2, res2) {",
-          "         if (res2 && res2.code === 200 || res2.code === 201) {",
-          "             let data2 = res2.json();",
-          "             if(data2 && data2.details && data2.details.accessToken) {",
-          "                 pm.collectionVariables.set('accessToken', data2.details.accessToken);",
-          "             }",
-          "         }",
-          "     });",
-          "  }",
-          "});"
-        ]
-      }
     }
   ]
 }

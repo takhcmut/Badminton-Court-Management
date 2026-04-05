@@ -133,10 +133,10 @@ public class HandleVnpayReturn {
     private void handleDepositSuccess(PaymentTransactionEntity txn) {
         BookingItemEntity item = requireBookingItem(txn);
 
-        // Deposit thành công không đổi booking status.
-        // Chủ sân confirm rồi thì vẫn là CONFIRMED.
+        // Successful deposit does not change booking status.
+        // If court owner has confirmed, remains CONFIRMED.
         if (item.getStatus() == BookingStatus.PENDING) {
-            // chặn trạng thái sai nếu flow cũ còn sót
+            // block incorrect status if old flow remains
             item.setStatus(BookingStatus.CONFIRMED);
         }
 

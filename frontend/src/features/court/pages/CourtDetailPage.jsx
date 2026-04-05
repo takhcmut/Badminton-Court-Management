@@ -120,14 +120,14 @@ function ensureOffsetDateTime(value) {
   const trimmed = value.trim();
   if (!trimmed) return null;
 
-  // hỗ trợ cả milliseconds, ví dụ 2026-03-19T14:00:00.000Z
+  // supports milliseconds too, example 2026-03-19T14:00:00.000Z
   if (
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d{1,3})?([zZ]|[+-]\d{2}:\d{2})$/.test(trimmed)
   ) {
     return trimmed;
   }
 
-  // local datetime chưa có offset
+  // local datetime without offset yet
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
     return `${trimmed.length === 16 ? `${trimmed}:00` : trimmed}+07:00`;
   }

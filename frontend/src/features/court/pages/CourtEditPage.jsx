@@ -108,7 +108,7 @@ export default function CourtEditPage() {
   }
 
   if (!initialValues) {
-    return <div style={{ padding: 24 }}>Không có dữ liệu.</div>;
+    return <div style={{ padding: 24 }}>No data available.</div>;
   }
 
   return (

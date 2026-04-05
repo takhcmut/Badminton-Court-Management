@@ -116,7 +116,7 @@ export default function CourtUpsertLayout({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
 
-  // Ảnh cũ lấy từ backend
+  // Old images fetched from backend
   const [existingPhotoUrls, setExistingPhotoUrls] = useState(() => {
     const fromPhotos = Array.isArray(initialValues?.photos) ? initialValues.photos : [];
     const legacy =
@@ -124,7 +124,7 @@ export default function CourtUpsertLayout({
     return uniqKeepOrder([...fromPhotos, ...(legacy ? [legacy] : [])]).filter(isPersistedPhotoUrl);
   });
 
-  // Ảnh mới user vừa chọn
+  // New images user just selected
   const [newPhotos, setNewPhotos] = useState([]);
   // [{ file, previewUrl }]
 
@@ -450,10 +450,10 @@ export default function CourtUpsertLayout({
         isPublic: initialValues?.isPublic ?? true,
         status: initialValues?.status ?? "ACTIVE",
 
-        // field mới
+        // new field
         photos,
 
-        // field cũ để tương thích list/detail cũ
+        // old field for compatibility with old list/detail
         coverPhotoUrl: photos[0] || "",
         imageUrl: photos[0] || "",
       };

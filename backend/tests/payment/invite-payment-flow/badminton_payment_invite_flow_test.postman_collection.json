@@ -1,0 +1,301 @@
+{
+  "info": {
+    "_postman_id": "d5c0d13a-34ec-4ddb-a913-e3785f0f62d1",
+    "name": "Payment Invite Flow API Tests",
+    "description": "Module-focused regression tests for payment and VNPay return APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{adminAccessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "adminUserId", "value": "" },
+    { "key": "randomBookingItemId", "value": "" },
+    { "key": "randomParticipationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Register Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_payment_admin@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New API Payment Admin\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('adminAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('adminUserId', payload.sub);",
+                  "pm.collectionVariables.set('randomBookingItemId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('randomParticipationId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new_api_payment_admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment APIs",
+      "item": [
+        {
+          "name": "TC01 - Create deposit payment with missing booking item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Code is BOOKING_ITEM_NOT_FOUND', function () {",
+                  "  pm.expect(jsonData.code).to.eql('BOOKING_ITEM_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingItemId\": \"{{randomBookingItemId}}\",\n  \"userId\": \"{{adminUserId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payments/deposit/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "deposit", "create"]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Create share payment with missing participation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Code is BOOKING_PARTICIPATION_NOT_FOUND', function () {",
+                  "  pm.expect(jsonData.code).to.eql('BOOKING_PARTICIPATION_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/payments/participations/{{randomParticipationId}}/share/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "participations", "{{randomParticipationId}}", "share", "create"]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Create deposit payment with invalid UUID format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingItemId\": \"not-a-uuid\",\n  \"userId\": \"{{adminUserId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payments/deposit/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "deposit", "create"]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Create share payment with invalid participation UUID format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/payments/participations/not-a-uuid/share/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "participations", "not-a-uuid", "share", "create"]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Create deposit payment missing userId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Code is BOOKING_ITEM_NOT_FOUND', function () {",
+                  "  pm.expect(jsonData.code).to.eql('BOOKING_ITEM_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingItemId\": \"{{randomBookingItemId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payments/deposit/create",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "deposit", "create"]
+            }
+          }
+        },
+        {
+          "name": "TC06 - VNPay return with invalid signature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Code is INVALID_SIGNATURE', function () {",
+                  "  pm.expect(jsonData.code).to.eql('INVALID_SIGNATURE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/payments/vnpay/return?vnp_TxnRef=TXN_TEST_001&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_SecureHash=INVALID_HASH",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payments", "vnpay", "return"],
+              "query": [
+                { "key": "vnp_TxnRef", "value": "TXN_TEST_001" },
+                { "key": "vnp_ResponseCode", "value": "00" },
+                { "key": "vnp_TransactionStatus", "value": "00" },
+                { "key": "vnp_SecureHash", "value": "INVALID_HASH" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

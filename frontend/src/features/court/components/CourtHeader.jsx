@@ -173,7 +173,7 @@ export function CourtHeader({ value }) {
                 }`}
                 onClick={() => go(r.path)}
                 disabled={!r.path || r.disabled}
-                title={!r.path ? "Chưa có route" : undefined}
+                title={!r.path ? "No route available" : undefined}
               >
                 {r.label}
               </button>

@@ -22,14 +22,14 @@ public class CourtOwnerSearchRequest {
 
     @Pattern(
         regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$",
-        message = "status chỉ nhận: ACTIVE, INACTIVE, MAINTENANCE"
+        message = "status only accepts: ACTIVE, INACTIVE, MAINTENANCE"
     )
     private String status;
 
-    @Min(value = 0, message = "page phải >= 0")
+    @Min(value = 0, message = "page must be >= 0")
     private Integer page = 0;
 
-    @Min(value = 1, message = "size phải >= 1")
-    @Max(value = 100, message = "size tối đa 100")
+    @Min(value = 1, message = "size must be >= 1")
+    @Max(value = 100, message = "size maximum 100")
     private Integer size = 10;
 }

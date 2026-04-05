@@ -166,7 +166,7 @@
   border:1px solid var(--filter-border);
   border-radius:12px;
 
-  /* Figma thường gần như không shadow */
+  /* Figma usually almost no shadow */
   box-shadow:none;
 }
 
@@ -193,7 +193,7 @@
   font-weight:400;
 }
 
-/* focus cả group khi input focus */
+/* focus entire group when input focuses */
 .searchInputGroup:focus-within{
   border-color: rgba(37,99,235,.55);
   box-shadow: 0 0 0 3px rgba(37,99,235,.12);

@@ -69,7 +69,7 @@ public class AutoCancelUnpaidDepositProcessor {
                 && item.getStatus() == BookingStatus.CONFIRMED
                 && item.getApprovedAt() != null
                 && item.getStartTime() != null
-                // file này chỉ xử lý unpaid deposit
+                // this file only processes unpaid deposit
                 && !paymentCheckinEligibilityService.hasPaidDeposit(item.getId())
                 && order != null
                 && order.getCancelledAt() == null

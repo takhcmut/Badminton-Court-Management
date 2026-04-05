@@ -1,0 +1,487 @@
+{
+    "id": "9a348d09-3e0d-47c9-a552-a5464ae31a41",
+    "name": "Booking Invite and Session API Tests",
+    "timestamp": "2026-04-04T03:21:10.060298+00:00",
+    "collection_id": "6321d373-e8e4-4137-a0e5-fbdd4875dab0",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 15,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-04-04T03:21:10.060298+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "2b081cd5-8930-44b7-ac61-acb2761757e6",
+            "name": "Register Admin",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 745,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200 or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200 or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                745
+            ],
+            "allTests": [
+                {
+                    "Status is 200 or 400": true
+                }
+            ]
+        },
+        {
+            "id": "c9d5fefd-6e88-46a8-8d81-f51c56b8a82b",
+            "name": "Login Admin",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 157,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                157
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "7dee4a6a-ee69-44ec-bc0a-cfd67f48ca02",
+            "name": "TC01 - Search users endpoint",
+            "url": "http://localhost:8080/api/users/search?keyword=booking",
+            "time": 226,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                226
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "128b6035-f38d-4371-b3cd-febacbc6ce3a",
+            "name": "TC02 - Search users without keyword",
+            "url": "http://localhost:8080/api/users/search",
+            "time": 25,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                25
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "cca34e47-04b6-4793-be1f-dfd23e51b983",
+            "name": "TC03 - Find player sessions endpoint",
+            "url": "http://localhost:8080/api/booking-items/find-player?page=1&size=10",
+            "time": 62,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                62
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "88047e96-c267-4e12-8689-3ae2b45dd4b7",
+            "name": "TC04 - Find player sessions with invalid date format",
+            "url": "http://localhost:8080/api/booking-items/find-player?from=not-a-date&page=1&size=10",
+            "time": 40,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                40
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "0f59356e-8aec-4760-aa73-bdd0a255fca0",
+            "name": "TC05 - My bookings endpoint",
+            "url": "http://localhost:8080/api/booking-orders/me?status=ALL",
+            "time": 60,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                60
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "e4ed3f2f-90dd-4749-a1a8-d042b50f8e52",
+            "name": "TC06 - My bookings endpoint with unknown status filter",
+            "url": "http://localhost:8080/api/booking-orders/me?status=UNKNOWN_STATUS",
+            "time": 35,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                35
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "26f5cda3-b9d3-49be-a742-893ca72c67ab",
+            "name": "TC07 - Create invite with missing booking item",
+            "url": "http://localhost:8080/api/booking-items/c7207edd-3216-4fa2-8218-c719b0d23780/invites",
+            "time": 33,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400 or 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 400 or 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                33
+            ],
+            "allTests": [
+                {
+                    "Status is 400 or 404": true
+                }
+            ]
+        },
+        {
+            "id": "073d289e-7e64-486a-8c3c-9c0a0de00ebb",
+            "name": "TC08 - Create invite missing invitedUserId",
+            "url": "http://localhost:8080/api/booking-items/c7207edd-3216-4fa2-8218-c719b0d23780/invites",
+            "time": 21,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                21
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "23fa0eca-f760-44f9-a618-eb5626231031",
+            "name": "TC09 - Create public join with missing booking item",
+            "url": "http://localhost:8080/api/booking-items/c7207edd-3216-4fa2-8218-c719b0d23780/join-requests",
+            "time": 36,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                36
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true
+                }
+            ]
+        },
+        {
+            "id": "89152531-bace-43a1-b98b-a35b27b25ecb",
+            "name": "TC10 - Create public join with invalid booking item UUID format",
+            "url": "http://localhost:8080/api/booking-items/not-a-uuid/join-requests",
+            "time": 14,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                14
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "234f439f-d9e8-4d92-b0a8-a26dbc64f6cf",
+            "name": "TC11 - Respond invite with missing invite id",
+            "url": "http://localhost:8080/api/booking-items/invites/ef9fa00b-86fc-491b-9c2f-6617829cbb69/respond",
+            "time": 36,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                36
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true
+                }
+            ]
+        },
+        {
+            "id": "88b05725-289f-4fb6-b44b-1a2cf7046ce0",
+            "name": "TC12 - Cancel invite with missing invite id",
+            "url": "http://localhost:8080/api/booking-items/invites/ef9fa00b-86fc-491b-9c2f-6617829cbb69/cancel",
+            "time": 47,
+            "responseCode": {
+                "code": 404,
+                "name": "Not Found"
+            },
+            "tests": {
+                "Status is 404": true
+            },
+            "testPassFailCounts": {
+                "Status is 404": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                47
+            ],
+            "allTests": [
+                {
+                    "Status is 404": true
+                }
+            ]
+        },
+        {
+            "id": "7e82e17d-4854-4698-a273-d980d921ce03",
+            "name": "TC13 - Create invite with invalid booking item UUID format",
+            "url": "http://localhost:8080/api/booking-items/not-a-uuid/invites",
+            "time": 14,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                14
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1551,
+    "collection": {
+        "requests": [
+            {
+                "id": "2b081cd5-8930-44b7-ac61-acb2761757e6",
+                "method": "POST"
+            },
+            {
+                "id": "c9d5fefd-6e88-46a8-8d81-f51c56b8a82b",
+                "method": "POST"
+            },
+            {
+                "id": "7dee4a6a-ee69-44ec-bc0a-cfd67f48ca02",
+                "method": "GET"
+            },
+            {
+                "id": "128b6035-f38d-4371-b3cd-febacbc6ce3a",
+                "method": "GET"
+            },
+            {
+                "id": "cca34e47-04b6-4793-be1f-dfd23e51b983",
+                "method": "GET"
+            },
+            {
+                "id": "88047e96-c267-4e12-8689-3ae2b45dd4b7",
+                "method": "GET"
+            },
+            {
+                "id": "0f59356e-8aec-4760-aa73-bdd0a255fca0",
+                "method": "GET"
+            },
+            {
+                "id": "e4ed3f2f-90dd-4749-a1a8-d042b50f8e52",
+                "method": "GET"
+            },
+            {
+                "id": "26f5cda3-b9d3-49be-a742-893ca72c67ab",
+                "method": "POST"
+            },
+            {
+                "id": "073d289e-7e64-486a-8c3c-9c0a0de00ebb",
+                "method": "POST"
+            },
+            {
+                "id": "23fa0eca-f760-44f9-a618-eb5626231031",
+                "method": "POST"
+            },
+            {
+                "id": "89152531-bace-43a1-b98b-a35b27b25ecb",
+                "method": "POST"
+            },
+            {
+                "id": "234f439f-d9e8-4d92-b0a8-a26dbc64f6cf",
+                "method": "POST"
+            },
+            {
+                "id": "88b05725-289f-4fb6-b44b-1a2cf7046ce0",
+                "method": "POST"
+            },
+            {
+                "id": "7e82e17d-4854-4698-a273-d980d921ce03",
+                "method": "POST"
+            }
+        ]
+    }
+}

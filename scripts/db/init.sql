@@ -15,6 +15,9 @@
    From here: run INSIDE DB "badminton-club"
    ========================================================= */
 
+-- Encoding error handling: ensure all text columns are UTF-8
+SET client_encoding = 'UTF8';
+
 CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- gen_random_uuid()
 CREATE EXTENSION IF NOT EXISTS citext;     -- case-insensitive text (email)
 CREATE EXTENSION IF NOT EXISTS btree_gist; -- exclusion constraint for booking overlap
@@ -36,11 +39,11 @@ BEGIN
 
   /*
     Global roles per business doc:
-    - ADMIN        : Chủ hệ thống sân / chủ sân (quản lý sân, cấu hình, doanh thu)
-    - CLUB_LEADER  : Trưởng CLB
-    - CLUB_MEMBER  : Thành viên CLB
-    - GUEST_PLAYER : Người chơi tự do
-    - STAFF        : Nhân viên sân
+    - ADMIN        : System owner / court owner (manages courts, configuration, revenue)
+    - CLUB_LEADER  : Club leader
+    - CLUB_MEMBER  : Club member
+    - GUEST_PLAYER : Free player
+    - STAFF        : Court staff
   */
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'global_role') THEN
     CREATE TYPE global_role AS ENUM ('ADMIN','CLUB_LEADER','CLUB_MEMBER','GUEST_PLAYER','STAFF');
@@ -48,8 +51,8 @@ BEGIN
 
   /*
     Club member role in scope:
-    - LEADER: Trưởng CLB
-    - MEMBER: Thành viên CLB
+    - LEADER: Club leader
+    - MEMBER: Club member
   */
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'club_member_role') THEN
     CREATE TYPE club_member_role AS ENUM ('LEADER','MEMBER');
@@ -60,7 +63,7 @@ BEGIN
   END IF;
 
   /*
-    court_status ở đây là tình trạng vận hành của ĐỊA ĐIỂM (không phải trạng thái theo khung giờ).
+    court_status here is the operational status of the VENUE (not status by time slot).
     - ACTIVE/INACTIVE/MAINTENANCE
   */
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'court_status') THEN
@@ -68,11 +71,11 @@ BEGIN
   END IF;
 
   /*
-    booking_status map theo nghiệp vụ:
-    - PENDING: "Đã đặt" 
-    - COFIRMED : "Đã duyệt"
-    - IN_PLAY          : "Đang đánh" (Admin/Staff cập nhật khi tới sân)
-    - COMPLETED        : Hoàn tất buổi
+    booking_status mapped per business logic:
+    - PENDING: "Booked" 
+    - CONFIRMED : "Approved"
+    - IN_PLAY          : "In play" (Admin/Staff updates when arriving at court)
+    - COMPLETED        : Session completed
     - CANCELLED/REJECTED
   */
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'booking_status') THEN
@@ -198,7 +201,7 @@ CREATE TABLE IF NOT EXISTS clubs (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name           VARCHAR(200) NOT NULL,
   description    TEXT,
-  leader_user_id UUID NOT NULL REFERENCES auth_users(id), -- Trưởng CLB
+  leader_user_id UUID NOT NULL REFERENCES auth_users(id), -- Club leader
   is_active      BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -278,13 +281,13 @@ BEGIN
 END $$;
 
 -- =========================================================
--- 5) COURTS (Each row = 1 địa điểm sân)
--- Theo nghiệp vụ: sân thuộc Admin/chủ sân. CLB chỉ booking / tạo event.
+-- 5) COURTS (Each row = 1 court venue)
+-- Business logic: courts belong to Admin/court owner. Club only books / creates events.
 -- =========================================================
 CREATE TABLE IF NOT EXISTS courts (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-  owner_user_id UUID NOT NULL REFERENCES auth_users(id), -- Admin/chủ sân quản lý địa điểm
+  owner_user_id UUID NOT NULL REFERENCES auth_users(id), -- Admin/court owner managing venue
 
   name          VARCHAR(200) NOT NULL,
   address_line  VARCHAR(255) NOT NULL,
@@ -572,7 +575,7 @@ END $$;
 -- =========================================================
 CREATE TABLE IF NOT EXISTS events (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  club_id          UUID REFERENCES clubs(id) ON DELETE SET NULL,          -- event của CLB 
+  club_id          UUID REFERENCES clubs(id) ON DELETE SET NULL,          -- club event 
   court_id         UUID NOT NULL REFERENCES courts(id) ON DELETE RESTRICT,
   created_by       UUID NOT NULL REFERENCES auth_users(id) ON DELETE RESTRICT,
 

@@ -14,28 +14,28 @@ import java.util.UUID;
 @Data
 public class CourtPricingSaveRequest {
 
-    @NotNull(message = "ownerId không được để trống")
+    @NotNull(message = "ownerId cannot be null")
     private UUID ownerId;
 
-    @NotNull(message = "basePrice không được để trống")
-    @DecimalMin(value = "0.0", inclusive = true, message = "basePrice phải >= 0")
+    @NotNull(message = "basePrice cannot be null")
+    @DecimalMin(value = "0.0", inclusive = true, message = "basePrice must be >= 0")
     private BigDecimal basePrice;
 
-    @NotBlank(message = "openingTime không được để trống")
+    @NotBlank(message = "openingTime cannot be blank")
     @Pattern(
         regexp = "^([01]\\d|2[0-3]):([0-5]\\d)$",
-        message = "openingTime phải đúng định dạng HH:mm"
+        message = "openingTime must be in HH:mm format"
     )
     private String openingTime;
 
-    @NotBlank(message = "closingTime không được để trống")
+    @NotBlank(message = "closingTime cannot be blank")
     @Pattern(
         regexp = "^([01]\\d|2[0-3]):([0-5]\\d)$",
-        message = "closingTime phải đúng định dạng HH:mm"
+        message = "closingTime must be in HH:mm format"
     )
     private String closingTime;
 
     @Valid
-    @NotNull(message = "pricingRules không được để null")
+    @NotNull(message = "pricingRules cannot be null")
     private List<PricingRuleSaveItem> pricingRules = new ArrayList<>();
 }

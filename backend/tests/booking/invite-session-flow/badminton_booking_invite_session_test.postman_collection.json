@@ -1,0 +1,523 @@
+{
+  "info": {
+    "_postman_id": "a2b4f45e-70d8-41d7-9fcb-8b30aeb84ecf",
+    "name": "Booking Invite and Session API Tests",
+    "description": "Regression tests for booking invite flow, find-player sessions, and my-bookings endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{adminAccessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "adminUserId", "value": "" },
+    { "key": "randomBookingItemId", "value": "" },
+    { "key": "randomParticipationId", "value": "" },
+    { "key": "randomInviteId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Register Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"booking_invite_session_admin@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Booking Invite Session Admin\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('adminAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('adminUserId', payload.sub);",
+                  "pm.collectionVariables.set('randomBookingItemId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('randomParticipationId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('randomInviteId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"booking_invite_session_admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Booking Invite and Session APIs",
+      "item": [
+        {
+          "name": "TC01 - Search users endpoint",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('USERS_SEARCHED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/users/search?keyword=booking",
+              "host": ["{{base_url}}"],
+              "path": ["api", "users", "search"],
+              "query": [
+                { "key": "keyword", "value": "booking" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Search users without keyword",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('USERS_SEARCHED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/users/search",
+              "host": ["{{base_url}}"],
+              "path": ["api", "users", "search"]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Find player sessions endpoint",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('FIND_PLAYER_SESSIONS_FETCHED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/find-player?page=1&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "find-player"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Find player sessions with invalid date format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('INVALID_PARAMETER');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/find-player?from=not-a-date&page=1&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "find-player"],
+              "query": [
+                { "key": "from", "value": "not-a-date" },
+                { "key": "page", "value": "1" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - My bookings endpoint",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('MY_BOOKINGS_FETCHED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/booking-orders/me?status=ALL",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-orders", "me"],
+              "query": [
+                { "key": "status", "value": "ALL" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - My bookings endpoint with unknown status filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('MY_BOOKINGS_FETCHED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/booking-orders/me?status=UNKNOWN_STATUS",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-orders", "me"],
+              "query": [
+                { "key": "status", "value": "UNKNOWN_STATUS" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Create invite with missing booking item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 or 404', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invitedUserId\": \"{{adminUserId}}\",\n  \"message\": \"test invite\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{randomBookingItemId}}/invites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "{{randomBookingItemId}}", "invites"]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Create invite missing invitedUserId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('INVITED_USER_REQUIRED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"missing invited user id\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{randomBookingItemId}}/invites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "{{randomBookingItemId}}", "invites"]
+            }
+          }
+        },
+        {
+          "name": "TC09 - Create public join with missing booking item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('BOOKING_ITEM_NOT_FOUND');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/{{randomBookingItemId}}/join-requests",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "{{randomBookingItemId}}", "join-requests"]
+            }
+          }
+        },
+        {
+          "name": "TC10 - Create public join with invalid booking item UUID format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('INVALID_UUID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/not-a-uuid/join-requests",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "not-a-uuid", "join-requests"]
+            }
+          }
+        },
+        {
+          "name": "TC11 - Respond invite with missing invite id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('BOOKING_INVITE_NOT_FOUND');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ACCEPT\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/invites/{{randomInviteId}}/respond",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "invites", "{{randomInviteId}}", "respond"]
+            }
+          }
+        },
+        {
+          "name": "TC12 - Cancel invite with missing invite id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('BOOKING_INVITE_NOT_FOUND');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"test cancel\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/invites/{{randomInviteId}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "invites", "{{randomInviteId}}", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "TC13 - Create invite with invalid booking item UUID format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.expect(jsonData.code).to.eql('INVALID_UUID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invitedUserId\": \"{{adminUserId}}\",\n  \"message\": \"invalid uuid case\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/booking-items/not-a-uuid/invites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "booking-items", "not-a-uuid", "invites"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
