@@ -40,6 +40,12 @@ class UploadServiceTest {
         uploadService = new UploadService(cloudinary);
         ReflectionTestUtils.setField(uploadService, "allowedTypesCsv", "image/jpeg,image/png");
         ReflectionTestUtils.setField(uploadService, "maxMb", 1);
+        ReflectionTestUtils.setField(uploadService, "uploadDir", "./target/test-uploads");
+        ReflectionTestUtils.setField(uploadService, "uploadPublicBase", "/uploads");
+        ReflectionTestUtils.setField(uploadService, "uploadPublicOrigin", "http://localhost:8080");
+        ReflectionTestUtils.setField(uploadService, "cloudinaryCloudName", "demo");
+        ReflectionTestUtils.setField(uploadService, "cloudinaryApiKey", "test-key");
+        ReflectionTestUtils.setField(uploadService, "cloudinaryApiSecret", "test-secret");
         uploadService.init();
     }
 

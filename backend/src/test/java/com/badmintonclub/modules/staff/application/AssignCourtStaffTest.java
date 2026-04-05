@@ -76,6 +76,7 @@ class AssignCourtStaffTest {
         when(courtRepository.findById(courtId)).thenReturn(Optional.of(court));
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.findById(actorId)).thenReturn(Optional.of(actor));
+        when(assignmentRepository.findByUser_IdAndIsActiveTrue(userId)).thenReturn(Optional.empty());
         when(assignmentRepository.findByCourt_IdAndUser_Id(courtId, userId)).thenReturn(Optional.empty());
         when(assignmentRepository.save(any(CourtStaffAssignmentEntity.class))).thenAnswer(inv -> {
             CourtStaffAssignmentEntity saved = inv.getArgument(0);
@@ -108,7 +109,7 @@ class AssignCourtStaffTest {
         when(courtRepository.findById(courtId)).thenReturn(Optional.of(court));
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.findById(actorId)).thenReturn(Optional.of(actor));
-        when(assignmentRepository.findByCourt_IdAndUser_Id(courtId, userId)).thenReturn(Optional.of(existing));
+        when(assignmentRepository.findByUser_IdAndIsActiveTrue(userId)).thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> assignCourtStaff.execute(courtId, actorId, req))
                 .isInstanceOf(ConflictException.class)

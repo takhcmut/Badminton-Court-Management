@@ -8,6 +8,7 @@ import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
@@ -80,6 +81,9 @@ class CourtControllerTest {
 
     @MockBean
     private GetMyManagedCourt getMyManagedCourt;
+
+    @MockBean
+    private CurrentUserFacade currentUserFacade;
 
     private UUID testCourtId;
     private UUID testOwnerId;
