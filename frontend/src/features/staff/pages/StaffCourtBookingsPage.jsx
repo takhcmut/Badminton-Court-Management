@@ -488,18 +488,18 @@ export function StaffCourtBookingsPage() {
       setItems(normalizedItems);
       setCourtName(
         managedCourt.courtName ||
-          details?.courtName ||
-          normalizedItems?.[0]?.courtName ||
-          ""
+        details?.courtName ||
+        normalizedItems?.[0]?.courtName ||
+        ""
       );
       setDisplayDate(
         normalizeDisplayDate(details?.bookingDate) ||
-          normalizeDisplayDate(
-            normalizedItems
-              .map((item) => item?.startTime)
-              .filter(Boolean)
-              .sort()[0]
-          )
+        normalizeDisplayDate(
+          normalizedItems
+            .map((item) => item?.startTime)
+            .filter(Boolean)
+            .sort()[0]
+        )
       );
       setStats(deriveStats(normalizedItems));
     },
@@ -747,11 +747,19 @@ export function StaffCourtBookingsPage() {
         return;
       }
 
-      setSettlementResult(res?.data || null);
+      const resultData = res?.data || null;
+      setSettlementResult(resultData);
       const message = res?.message || "Checkout settlement completed.";
       setSuccessMessage(message);
       showToast("success", message);
       await reloadBookings();
+
+      // Auto-close modal when settlement is fully completed (no pending payment)
+      if (resultData?.settlementStatus === "COMPLETED") {
+        window.setTimeout(() => {
+          closeSettlementModal();
+        }, 1500);
+      }
     } catch (err) {
       const message = err?.message || "Failed to settle checkout.";
       setError(message);
@@ -781,9 +789,8 @@ export function StaffCourtBookingsPage() {
       <Container className={styles.container}>
         {toast?.message ? (
           <div
-            className={`${styles.toast} ${
-              toast.type === "error" ? styles.toastError : styles.toastSuccess
-            }`}
+            className={`${styles.toast} ${toast.type === "error" ? styles.toastError : styles.toastSuccess
+              }`}
             role="alert"
           >
             {toast.message}
@@ -809,92 +816,92 @@ export function StaffCourtBookingsPage() {
 
         {!loadingPage && !error && !courtSections.length ? (
           <div className={styles.stateBox}>No managed courts found.</div>
-                  ) : null}
+        ) : null}
 
-                  {!loadingPage && !error && courtSections.length ? (
-                    <section className={styles.listSection}>
-                      {courtSections.map((section) => {
-                        const staffAssignments = Array.isArray(section?.staffAssignments)
-                          ? section.staffAssignments
-                          : [];
+        {!loadingPage && !error && courtSections.length ? (
+          <section className={styles.listSection}>
+            {courtSections.map((section) => {
+              const staffAssignments = Array.isArray(section?.staffAssignments)
+                ? section.staffAssignments
+                : [];
 
-                        return (
-                          <div key={section.courtId} className={styles.bookingWrap}>
-                            <div className={styles.courtSectionHeader}>
-            <div className={styles.courtSectionTop}>
-              <div className={styles.courtTitleGroup}>
-                <div className={styles.courtIconBox} aria-hidden="true">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className={styles.courtIcon}
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M3 10.75C3 8.12665 3 6.81498 3.76924 5.90749C4.53848 5 5.77797 5 8.25694 5H15.7431C18.222 5 19.4615 5 20.2308 5.90749C21 6.81498 21 8.12665 21 10.75V13.25C21 15.8734 21 17.185 20.2308 18.0925C19.4615 19 18.222 19 15.7431 19H8.25694C5.77797 19 4.53848 19 3.76924 18.0925C3 17.185 3 15.8734 3 13.25V10.75Z"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                    />
-                    <path
-                      d="M7 8.5H17"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M7.5 15.5C8.32843 15.5 9 14.8284 9 14C9 13.1716 8.32843 12.5 7.5 12.5C6.67157 12.5 6 13.1716 6 14C6 14.8284 6.67157 15.5 7.5 15.5Z"
-                      fill="currentColor"
-                    />
-                    <path
-                      d="M16.5 15.5C17.3284 15.5 18 14.8284 18 14C18 13.1716 17.3284 12.5 16.5 12.5C15.6716 12.5 15 13.1716 15 14C15 14.8284 15.6716 15.5 16.5 15.5Z"
-                      fill="currentColor"
-                    />
-                    <path
-                      d="M12 8.5V19"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      opacity="0.5"
-                    />
-                  </svg>
-                </div>
+              return (
+                <div key={section.courtId} className={styles.bookingWrap}>
+                  <div className={styles.courtSectionHeader}>
+                    <div className={styles.courtSectionTop}>
+                      <div className={styles.courtTitleGroup}>
+                        <div className={styles.courtIconBox} aria-hidden="true">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            className={styles.courtIcon}
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M3 10.75C3 8.12665 3 6.81498 3.76924 5.90749C4.53848 5 5.77797 5 8.25694 5H15.7431C18.222 5 19.4615 5 20.2308 5.90749C21 6.81498 21 8.12665 21 10.75V13.25C21 15.8734 21 17.185 20.2308 18.0925C19.4615 19 18.222 19 15.7431 19H8.25694C5.77797 19 4.53848 19 3.76924 18.0925C3 17.185 3 15.8734 3 13.25V10.75Z"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                            />
+                            <path
+                              d="M7 8.5H17"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M7.5 15.5C8.32843 15.5 9 14.8284 9 14C9 13.1716 8.32843 12.5 7.5 12.5C6.67157 12.5 6 13.1716 6 14C6 14.8284 6.67157 15.5 7.5 15.5Z"
+                              fill="currentColor"
+                            />
+                            <path
+                              d="M16.5 15.5C17.3284 15.5 18 14.8284 18 14C18 13.1716 17.3284 12.5 16.5 12.5C15.6716 12.5 15 13.1716 15 14C15 14.8284 15.6716 15.5 16.5 15.5Z"
+                              fill="currentColor"
+                            />
+                            <path
+                              d="M12 8.5V19"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              opacity="0.5"
+                            />
+                          </svg>
+                        </div>
 
-                <div className={styles.courtTitleText}>
-                  <h2 className={styles.courtSectionTitle}>
-                    {section.courtName || "Unknown Court"}
-                  </h2>
-                  <p className={styles.courtSectionSubtext}>
-                    Booking schedule for this court
-                  </p>
-                </div>
-              </div>
+                        <div className={styles.courtTitleText}>
+                          <h2 className={styles.courtSectionTitle}>
+                            {section.courtName || "Unknown Court"}
+                          </h2>
+                          <p className={styles.courtSectionSubtext}>
+                            Booking schedule for this court
+                          </p>
+                        </div>
+                      </div>
 
-              <div className={styles.courtScheduleBadge}>Court Schedule</div>
-            </div>
+                      <div className={styles.courtScheduleBadge}>Court Schedule</div>
+                    </div>
 
-            <div className={styles.courtSectionBottom}>
-              <div className={styles.courtStaffLabel}>
-                {viewMode === "ADMIN" || viewMode === "OWNER"
-                  ? "Staff in charge"
-                  : "Assigned staff"}
-              </div>
+                    <div className={styles.courtSectionBottom}>
+                      <div className={styles.courtStaffLabel}>
+                        {viewMode === "ADMIN" || viewMode === "OWNER"
+                          ? "Staff in charge"
+                          : "Assigned staff"}
+                      </div>
 
-              <div className={styles.courtStaffList}>
-                {staffAssignments.length ? (
-                  staffAssignments.map((staff, index) => (
-                    <span
-                      key={`${section.courtId}-${staff?.id || staff?.email || index}`}
-                      className={styles.staffChip}
-                    >
-                      {staff?.fullName || staff?.email || "Unnamed staff"}
-                    </span>
-                  ))
-                ) : (
-                  <span className={styles.staffEmpty}>No active staff assigned</span>
-                )}
-              </div>
-            </div>
-          </div>
+                      <div className={styles.courtStaffList}>
+                        {staffAssignments.length ? (
+                          staffAssignments.map((staff, index) => (
+                            <span
+                              key={`${section.courtId}-${staff?.id || staff?.email || index}`}
+                              className={styles.staffChip}
+                            >
+                              {staff?.fullName || staff?.email || "Unnamed staff"}
+                            </span>
+                          ))
+                        ) : (
+                          <span className={styles.staffEmpty}>No active staff assigned</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
                   {section.items?.length ? (
                     section.items.map((booking) => (

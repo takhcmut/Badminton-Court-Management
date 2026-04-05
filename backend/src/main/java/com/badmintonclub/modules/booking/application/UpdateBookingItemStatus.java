@@ -186,6 +186,9 @@ public class UpdateBookingItemStatus {
                     );
                 }
             }
+            case "START_PLAY" -> {
+                // Transition from CHECKED_IN to IN_PLAY - no additional time restriction
+            }
             default -> throw new BadRequestException(
                     "INVALID_BOOKING_ACTION",
                     "Unsupported action"

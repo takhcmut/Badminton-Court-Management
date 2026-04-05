@@ -35,6 +35,19 @@ public class SettleCheckoutPayment {
         BookingItemEntity item = bookingItemRepository.findById(bookingItemId)
                 .orElseThrow(() -> new NotFoundException("BOOKING_ITEM_NOT_FOUND", "Booking item not found"));
 
+        // Idempotent: if already settled, return completed result without error
+        if (item.getStatus() == BookingStatus.COMPLETED) {
+            long prepaid = resolveCollectedAmount(item.getId());
+            return CheckoutSettlementResponse.builder()
+                    .finalAmount(finalAmount)
+                    .prepaidAmount(prepaid)
+                    .refundAmount(0)
+                    .remainingAmount(0)
+                    .settlementStatus("COMPLETED")
+                    .paymentUrl(null)
+                    .build();
+        }
+
         validate(item, finalAmount);
 
         long prepaidAmount = resolveCollectedAmount(item.getId());
