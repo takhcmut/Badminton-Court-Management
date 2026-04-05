@@ -51,20 +51,24 @@ export function CheckinQrScannerModal({
     let isMounted = true;
     handledRef.current = false;
 
+    // Ensure the DOM region is clean before attaching a new scanner instance
+    const regionEl = document.getElementById(regionId);
+    if (regionEl) regionEl.innerHTML = "";
+
     const scanner = new Html5Qrcode(regionId);
     scannerRef.current = scanner;
 
-    async function stopScannerInstance() {
+    async function stopScannerInstance(instance) {
       try {
-        if (scannerRef.current?.isScanning) {
-          await scannerRef.current.stop();
+        if (instance?.isScanning) {
+          await instance.stop();
         }
       } catch {
         // ignore
       }
 
       try {
-        await scannerRef.current?.clear?.();
+        await instance?.clear?.();
       } catch {
         // ignore
       }
@@ -91,7 +95,7 @@ export function CheckinQrScannerModal({
             handledRef.current = true;
 
             try {
-              await stopScannerInstance();
+              await stopScannerInstance(scanner);
             } catch {
               // ignore
             }
@@ -119,7 +123,7 @@ export function CheckinQrScannerModal({
 
     return () => {
       isMounted = false;
-      stopScannerInstance();
+      stopScannerInstance(scanner);
     };
   }, [open, onScanned]);
 
