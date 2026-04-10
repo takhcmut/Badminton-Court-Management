@@ -15,8 +15,8 @@ import com.badmintonclub.common.response.payment.CreateDepositPaymentResponse;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemRepresentativeEntity;
-import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepresentativeRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepresentativeRepository;
 import com.badmintonclub.modules.payment.domain.model.PaymentProvider;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
@@ -74,10 +74,13 @@ public class CreateDepositPaymentService {
         OffsetDateTime now = OffsetDateTime.now();
 
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, depositAmount)) {
-            throw new BadRequestException(
-                    "DEPOSIT_PAYMENT_IN_PROGRESS",
-                    "A deposit payment is still being processed. Please wait a moment and check the current payment result before retrying."
-            );
+        return CreateDepositPaymentResponse.builder()
+                .bookingItemId(item.getId())
+                .depositAmount(depositAmountDecimal)
+                .paymentUrl(existingPendingTxn.getPaymentUrl())
+                .txnRef(existingPendingTxn.getTxnRef())
+                .expiredAt(expiredAt)
+                .build();
         }
 
         String txnRef = "DP" + System.currentTimeMillis();

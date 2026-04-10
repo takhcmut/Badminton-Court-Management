@@ -210,6 +210,8 @@ CREATE TABLE IF NOT EXISTS clubs (
 
 CREATE INDEX IF NOT EXISTS idx_clubs_leader ON clubs(leader_user_id);
 CREATE INDEX IF NOT EXISTS idx_clubs_active ON clubs(is_active);
+CREATE INDEX IF NOT EXISTS idx_clubs_district ON clubs(district);
+CREATE INDEX IF NOT EXISTS idx_clubs_skill_level ON clubs(skill_level);
 
 CREATE TABLE IF NOT EXISTS club_members (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,0 +1,731 @@
+package com.badmintonclub.modules.club.application;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.common.exception.ConflictException;
+import com.badmintonclub.common.exception.NotFoundException;
+import com.badmintonclub.common.request.club.ClubInviteMemberRequest;
+import com.badmintonclub.common.request.club.ClubJoinRequestCreateRequest;
+import com.badmintonclub.common.request.club.ClubUpsertRequest;
+import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.common.response.club.ClubDetailResponse;
+import com.badmintonclub.common.response.club.ClubFilterOptionsResponse;
+import com.badmintonclub.common.response.club.ClubInvitationResponse;
+import com.badmintonclub.common.response.club.ClubJoinRequestResponse;
+import com.badmintonclub.common.response.club.ClubManagementResponse;
+import com.badmintonclub.common.response.club.ClubMemberResponse;
+import com.badmintonclub.common.response.club.ClubSummaryResponse;
+import com.badmintonclub.common.response.club.ClubViewerPermissionsResponse;
+import com.badmintonclub.common.response.club.MyClubsResponse;
+import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.club.domain.model.ClubInvitationStatus;
+import com.badmintonclub.modules.club.domain.model.ClubJoinRequestStatus;
+import com.badmintonclub.modules.club.domain.model.ClubMemberRole;
+import com.badmintonclub.modules.club.infrastructure.persistence.entity.ClubEntity;
+import com.badmintonclub.modules.club.infrastructure.persistence.entity.ClubInvitationEntity;
+import com.badmintonclub.modules.club.infrastructure.persistence.entity.ClubJoinRequestEntity;
+import com.badmintonclub.modules.club.infrastructure.persistence.entity.ClubMemberEntity;
+import com.badmintonclub.modules.club.infrastructure.persistence.jpa.ClubInvitationRepository;
+import com.badmintonclub.modules.club.infrastructure.persistence.jpa.ClubJoinRequestRepository;
+import com.badmintonclub.modules.club.infrastructure.persistence.jpa.ClubMemberRepository;
+import com.badmintonclub.modules.club.infrastructure.persistence.jpa.ClubRepository;
+import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubInvitationViewProjection;
+import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubJoinRequestViewProjection;
+import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubMemberViewProjection;
+import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubSummaryProjection;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class ClubService {
+
+    private static final List<String> ALLOWED_SKILL_LEVELS = List.of(
+        "All Levels",
+        "Beginner",
+        "Beginner-Intermediate",
+        "Intermediate",
+        "Advanced"
+    );
+
+    private static final DateTimeFormatter REQUEST_DATE_FORMAT =
+        DateTimeFormatter.ofPattern("d/M/yyyy", Locale.ENGLISH);
+
+    private final ClubRepository clubRepository;
+    private final ClubMemberRepository clubMemberRepository;
+    private final ClubInvitationRepository clubInvitationRepository;
+    private final ClubJoinRequestRepository clubJoinRequestRepository;
+    private final ClubAccessService clubAccessService;
+    private final ClubRoleSyncService clubRoleSyncService;
+    private final UserRepository userRepository;
+
+    @Transactional(readOnly = true)
+    public PagedResponse<ClubSummaryResponse> searchExploreClubs(
+        String keyword,
+        String skillLevel,
+        String district,
+        Pageable pageable
+    ) {
+        Page<ClubSummaryProjection> page = clubRepository.searchExploreClubs(
+            trimToNull(keyword),
+            trimToNull(skillLevel),
+            trimToNull(district),
+            pageable
+        );
+
+        return PagedResponse.from(page.map(this::toSummaryResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public ClubFilterOptionsResponse getFilterOptions() {
+        return ClubFilterOptionsResponse.builder()
+            .skillLevels(clubRepository.findSkillLevelOptions())
+            .districts(clubRepository.findDistrictOptions())
+            .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ClubDetailResponse getClubDetail(UUID clubId, UUID viewerUserId) {
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+        return buildClubDetail(club, viewerUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public MyClubsResponse getMyClubs(UUID currentUserId) {
+        List<ClubSummaryResponse> managedClubs = clubRepository.findManagedClubSummaries(currentUserId)
+            .stream()
+            .map(summary -> {
+                ClubSummaryResponse response = toSummaryResponse(summary);
+                response.setCanManage(true);
+                response.setCanEdit(true);
+                return response;
+            })
+            .toList();
+
+        List<ClubSummaryResponse> joinedClubs = clubRepository.findJoinedClubSummaries(currentUserId)
+            .stream()
+            .map(this::toSummaryResponse)
+            .toList();
+
+        List<ClubInvitationResponse> pendingInvitations =
+            clubInvitationRepository.findInvitationViewsByInvitedUserIdAndStatus(
+                currentUserId,
+                ClubInvitationStatus.INVITED
+            )
+                .stream()
+                .map(this::toInvitationResponse)
+                .toList();
+
+        return MyClubsResponse.builder()
+            .managedClubs(managedClubs)
+            .joinedClubs(joinedClubs)
+            .pendingInvitations(pendingInvitations)
+            .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ClubManagementResponse getClubManagement(UUID clubId, UUID currentUserId) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+
+        List<ClubJoinRequestResponse> joinRequests = clubJoinRequestRepository
+            .findRequestViewsByClubIdAndStatus(clubId, ClubJoinRequestStatus.PENDING)
+            .stream()
+            .map(this::toJoinRequestResponse)
+            .toList();
+
+        return ClubManagementResponse.builder()
+            .club(buildClubDetail(club, currentUserId))
+            .pendingJoinRequestCount(joinRequests.size())
+            .joinRequests(joinRequests)
+            .build();
+    }
+
+    @Transactional
+    public ClubDetailResponse createClub(UUID currentUserId, ClubUpsertRequest request) {
+        String skillLevel = canonicalSkillLevel(request.getSkillLevel());
+        if (skillLevel == null) {
+            throw new BadRequestException("400", "Invalid skill level");
+        }
+
+        ClubEntity club = ClubEntity.builder()
+            .name(trimToNull(request.getName()))
+            .description(trimToNull(request.getDescription()))
+            .leaderUserId(currentUserId)
+            .city(trimToNull(request.getCity()))
+            .district(trimToNull(request.getDistrict()))
+            .skillLevel(skillLevel)
+            .scheduleText(trimToNull(request.getScheduleText()))
+            .contactInfo(trimToNull(request.getContactInfo()))
+            .clubRules(trimToNull(request.getClubRules()))
+            .imageUrl(trimToNull(request.getImageUrl()))
+            .isActive(true)
+            .build();
+
+        ClubEntity saved = clubRepository.save(club);
+        ensureLeaderMembership(saved.getId(), currentUserId);
+        clubRoleSyncService.syncClubRoles(currentUserId);
+
+        return buildClubDetail(saved, currentUserId);
+    }
+
+    @Transactional
+    public ClubDetailResponse updateClub(UUID clubId, UUID currentUserId, ClubUpsertRequest request) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+
+        String skillLevel = canonicalSkillLevel(request.getSkillLevel());
+        if (skillLevel == null) {
+            throw new BadRequestException("400", "Invalid skill level");
+        }
+
+        ClubEntity club = clubRepository.findByIdForUpdate(clubId)
+            .orElseThrow(() -> new NotFoundException("404", "Club not found with id: " + clubId));
+
+        if (club.getDeletedAt() != null || !Boolean.TRUE.equals(club.getIsActive())) {
+            throw new NotFoundException("404", "Club not found with id: " + clubId);
+        }
+
+        club.setName(trimToNull(request.getName()));
+        club.setDescription(trimToNull(request.getDescription()));
+        club.setCity(trimToNull(request.getCity()));
+        club.setDistrict(trimToNull(request.getDistrict()));
+        club.setSkillLevel(skillLevel);
+        club.setScheduleText(trimToNull(request.getScheduleText()));
+        club.setContactInfo(trimToNull(request.getContactInfo()));
+        club.setClubRules(trimToNull(request.getClubRules()));
+        club.setImageUrl(trimToNull(request.getImageUrl()));
+
+        return buildClubDetail(clubRepository.save(club), currentUserId);
+    }
+
+    @Transactional
+    public void deleteClub(UUID clubId, UUID currentUserId) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+
+        ClubEntity club = clubRepository.findByIdForUpdate(clubId)
+            .orElseThrow(() -> new NotFoundException("404", "Club not found with id: " + clubId));
+
+        if (club.getDeletedAt() != null) {
+            return;
+        }
+
+        List<UUID> affectedUserIds = clubMemberRepository.findActiveMemberViews(clubId)
+            .stream()
+            .map(ClubMemberViewProjection::getUserId)
+            .filter(Objects::nonNull)
+            .toList();
+
+        club.setIsActive(false);
+        club.setDeletedAt(OffsetDateTime.now());
+        clubRepository.save(club);
+
+        Set<UUID> usersToSync = new LinkedHashSet<>(affectedUserIds);
+        usersToSync.add(club.getLeaderUserId());
+        for (UUID userId : usersToSync) {
+            if (userId != null) {
+                clubRoleSyncService.syncClubRoles(userId);
+            }
+        }
+    }
+
+    @Transactional
+    public ClubJoinRequestResponse requestToJoin(
+        UUID clubId,
+        UUID currentUserId,
+        ClubJoinRequestCreateRequest request
+    ) {
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+        ClubViewerPermissionsResponse permissions = buildPermissions(club, currentUserId);
+
+        if (permissions.isCanManage() || permissions.isMember()) {
+            throw new ConflictException("409", "You are already a member of this club");
+        }
+        if (permissions.isPendingJoinRequest()) {
+            throw new ConflictException("409", "You already have a pending join request for this club");
+        }
+        if (permissions.isPendingInvitation()) {
+            throw new ConflictException("409", "You already have a pending invitation for this club");
+        }
+        if (permissions.isDeclinedInvitation()) {
+            throw new ConflictException("409", "You cannot join this club after declining its invitation");
+        }
+
+        ClubJoinRequestEntity entity = clubJoinRequestRepository.findByClubIdAndUserId(clubId, currentUserId)
+            .orElseGet(() -> ClubJoinRequestEntity.builder()
+                .clubId(clubId)
+                .userId(currentUserId)
+                .build());
+
+        entity.setMessage(trimToNull(request != null ? request.getMessage() : null));
+        entity.setStatus(ClubJoinRequestStatus.PENDING);
+        entity.setReviewedBy(null);
+        entity.setReviewedAt(null);
+
+        return toJoinRequestResponse(clubJoinRequestRepository.save(entity));
+    }
+
+    @Transactional
+    public ClubJoinRequestResponse approveJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
+
+        upsertActiveMember(clubId, joinRequest.getUserId(), ClubMemberRole.MEMBER);
+        joinRequest.setStatus(ClubJoinRequestStatus.APPROVED);
+        joinRequest.setReviewedBy(currentUserId);
+        joinRequest.setReviewedAt(OffsetDateTime.now());
+
+        ClubJoinRequestEntity saved = clubJoinRequestRepository.save(joinRequest);
+        clubRoleSyncService.syncClubRoles(joinRequest.getUserId());
+        return toJoinRequestResponse(saved);
+    }
+
+    @Transactional
+    public ClubJoinRequestResponse rejectJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
+
+        joinRequest.setStatus(ClubJoinRequestStatus.REJECTED);
+        joinRequest.setReviewedBy(currentUserId);
+        joinRequest.setReviewedAt(OffsetDateTime.now());
+
+        return toJoinRequestResponse(clubJoinRequestRepository.save(joinRequest));
+    }
+
+    @Transactional
+    public ClubInvitationResponse inviteMember(UUID clubId, UUID currentUserId, ClubInviteMemberRequest request) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+
+        UUID targetUserId = request.getUserId();
+        userRepository.findById(targetUserId)
+            .orElseThrow(() -> new NotFoundException("404", "User not found with id: " + targetUserId));
+
+        if (clubMemberRepository.existsByClubIdAndUserIdAndIsActiveTrue(clubId, targetUserId)) {
+            throw new ConflictException("409", "User is already a member of this club");
+        }
+
+        ClubJoinRequestEntity existingJoinRequest = clubJoinRequestRepository.findByClubIdAndUserId(clubId, targetUserId)
+            .orElse(null);
+        if (existingJoinRequest != null && existingJoinRequest.getStatus() == ClubJoinRequestStatus.PENDING) {
+            throw new ConflictException("409", "User already has a pending join request for this club");
+        }
+
+        ClubInvitationEntity invitation = clubInvitationRepository.findByClubIdAndInvitedUserId(clubId, targetUserId)
+            .orElseGet(() -> ClubInvitationEntity.builder()
+                .clubId(clubId)
+                .invitedUserId(targetUserId)
+                .build());
+
+        if (invitation.getStatus() == ClubInvitationStatus.INVITED) {
+            throw new ConflictException("409", "User already has a pending invitation for this club");
+        }
+
+        invitation.setInvitedByUserId(currentUserId);
+        invitation.setStatus(ClubInvitationStatus.INVITED);
+        invitation.setRespondedAt(null);
+
+        return toInvitationResponse(clubInvitationRepository.save(invitation), club);
+    }
+
+    @Transactional
+    public ClubInvitationResponse acceptInvitation(UUID invitationId, UUID currentUserId) {
+        ClubInvitationEntity invitation = getPendingInvitation(invitationId, currentUserId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(invitation.getClubId());
+
+        upsertActiveMember(club.getId(), currentUserId, ClubMemberRole.MEMBER);
+        invitation.setStatus(ClubInvitationStatus.ACCEPTED);
+        invitation.setRespondedAt(OffsetDateTime.now());
+
+        ClubInvitationEntity saved = clubInvitationRepository.save(invitation);
+        clubRoleSyncService.syncClubRoles(currentUserId);
+        return toInvitationResponse(saved, club);
+    }
+
+    @Transactional
+    public ClubInvitationResponse declineInvitation(UUID invitationId, UUID currentUserId) {
+        ClubInvitationEntity invitation = getPendingInvitation(invitationId, currentUserId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(invitation.getClubId());
+
+        invitation.setStatus(ClubInvitationStatus.DECLINED);
+        invitation.setRespondedAt(OffsetDateTime.now());
+
+        return toInvitationResponse(clubInvitationRepository.save(invitation), club);
+    }
+
+    @Transactional
+    public void removeMember(UUID clubId, UUID memberUserId, UUID currentUserId) {
+        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        clubAccessService.getActiveClubOrThrow(clubId);
+
+        ClubMemberEntity existingMember = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, memberUserId)
+            .orElseThrow(() -> new NotFoundException("404", "Club member not found"));
+
+        if (existingMember.getRole() == ClubMemberRole.LEADER) {
+            throw new BadRequestException("400", "Club leader cannot be removed from the club");
+        }
+
+        int updated = clubMemberRepository.deactivateMember(clubId, memberUserId, ClubMemberRole.LEADER);
+        if (updated == 0) {
+            throw new NotFoundException("404", "Club member not found");
+        }
+
+        clubRoleSyncService.syncClubRoles(memberUserId);
+    }
+
+    private ClubInvitationEntity getPendingInvitation(UUID invitationId, UUID invitedUserId) {
+        ClubInvitationEntity invitation = clubInvitationRepository.findByIdAndInvitedUserId(invitationId, invitedUserId)
+            .orElseThrow(() -> new NotFoundException("404", "Invitation not found"));
+
+        if (invitation.getStatus() != ClubInvitationStatus.INVITED) {
+            throw new ConflictException("409", "This invitation has already been responded to");
+        }
+
+        if (clubMemberRepository.existsByClubIdAndUserIdAndIsActiveTrue(invitation.getClubId(), invitedUserId)) {
+            throw new ConflictException("409", "You are already a member of this club");
+        }
+
+        return invitation;
+    }
+
+    private ClubJoinRequestEntity getPendingJoinRequest(UUID clubId, UUID requestId) {
+        ClubJoinRequestEntity joinRequest = clubJoinRequestRepository.findByIdAndClubId(requestId, clubId)
+            .orElseThrow(() -> new NotFoundException("404", "Join request not found"));
+
+        if (joinRequest.getStatus() != ClubJoinRequestStatus.PENDING) {
+            throw new ConflictException("409", "Only pending join requests can be reviewed");
+        }
+
+        return joinRequest;
+    }
+
+    private ClubMemberEntity upsertActiveMember(UUID clubId, UUID userId, ClubMemberRole role) {
+        ClubMemberEntity member = clubMemberRepository.findByClubIdAndUserId(clubId, userId)
+            .orElseGet(() -> ClubMemberEntity.builder()
+                .clubId(clubId)
+                .userId(userId)
+                .build());
+
+        member.setRole(role);
+        member.setIsActive(true);
+        if (member.getJoinedAt() == null) {
+            member.setJoinedAt(OffsetDateTime.now());
+        }
+
+        return clubMemberRepository.save(member);
+    }
+
+    private void ensureLeaderMembership(UUID clubId, UUID leaderUserId) {
+        if (clubMemberRepository.existsByClubIdAndUserIdAndRoleAndIsActiveTrue(
+            clubId,
+            leaderUserId,
+            ClubMemberRole.LEADER
+        )) {
+            return;
+        }
+
+        ClubMemberEntity member = clubMemberRepository.findByClubIdAndUserId(clubId, leaderUserId)
+            .orElseGet(() -> ClubMemberEntity.builder()
+                .clubId(clubId)
+                .userId(leaderUserId)
+                .build());
+
+        member.setRole(ClubMemberRole.LEADER);
+        member.setIsActive(true);
+        if (member.getJoinedAt() == null) {
+            member.setJoinedAt(OffsetDateTime.now());
+        }
+        clubMemberRepository.save(member);
+    }
+
+    private ClubDetailResponse buildClubDetail(ClubEntity club, UUID viewerUserId) {
+        List<ClubMemberViewProjection> memberViews = clubMemberRepository.findActiveMemberViews(club.getId());
+        ClubViewerPermissionsResponse permissions = buildPermissions(club, viewerUserId);
+
+        List<ClubMemberResponse> members = memberViews.stream()
+            .map(view -> toMemberResponse(view, permissions.isCanRemoveMembers()))
+            .toList();
+
+        return ClubDetailResponse.builder()
+            .id(club.getId())
+            .name(club.getName())
+            .description(club.getDescription())
+            .city(club.getCity())
+            .district(club.getDistrict())
+            .locationText(buildLocationText(club))
+            .skillLevel(club.getSkillLevel())
+            .scheduleText(club.getScheduleText())
+            .contactInfo(club.getContactInfo())
+            .clubRules(club.getClubRules())
+            .imageUrl(trimToNull(club.getImageUrl()))
+            .memberCount(memberViews.size())
+            .permissions(permissions)
+            .members(members)
+            .build();
+    }
+
+    private ClubViewerPermissionsResponse buildPermissions(ClubEntity club, UUID viewerUserId) {
+        if (viewerUserId == null) {
+            return emptyPermissions();
+        }
+
+        ClubMemberEntity membership = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(club.getId(), viewerUserId)
+            .orElse(null);
+        ClubJoinRequestEntity joinRequest = clubJoinRequestRepository.findByClubIdAndUserId(club.getId(), viewerUserId)
+            .orElse(null);
+        ClubInvitationEntity invitation = clubInvitationRepository.findByClubIdAndInvitedUserIdAndStatus(
+            club.getId(),
+            viewerUserId,
+            ClubInvitationStatus.INVITED
+        ).orElse(null);
+        ClubInvitationEntity declinedInvitation = clubInvitationRepository.findByClubIdAndInvitedUserIdAndStatus(
+            club.getId(),
+            viewerUserId,
+            ClubInvitationStatus.DECLINED
+        ).orElse(null);
+
+        boolean isLeader = viewerUserId.equals(club.getLeaderUserId())
+            || (membership != null && membership.getRole() == ClubMemberRole.LEADER);
+        boolean isMember = membership != null || isLeader;
+        boolean hasPendingJoinRequest = joinRequest != null && joinRequest.getStatus() == ClubJoinRequestStatus.PENDING;
+        boolean hasPendingInvitation = invitation != null;
+        boolean hasDeclinedInvitation = declinedInvitation != null;
+        boolean canManage = clubAccessService.canManageClub(viewerUserId, club.getId());
+
+        return ClubViewerPermissionsResponse.builder()
+            .canManage(canManage)
+            .canEdit(canManage)
+            .canDelete(canManage)
+            .canInviteMember(canManage)
+            .canReviewJoinRequests(canManage)
+            .canRemoveMembers(canManage)
+            .canJoin(!canManage && !isMember && !hasPendingJoinRequest && !hasPendingInvitation && !hasDeclinedInvitation)
+            .member(isMember)
+            .leader(isLeader)
+            .pendingJoinRequest(hasPendingJoinRequest)
+            .pendingInvitation(hasPendingInvitation)
+            .declinedInvitation(hasDeclinedInvitation)
+            .build();
+    }
+
+    private ClubViewerPermissionsResponse emptyPermissions() {
+        return ClubViewerPermissionsResponse.builder()
+            .canManage(false)
+            .canEdit(false)
+            .canDelete(false)
+            .canInviteMember(false)
+            .canReviewJoinRequests(false)
+            .canRemoveMembers(false)
+            .canJoin(false)
+            .member(false)
+            .leader(false)
+            .pendingJoinRequest(false)
+            .pendingInvitation(false)
+            .declinedInvitation(false)
+            .build();
+    }
+
+    private ClubSummaryResponse toSummaryResponse(ClubSummaryProjection summary) {
+        return ClubSummaryResponse.builder()
+            .id(summary.getId())
+            .name(summary.getName())
+            .description(summary.getDescription())
+            .city(summary.getCity())
+            .district(summary.getDistrict())
+            .skillLevel(summary.getSkillLevel())
+            .scheduleText(summary.getScheduleText())
+            .contactInfo(summary.getContactInfo())
+            .imageUrl(trimToNull(summary.getImageUrl()))
+            .memberCount(summary.getMemberCount() == null ? 0L : summary.getMemberCount())
+            .canManage(false)
+            .canEdit(false)
+            .build();
+    }
+
+    private ClubMemberResponse toMemberResponse(ClubMemberViewProjection view, boolean canRemoveMembers) {
+        String role = trimToNull(view.getRole());
+        boolean removable = canRemoveMembers && !"LEADER".equalsIgnoreCase(role);
+        String email = trimToNull(view.getEmail());
+        String fullName = trimToNull(view.getFullName());
+
+        return ClubMemberResponse.builder()
+            .userId(view.getUserId())
+            .fullName(fullName != null ? fullName : email)
+            .email(email)
+            .role(role)
+            .roleLabel("LEADER".equalsIgnoreCase(role) ? "Manager" : "Member")
+            .initials(initialsOf(fullName, email))
+            .joinedAtLabel(formatDate(view.getJoinedAt()))
+            .removable(removable)
+            .build();
+    }
+
+    private String formatDate(Instant value) {
+        if (value == null) {
+            return null;
+        }
+
+        return DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+            .format(value);
+    }
+
+    private ClubMemberResponse buildMemberResponse(ClubMemberEntity member, boolean canRemove) {
+        var user = userRepository.findById(member.getUserId())
+            .orElseThrow(() -> new NotFoundException("404", "User not found"));
+
+        String fullName = trimToNull(user.getFullName());
+        String email = trimToNull(user.getEmail());
+        String role = member.getRole() == null ? ClubMemberRole.MEMBER.name() : member.getRole().name();
+
+        return ClubMemberResponse.builder()
+            .userId(member.getUserId())
+            .fullName(fullName != null ? fullName : email)
+            .email(email)
+            .role(role)
+            .roleLabel("LEADER".equalsIgnoreCase(role) ? "Manager" : "Member")
+            .initials(initialsOf(fullName, email))
+            .joinedAtLabel(formatDate(member.getJoinedAt()))
+            .removable(canRemove && member.getRole() != ClubMemberRole.LEADER)
+            .build();
+    }
+
+    private ClubJoinRequestResponse toJoinRequestResponse(ClubJoinRequestViewProjection view) {
+        String email = trimToNull(view.getEmail());
+        String fullName = trimToNull(view.getFullName());
+
+        return ClubJoinRequestResponse.builder()
+            .id(view.getId())
+            .userId(view.getUserId())
+            .fullName(fullName != null ? fullName : email)
+            .email(email)
+            .message(trimToNull(view.getMessage()))
+            .requestedAtLabel(formatDate(view.getCreatedAt()))
+            .build();
+    }
+
+    private ClubJoinRequestResponse toJoinRequestResponse(ClubJoinRequestEntity entity) {
+        var user = userRepository.findById(entity.getUserId())
+            .orElseThrow(() -> new NotFoundException("404", "User not found"));
+
+        String fullName = trimToNull(user.getFullName());
+        String email = trimToNull(user.getEmail());
+
+        return ClubJoinRequestResponse.builder()
+            .id(entity.getId())
+            .userId(entity.getUserId())
+            .fullName(fullName != null ? fullName : email)
+            .email(email)
+            .message(trimToNull(entity.getMessage()))
+            .requestedAtLabel(formatDate(entity.getCreatedAt()))
+            .build();
+    }
+
+    private ClubInvitationResponse toInvitationResponse(ClubInvitationViewProjection view) {
+        return ClubInvitationResponse.builder()
+            .id(view.getId())
+            .clubId(view.getClubId())
+            .clubName(view.getClubName())
+            .city(trimToNull(view.getCity()))
+            .district(trimToNull(view.getDistrict()))
+            .clubImageUrl(trimToNull(view.getClubImageUrl()))
+            .invitedByName(trimToNull(view.getInvitedByName()))
+            .invitedByEmail(trimToNull(view.getInvitedByEmail()))
+            .invitedAtLabel(formatDate(view.getInvitedAt()))
+            .status(ClubInvitationStatus.INVITED.name())
+            .build();
+    }
+
+    private ClubInvitationResponse toInvitationResponse(ClubInvitationEntity entity, ClubEntity club) {
+        var inviter = userRepository.findById(entity.getInvitedByUserId())
+            .orElseThrow(() -> new NotFoundException("404", "User not found"));
+
+        String invitedByName = trimToNull(inviter.getFullName());
+        String invitedByEmail = trimToNull(inviter.getEmail());
+
+        return ClubInvitationResponse.builder()
+            .id(entity.getId())
+            .clubId(club.getId())
+            .clubName(club.getName())
+            .city(trimToNull(club.getCity()))
+            .district(trimToNull(club.getDistrict()))
+            .clubImageUrl(trimToNull(club.getImageUrl()))
+            .invitedByName(invitedByName != null ? invitedByName : invitedByEmail)
+            .invitedByEmail(invitedByEmail)
+            .invitedAtLabel(formatDate(entity.getUpdatedAt()))
+            .status(entity.getStatus() == null ? null : entity.getStatus().name())
+            .build();
+    }
+
+    private String buildLocationText(ClubEntity club) {
+        List<String> parts = new ArrayList<>();
+        if (trimToNull(club.getDistrict()) != null) {
+            parts.add(trimToNull(club.getDistrict()));
+        }
+        if (trimToNull(club.getCity()) != null) {
+            parts.add(trimToNull(club.getCity()));
+        }
+        return String.join(", ", parts);
+    }
+
+    private String formatDate(OffsetDateTime value) {
+        if (value == null) {
+            return "";
+        }
+        return value.format(REQUEST_DATE_FORMAT);
+    }
+
+    private String initialsOf(String fullName, String email) {
+        String source = trimToNull(fullName);
+        if (source == null) {
+            source = trimToNull(email);
+        }
+        if (source == null) {
+            return "?";
+        }
+
+        String[] parts = source.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, 1).toUpperCase(Locale.ENGLISH);
+        }
+
+        String first = parts[0].substring(0, 1);
+        String last = parts[parts.length - 1].substring(0, 1);
+        return (first + last).toUpperCase(Locale.ENGLISH);
+    }
+
+    private String canonicalSkillLevel(String raw) {
+        String trimmed = trimToNull(raw);
+        if (trimmed == null) {
+            return null;
+        }
+
+        return ALLOWED_SKILL_LEVELS.stream()
+            .filter(option -> option.equalsIgnoreCase(trimmed))
+            .findFirst()
+            .orElse(null);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+}

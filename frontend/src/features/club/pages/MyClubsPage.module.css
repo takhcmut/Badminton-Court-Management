@@ -1,0 +1,232 @@
+.page {
+  min-height: 100vh;
+  background: #f6f8f9;
+  color: #111827;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.container {
+  padding: 22px 24px 40px;
+}
+
+.headingRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 0;
+  color: #667085;
+  font-size: 14px;
+}
+
+.createButton,
+.exploreButton {
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #ffffff;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sectionCard {
+  background: #ffffff;
+  border: 1px solid #e6eaf0;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+}
+
+.sectionCard + .sectionCard {
+  margin-top: 18px;
+}
+
+.sectionTitle {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.clubRowCard {
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.clubInfo {
+  min-width: 0;
+}
+
+.clubName {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.clubDescription {
+  margin-top: 4px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.clubMeta {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #667085;
+  font-size: 12px;
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metaIcon {
+  width: 13px;
+  height: 13px;
+}
+
+.clubActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.iconButton,
+.textButton {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #ffffff;
+  color: #344054;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.iconButton {
+  width: 36px;
+}
+
+.iconButtonPrimary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.textButton {
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.acceptButton {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.declineButton {
+  border-color: #fecaca;
+  color: #b42318;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}
+
+.iconSmall {
+  width: 14px;
+  height: 14px;
+}
+
+.emptyState {
+  min-height: 210px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #667085;
+}
+
+.emptyIcon {
+  width: 42px;
+  height: 42px;
+  color: #98a2b3;
+}
+
+.emptyTitle,
+.emptyInline,
+.feedback {
+  color: #667085;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .clubRowCard,
+  .headingRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .clubActions,
+  .createButton {
+    width: 100%;
+  }
+
+  .clubActions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .iconButton,
+  .textButton,
+  .createButton {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 18px 16px 32px;
+  }
+
+  .title,
+  .clubName {
+    font-size: 20px;
+  }
+}

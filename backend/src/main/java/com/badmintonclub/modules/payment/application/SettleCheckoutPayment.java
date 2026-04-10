@@ -117,10 +117,14 @@ public class SettleCheckoutPayment {
         bookingItemRepository.save(item);
 
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, amountDue)) {
-            throw new BadRequestException(
-                    "FINAL_CHARGE_PAYMENT_IN_PROGRESS",
-                    "A final charge payment is still being processed. Please wait a moment and check the current payment result before retrying."
-            );
+                return CheckoutSettlementResponse.builder()
+                        .finalAmount(finalAmount)
+                        .prepaidAmount(prepaidAmount)
+                        .refundAmount(0)
+                        .remainingAmount(amountDue)
+                        .settlementStatus("PENDING_PAYMENT")
+                        .paymentUrl(existingPendingTxn.getPaymentUrl())
+                        .build();
         }
 
         String txnRef = "FC" + System.currentTimeMillis();
