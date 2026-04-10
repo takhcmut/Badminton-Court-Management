@@ -1,0 +1,300 @@
+.page {
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #111827;
+}
+
+.container {
+  padding: 32px 24px 56px;
+}
+
+.contentShell {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.successState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.successIcon {
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  background: #dcfce7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.successIconSvg {
+  width: 38px;
+  height: 38px;
+  color: #16a34a;
+}
+
+.title {
+  margin: 18px 0 0;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin: 12px 0 0;
+  max-width: 620px;
+  color: #667085;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.referenceCard,
+.infoBox,
+.stateCard {
+  margin-top: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.referenceHeader {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  padding: 20px 22px;
+  color: #ffffff;
+}
+
+.referenceLabel {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.referenceValue {
+  margin-top: 8px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.referenceBody {
+  padding: 22px;
+}
+
+.venueBlock,
+.infoSection {
+  display: block;
+}
+
+.venueName {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.venueAddress,
+.metaItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.venueAddress {
+  margin-top: 8px;
+  color: #667085;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.metaGrid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.metaIcon,
+.buttonIcon {
+  width: 18px;
+  height: 18px;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.metaLabel {
+  color: #667085;
+  font-size: 13px;
+}
+
+.metaValue {
+  margin-top: 4px;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sectionDivider {
+  margin: 22px 0;
+  border-top: 1px solid #eaecf0;
+}
+
+.sectionTitle,
+.infoBoxTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.infoGrid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  row-gap: 10px;
+  column-gap: 16px;
+  color: #475467;
+  font-size: 15px;
+}
+
+.infoGrid strong {
+  color: #111827;
+  font-weight: 600;
+  text-align: right;
+}
+
+.totalRow {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #eaecf0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.totalRow strong {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.inlineActions,
+.bottomActions {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.actionButton,
+.primaryButton,
+.secondaryButton {
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actionButton,
+.secondaryButton {
+  border: 1px solid #d0d5dd;
+  background: #ffffff;
+  color: #344054;
+}
+
+.primaryButton {
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.actionButton:hover,
+.secondaryButton:hover {
+  background: #f8fafc;
+}
+
+.primaryButton:hover {
+  background: #1d4ed8;
+}
+
+.feedbackBox {
+  margin-top: 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+  padding: 12px 14px;
+  color: #1d4ed8;
+  font-size: 14px;
+}
+
+.infoBox {
+  padding: 18px 20px;
+  background: #f8fbff;
+  border-color: #bfdbfe;
+}
+
+.infoList {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: #1d4ed8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.stateCard {
+  margin: 48px auto 0;
+  max-width: 540px;
+  padding: 26px;
+  text-align: center;
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.stateText {
+  margin: 12px 0 24px;
+  color: #667085;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 24px 16px 40px;
+  }
+
+  .title {
+    font-size: 32px;
+  }
+
+  .referenceValue {
+    font-size: 26px;
+  }
+
+  .metaGrid,
+  .inlineActions,
+  .bottomActions,
+  .infoGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .infoGrid strong {
+    text-align: left;
+  }
+
+  .totalRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

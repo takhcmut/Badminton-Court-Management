@@ -22,10 +22,17 @@ public class SearchActiveUsers {
     public List<Map<String, Object>> execute(String keyword) {
         UUID currentUserId = currentUserFacade.getCurrentUserId();
 
-        List<UserEntity> users = userRepository.searchActiveUsers(UserStatus.ACTIVE, keyword);
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+
+        if (normalizedKeyword.length() < 2) {
+            return List.of();
+        }
+
+        List<UserEntity> users = userRepository.searchActiveUsers(UserStatus.ACTIVE, normalizedKeyword);
 
         return users.stream()
                 .filter(user -> !user.getId().equals(currentUserId))
+                .limit(10)
                 .map(user -> Map.<String, Object>of(
                         "id", user.getId(),
                         "fullName", user.getFullName() != null ? user.getFullName() : "",

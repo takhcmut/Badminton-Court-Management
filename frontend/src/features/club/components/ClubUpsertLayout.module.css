@@ -1,0 +1,251 @@
+.page {
+  min-height: 100vh;
+  background: #f6f8f9;
+  color: #111827;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.page,
+.page * {
+  box-sizing: border-box;
+}
+
+.main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 24px 44px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.backIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.title {
+  margin: 8px 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.subtitle {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: #667085;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 16px 14px 12px;
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+}
+
+.statusCard {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 16px 14px;
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+  color: #667085;
+  font-size: 14px;
+}
+
+.statusCardError {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b42318;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.required {
+  color: #dc2626;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px 12px;
+  color: #111827;
+  font-size: 14px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.textareaSmall {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.imageRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.uploadButton {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #ffffff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.uploadButton:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.uploadIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.previewFrame {
+  margin-top: 10px;
+  width: 240px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d0d5dd;
+}
+
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+.error {
+  margin-top: 6px;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.submitError {
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b42318;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.primaryButton {
+  flex: 1;
+  height: 46px;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryButton:hover {
+  background: #13823c;
+}
+
+.secondaryButton {
+  height: 46px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475467;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 18px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 18px 16px 36px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .gridTwo,
+  .imageRow {
+    grid-template-columns: 1fr;
+  }
+
+  .previewFrame {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

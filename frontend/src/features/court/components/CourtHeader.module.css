@@ -1,143 +1,176 @@
 .topbar {
-  background: #fff;
-  border-bottom: 1px solid rgba(230, 234, 240, 0.9);
-}
-
-.topbarInner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 14px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  box-sizing: border-box;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: #2563eb;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
-  flex-shrink: 0;
-}
-
-.brandText {
-  font-weight: 600;
-  letter-spacing: 0.1px;
-  color: #0f172a;
-  min-width: 0;
-  word-break: break-word;
-}
-
-.roleTabs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: #475467;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.roleTab {
-  border: none;
-  background: transparent;
-  color: inherit;
-  padding: 6px 10px;
-  border-radius: 10px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
-}
-
-.roleTabActive {
-  background: #eaf2ff;
-  color: #2563eb;
-  border: 1px solid rgba(37, 99, 235, 0.12);
-}
-
-.roleTab:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.topbar {
+  position: relative;
+  z-index: 20;
   background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
 }
 
 .topbarInner {
+  max-width: 1280px;
   min-height: 72px;
-  padding: 0 24px;
+  margin: 0 auto;
+  padding: 0 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
+  box-sizing: border-box;
 }
 
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
 .logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
 }
 
 .brandText {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.mainNav {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.mainNavLink,
+.dropdownTrigger {
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  color: #4b5563;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  white-space: nowrap;
+}
+
+.mainNavLink:hover,
+.dropdownTrigger:hover {
   color: #111827;
 }
 
+.mainNavLinkActive {
+  color: #111827;
+}
+
+.dropdownWrap {
+  position: relative;
+}
+
+.mainNavCaret {
+  width: 14px;
+  height: 14px;
+  color: #6b7280;
+  transition: transform 0.2s ease;
+}
+
+.mainNavCaretOpen {
+  transform: rotate(180deg);
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 152px;
+  padding: 8px 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+.dropdownItem {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  text-align: left;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.dropdownItem:hover {
+  background: #f8fafc;
+  color: #111827;
+}
+
+.dropdownItemActive {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
 .rightSection {
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.profileActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .userBox {
   text-align: right;
   line-height: 1.2;
+  min-width: 0;
 }
 
 .userName {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #111827;
+  white-space: nowrap;
 }
 
 .userRole {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #6b7280;
-  text-transform: uppercase;
+  text-transform: none;
+  white-space: nowrap;
 }
 
+.iconButton,
 .logoutButton {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border: 1px solid #e5e7eb;
   background: #ffffff;
   color: #4b5563;
@@ -146,13 +179,27 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  position: relative;
+  flex-shrink: 0;
 }
 
+.iconButton:hover,
 .logoutButton:hover {
   background: #f9fafb;
   color: #111827;
   border-color: #d1d5db;
+}
+
+.notificationDot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .roleTabs {
@@ -165,12 +212,12 @@
   border: none;
   background: transparent;
   color: #6b7280;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
-  padding: 10px 14px;
+  padding: 8px 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .roleTab:hover:not(:disabled) {
@@ -179,43 +226,75 @@
 }
 
 .roleTabActive {
-  background: #dcfce7;
-  color: #15803d;
+  color: #2563eb;
 }
 
 .roleTab:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .topbarInner {
     flex-wrap: wrap;
+    align-items: center;
     padding: 12px 16px;
+    gap: 16px;
+  }
+
+  .mainNav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .rightSection {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .profileActions {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbarInner {
+    gap: 12px;
+  }
+
+  .brandText {
+    font-size: 15px;
+  }
+
+  .profileActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .userBox {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .userName,
+  .userRole {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .roleTabs {
     width: 100%;
     justify-content: flex-start;
-  }
-}
-
-@media (max-width: 450px) {
-  .topbarInner {
-    padding: 12px;
-    gap: 12px;
+    overflow-x: auto;
   }
 
-  .brandText {
-    font-size: 14px;
-  }
-
-  .roleTabs {
-    gap: 8px;
-  }
-
-  .roleTab {
-    padding: 6px 9px;
-    font-size: 12px;
+  .dropdownMenu {
+    left: 0;
+    transform: none;
   }
 }

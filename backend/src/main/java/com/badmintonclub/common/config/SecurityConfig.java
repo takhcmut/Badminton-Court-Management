@@ -58,6 +58,19 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/courts/my/*/availability").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/my-managed-court")
                 .hasAnyRole("ADMIN", "STAFF")
+                // Club APIs
+                .requestMatchers(HttpMethod.GET, "/api/clubs/my").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/*/management").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/clubs/*").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/clubs/*").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/join-requests").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/join-requests/*/approve").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/join-requests/*/reject").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/members").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/invitations/*/accept").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/clubs/invitations/*/decline").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/clubs/*/members/*").authenticated()
                 // Booking APIs
                 .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole(
                 "ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"
@@ -99,8 +112,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/booking-orders/invites/*/cancel")
                 .hasAnyRole("ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER")
                 .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/uploads").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.POST, "/api/uploads").authenticated()
                 // Public / player court APIs
+                .requestMatchers(HttpMethod.GET, "/api/clubs").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/filter-options").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/courts").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/courts/filter-options").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/courts/*").permitAll()

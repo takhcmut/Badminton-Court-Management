@@ -199,6 +199,13 @@ CREATE TABLE IF NOT EXISTS clubs (
   name           VARCHAR(200) NOT NULL,
   description    TEXT,
   leader_user_id UUID NOT NULL REFERENCES auth_users(id), -- Trưởng CLB
+  city           VARCHAR(120),
+  district       VARCHAR(120),
+  skill_level    VARCHAR(60),
+  schedule_text  VARCHAR(255),
+  contact_info   VARCHAR(255),
+  club_rules     TEXT,
+  image_url      TEXT,
   is_active      BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -207,6 +214,8 @@ CREATE TABLE IF NOT EXISTS clubs (
 
 CREATE INDEX IF NOT EXISTS idx_clubs_leader ON clubs(leader_user_id);
 CREATE INDEX IF NOT EXISTS idx_clubs_active ON clubs(is_active);
+CREATE INDEX IF NOT EXISTS idx_clubs_district ON clubs(district);
+CREATE INDEX IF NOT EXISTS idx_clubs_skill_level ON clubs(skill_level);
 
 CREATE TABLE IF NOT EXISTS club_members (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),

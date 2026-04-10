@@ -6,7 +6,6 @@ import {
   getCourtDetail,
 } from "../api/publicCourtApi";
 import {
-  createCourtBooking,
   mergeContinuousBookingItems
 } from "../../booking/api/bookingApi";
 import { CourtFooter } from "../components/CourtFooter";
@@ -290,6 +289,7 @@ export function CourtDetailPage() {
   const { courtId } = useParams();
 
   const stateCourt = location?.state?.court || null;
+  const restoredBookingDraft = location?.state?.bookingDraft || null;
 
   const [days] = useState(() => buildDays());
   const [selectedDayKey, setSelectedDayKey] = useState("");
@@ -299,7 +299,6 @@ export function CourtDetailPage() {
 
   const [loadingCourt, setLoadingCourt] = useState(false);
   const [loadingSlots, setLoadingSlots] = useState(false);
-  const [submittingBooking, setSubmittingBooking] = useState(false);
   const [errorCourt, setErrorCourt] = useState("");
   const [errorSlots, setErrorSlots] = useState("");
   const [bookingMessage, setBookingMessage] = useState("");
@@ -330,6 +329,69 @@ export function CourtDetailPage() {
       setCourt((prev) => normalizeCourtDetail(stateCourt, prev));
     }
   }, [stateCourt]);
+
+  useEffect(() => {
+    if (!restoredBookingDraft) return;
+
+    if (restoredBookingDraft.court) {
+      setCourt((prev) => normalizeCourtDetail(restoredBookingDraft.court, prev));
+    }
+
+    if (Array.isArray(restoredBookingDraft.selectedSlots)) {
+      const grouped = {};
+
+      restoredBookingDraft.selectedSlots.forEach((slot, index) => {
+        const normalizedStart = ensureOffsetDateTime(slot.startTime);
+        const normalizedEnd = ensureOffsetDateTime(slot.endTime);
+        const dayKey =
+          slot.dayKey ||
+          (normalizedStart ? formatDateKey(new Date(normalizedStart)) : days[0]?.key || "");
+
+        if (!grouped[dayKey]) {
+          grouped[dayKey] = [];
+        }
+
+        grouped[dayKey].push({
+          id:
+            slot.id ||
+            `${dayKey}-${normalizedStart || "start"}-${normalizedEnd || "end"}-${index}`,
+          dayKey,
+          startIso: normalizedStart,
+          endIso: normalizedEnd,
+          time: formatTimeDisplay(normalizedStart),
+          endTime: formatTimeDisplay(normalizedEnd),
+          price: Number(slot.price || 0),
+          status: "AVAILABLE",
+          bookedByCurrentUser: false,
+        });
+      });
+
+      Object.keys(grouped).forEach((dayKey) => {
+        grouped[dayKey].sort(
+          (a, b) => new Date(a.startIso).getTime() - new Date(b.startIso).getTime()
+        );
+      });
+
+      setSelectedSlotsByDay(grouped);
+
+      const firstSelectedDay = Object.keys(grouped)[0];
+      if (firstSelectedDay) {
+        setSelectedDayKey(firstSelectedDay);
+      }
+    }
+
+    if (restoredBookingDraft.bookingForm) {
+      setBookingForm((prev) => ({
+        ...prev,
+        bookedByUserId:
+          restoredBookingDraft.bookingForm.bookedByUserId || currentUserId || "",
+        isGuest: Boolean(restoredBookingDraft.bookingForm.isGuest),
+        guestName: restoredBookingDraft.bookingForm.guestName || "",
+        guestPhone: restoredBookingDraft.bookingForm.guestPhone || "",
+        note: restoredBookingDraft.bookingForm.note || "",
+      }));
+    }
+  }, [restoredBookingDraft, currentUserId, days]);
 
   useEffect(() => {
     setBookingForm((prev) => ({
@@ -504,31 +566,13 @@ export function CourtDetailPage() {
     return "";
   };
 
-  const refreshSlotsForSelectedDay = async () => {
-    if (!courtId || !selectedDayKey) return;
-
-    setLoadingSlots(true);
-    const refreshed = await getCourtAvailability(courtId, selectedDayKey);
-
-    if (refreshed?.success) {
-      const items = Array.isArray(refreshed?.data?.slots) ? refreshed.data.slots : [];
-      setSlots(items.map((x) => normalizeAvailabilitySlot(x, selectedDayKey)));
-      setErrorSlots("");
-    } else {
-      setErrorSlots(refreshed?.message || "Failed to load time slots");
-    }
-
-    setLoadingSlots(false);
-  };
-
-  const handleSubmitBooking = async () => {
+  const handleContinueBooking = async () => {
     setBookingMessage("");
     setBookingError("");
 
     const startedSelectedCount = countStartedSlots(selectedFlatSlots);
     if (startedSelectedCount > 0) {
       setSelectedSlotsByDay((prev) => removeStartedSelectedSlots(prev));
-      await refreshSlotsForSelectedDay();
       setBookingError(
         `${startedSelectedCount} selected slot${startedSelectedCount > 1 ? "s have" : " has"} already started. Started slots were removed. Please review and submit again.`
       );
@@ -541,58 +585,41 @@ export function CourtDetailPage() {
       return;
     }
 
-    const payload = {
-      courtId,
-      bookedByUserId: bookingForm.isGuest ? null : bookingForm.bookedByUserId?.trim() || null,
-      isGuest: Boolean(bookingForm.isGuest),
-      guestName: bookingForm.isGuest ? bookingForm.guestName.trim() : null,
-      guestPhone: bookingForm.isGuest ? bookingForm.guestPhone.trim() : null,
-      note: bookingForm.note.trim(),
-      items: mergedBookingItems.map((item) => ({
-        startTime: ensureOffsetDateTime(item.startTime),
-        endTime: ensureOffsetDateTime(item.endTime),
-        note: item.note || "",
-        price: Number(item.price || 0),
-      })),
-    };
-
-    setSubmittingBooking(true);
-
-    const res = await createCourtBooking(payload);
-
-    setSubmittingBooking(false);
-
-    if (!res?.success) {
-      const conflictedItems = res?.details?.conflictedItems || [];
-
-      if (res?.status === 409 && conflictedItems.length) {
-        setSelectedSlotsByDay((prev) => removeConflictedSelectedSlots(prev, conflictedItems));
-        await refreshSlotsForSelectedDay();
-
-        const conflictCount = conflictedItems.length;
-        setBookingError(
-          `${conflictCount} selected slot${conflictCount > 1 ? "s were" : " was"} just booked by another account. Conflicted slots were removed. Please review and submit again.`
-        );
-        return;
-      }
-
-      const startedSlotsAfterSubmit = countStartedSlots(selectedFlatSlots);
-      if (startedSlotsAfterSubmit > 0) {
-        setSelectedSlotsByDay((prev) => removeStartedSelectedSlots(prev));
-        await refreshSlotsForSelectedDay();
-        setBookingError(
-          `${startedSlotsAfterSubmit} selected slot${startedSlotsAfterSubmit > 1 ? "s have" : " has"} already started. Started slots were removed. Please review and submit again.`
-        );
-        return;
-      }
-
-      setBookingError(res?.message || "Booking failed");
-      return;
-    }
-
-    setBookingMessage("Booking created successfully.");
-    setSelectedSlotsByDay({});
-    await refreshSlotsForSelectedDay();
+    navigate("/confirm-booking", {
+      state: {
+        bookingDraft: {
+          court: {
+            id: courtId,
+            name: court?.name || "",
+            address: court?.address || "",
+            phone: court?.phone || "",
+            email: court?.email || "",
+          },
+          items: mergedBookingItems.map((item) => ({
+            startTime: ensureOffsetDateTime(item.startTime),
+            endTime: ensureOffsetDateTime(item.endTime),
+            note: item.note || "",
+            price: Number(item.price || 0),
+          })),
+          selectedSlots: selectedFlatSlots.map((slot) => ({
+            id: slot.id,
+            dayKey: slot.dayKey,
+            startTime: slot.startIso,
+            endTime: slot.endIso,
+            price: Number(slot.price || 0),
+          })),
+          totalPrice,
+          totalSelectedCount,
+          bookingForm: {
+            bookedByUserId: bookingForm.bookedByUserId?.trim() || "",
+            isGuest: Boolean(bookingForm.isGuest),
+            guestName: bookingForm.guestName.trim(),
+            guestPhone: bookingForm.guestPhone.trim(),
+            note: bookingForm.note.trim(),
+          },
+        },
+      },
+    });
   };
 
   return (
@@ -916,7 +943,7 @@ export function CourtDetailPage() {
             {bookingError ? <div className={styles.errorBox}>{bookingError}</div> : null}
             {bookingMessage ? <div className={styles.successBox}>{bookingMessage}</div> : null}
 
-            <button
+              <button
                 type="button"
                 className={styles.bookBtn}
                 onClick={() => {
@@ -924,15 +951,13 @@ export function CourtDetailPage() {
                     navigate("/login");
                     return;
                   }
-                  handleSubmitBooking();
+                  handleContinueBooking();
                 }}
-                disabled={submittingBooking || !totalSelectedCount}
+                disabled={!totalSelectedCount}
               >
                 {!isLoggedIn
                   ? "Login to book"
-                  : submittingBooking
-                  ? "Creating booking..."
-                  : "Book selected slots"}
+                  : "Continue to confirm"}
               </button>
 
             <div className={styles.contact}>

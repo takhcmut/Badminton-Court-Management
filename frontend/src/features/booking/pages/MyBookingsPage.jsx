@@ -10,13 +10,11 @@ import {
   X,
   AlertCircle,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import {
   cancelBookingItem,
-  createParticipationSharePaymentUrl,
-  createDepositPaymentUrl,
   getBookingCheckinQr,
   getMyBookings,
   respondBookingInvite,
@@ -191,6 +189,89 @@ function isCancelledBooking(booking) {
   return ["CANCELLED", "REJECTED"].includes(status);
 }
 
+function buildCourtInfo(booking) {
+  return {
+    id: booking?.courtId || booking?.venueId || null,
+    name: booking?.venueName || booking?.courtName || "Court Booking",
+    address:
+      booking?.venueAddress ||
+      booking?.courtAddress ||
+      booking?.address ||
+      "Address not available",
+  };
+}
+
+function buildCustomerInfo(booking) {
+  return {
+    fullName:
+      booking?.customerName ||
+      booking?.bookedByName ||
+      booking?.fullName ||
+      "",
+    phone:
+      booking?.customerPhone ||
+      booking?.phone ||
+      booking?.phoneNumber ||
+      "",
+    email: booking?.customerEmail || booking?.email || "",
+  };
+}
+
+function buildDepositPaymentIntent(booking) {
+  const actionState = getActionState(booking);
+  const amount = Number(actionState.depositRequiredAmount || 0);
+
+  return {
+    type: "BOOKING_ITEM_PAYMENT",
+    bookingItemId: actionState.bookingItemId,
+    court: buildCourtInfo(booking),
+    items: [
+      {
+        startTime: booking?.startTime,
+        endTime: booking?.endTime,
+        note: booking?.note || "50% deposit payment",
+        price: amount,
+      },
+    ],
+    totalPrice: amount,
+    totalSelectedCount: 1,
+    bookingForm: {
+      isGuest: false,
+      note: booking?.note || "",
+    },
+    customer: buildCustomerInfo(booking),
+    returnTo: "/my-bookings",
+  };
+}
+
+function buildSharePaymentIntent(booking) {
+  const shareAmount = Number(
+    booking?.shareAmount ?? booking?.participationShareAmount ?? 0
+  );
+
+  return {
+    type: "PARTICIPATION_SHARE",
+    participationId: booking?.participationId || null,
+    court: buildCourtInfo(booking),
+    items: [
+      {
+        startTime: booking?.startTime,
+        endTime: booking?.endTime,
+        note: booking?.note || "Share payment",
+        price: shareAmount,
+      },
+    ],
+    totalPrice: shareAmount,
+    totalSelectedCount: 1,
+    bookingForm: {
+      isGuest: false,
+      note: booking?.note || "",
+    },
+    customer: buildCustomerInfo(booking),
+    returnTo: "/my-bookings",
+  };
+}
+
 function InfoItem({ icon, label, value }) {
   return (
     <div className="flex items-start gap-3">
@@ -225,8 +306,6 @@ function BookingCard({
   onPayShare,
   onRespondInvite,
   onSelfCancel,
-  payingBookingId,
-  payingShareParticipationId,
   inviteActionKey,
 }) {
   const status = statusMap[booking.status] || statusMap.PENDING;
@@ -234,10 +313,7 @@ function BookingCard({
     paymentStatusMap[booking.paymentStatus] || paymentStatusMap.UNPAID;
   const actionState = getActionState(booking);
   const itemId = actionState.bookingItemId;
-  const isPaying = Boolean(itemId) && payingBookingId === itemId;
   const participationId = booking?.participationId || null;
-  const isPayingShare =
-    Boolean(participationId) && payingShareParticipationId === participationId;
   const isAcceptingInvite = inviteActionKey === `accept-${participationId}`;
   const isRejectingInvite = inviteActionKey === `reject-${participationId}`;
   const isCancellingParticipation =
@@ -337,15 +413,20 @@ function BookingCard({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">Your participation:</span>
             <span>{booking.participationStatus}</span>
-            {booking.participationSource ? <span>- {booking.participationSource.replaceAll("_", " ")}</span> : null}
-            {booking.participationPaymentStatus ? <span>- Share {booking.participationPaymentStatus}</span> : null}
+            {booking.participationSource ? (
+              <span>- {booking.participationSource.replaceAll("_", " ")}</span>
+            ) : null}
+            {booking.participationPaymentStatus ? (
+              <span>- Share {booking.participationPaymentStatus}</span>
+            ) : null}
           </div>
           {booking.canAcceptInvite ? (
             <div className="mt-1 text-slate-600">
               This host invitation is waiting for your response.
             </div>
           ) : null}
-          {booking.participationSource === "PUBLIC_JOIN" && booking.participationStatus === "PENDING" ? (
+          {booking.participationSource === "PUBLIC_JOIN" &&
+          booking.participationStatus === "PENDING" ? (
             <div className="mt-1 text-slate-600">
               Your join request is pending host review.
             </div>
@@ -385,11 +466,10 @@ function BookingCard({
           <button
             type="button"
             onClick={() => onPayDeposit(booking)}
-            disabled={isPaying}
-            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
           >
             <CreditCard className="mr-2 h-4 w-4" />
-            {isPaying ? "Opening Payment..." : "Pay 50% Deposit"}
+            Pay 50% Deposit
           </button>
         )}
 
@@ -408,11 +488,10 @@ function BookingCard({
           <button
             type="button"
             onClick={() => onPayShare(booking)}
-            disabled={isPayingShare}
-            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
           >
             <CreditCard className="mr-2 h-4 w-4" />
-            {isPayingShare ? "Opening Payment..." : "Pay Share Amount"}
+            Pay Share Amount
           </button>
         )}
 
@@ -524,13 +603,12 @@ function TabButton({ tab, active, onClick }) {
 }
 
 export default function MyBookingsPage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("ALL");
   const [allItems, setAllItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [payingBookingId, setPayingBookingId] = useState(null);
-  const [payingShareParticipationId, setPayingShareParticipationId] = useState(null);
   const [inviteActionKey, setInviteActionKey] = useState("");
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -615,62 +693,38 @@ export default function MyBookingsPage() {
   );
 
   const handlePayDeposit = useCallback(
-    async (booking) => {
-      try {
-        const itemId = getBookingItemId(booking);
-        if (!itemId) {
-          throw new Error("Booking item not found.");
-        }
+    (booking) => {
+      const itemId = getBookingItemId(booking);
 
-        setPayingBookingId(itemId);
-
-        if (booking.depositPaymentUrl) {
-          window.location.href = booking.depositPaymentUrl;
-          return;
-        }
-
-        const res = await createDepositPaymentUrl({
-          bookingItemId: itemId,
-          userId: currentUserId,
-        });
-
-        if (!res?.success || !res?.data?.paymentUrl) {
-          throw new Error(res?.message || "Unable to create the payment URL.");
-        }
-
-        window.location.href = res.data.paymentUrl;
-      } catch (error) {
-        alert(error.message || "Unable to open the payment page.");
-      } finally {
-        setPayingBookingId(null);
+      if (!itemId) {
+        alert("Booking item not found.");
+        return;
       }
+
+      navigate("/confirm-booking", {
+        state: {
+          paymentIntent: buildDepositPaymentIntent(booking),
+        },
+      });
     },
-    [currentUserId]
+    [navigate]
   );
 
-  const handlePayShare = useCallback(async (booking) => {
-    try {
+  const handlePayShare = useCallback(
+    (booking) => {
       if (!booking?.participationId) {
-        throw new Error("Participation not found.");
+        alert("Participation not found.");
+        return;
       }
 
-      setPayingShareParticipationId(booking.participationId);
-
-      const res = await createParticipationSharePaymentUrl(
-        booking.participationId
-      );
-
-      if (!res?.success || !res?.data?.paymentUrl) {
-        throw new Error(res?.message || "Unable to create the share payment URL.");
-      }
-
-      window.location.href = res.data.paymentUrl;
-    } catch (error) {
-      alert(error.message || "Unable to open the share payment page.");
-    } finally {
-      setPayingShareParticipationId(null);
-    }
-  }, []);
+      navigate("/confirm-booking", {
+        state: {
+          paymentIntent: buildSharePaymentIntent(booking),
+        },
+      });
+    },
+    [navigate]
+  );
 
   const handleRespondInvite = useCallback(
     async (booking, action) => {
@@ -894,8 +948,6 @@ export default function MyBookingsPage() {
                     onPayShare={handlePayShare}
                     onRespondInvite={handleRespondInvite}
                     onSelfCancel={handleSelfCancelParticipation}
-                    payingBookingId={payingBookingId}
-                    payingShareParticipationId={payingShareParticipationId}
                     inviteActionKey={inviteActionKey}
                   />
                 );

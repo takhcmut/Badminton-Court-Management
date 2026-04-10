@@ -1,0 +1,423 @@
+.page {
+  min-height: 100vh;
+  background: #f6f8f9;
+  color: #111827;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.container {
+  padding: 20px 24px 40px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  border: none;
+  background: transparent;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.backIcon,
+.buttonIcon,
+.actionIcon,
+.searchFieldIcon,
+.removeIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  color: #667085;
+  font-size: 14px;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.primaryButton,
+.secondaryButton,
+.deleteButton,
+.inviteAddButton {
+  height: 40px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryButton,
+.inviteAddButton {
+  border: none;
+  background: #16a34a;
+  color: #ffffff;
+  padding: 0 16px;
+}
+
+.secondaryButton {
+  border: 1px solid #d0d5dd;
+  background: #ffffff;
+  color: #344054;
+  padding: 0 14px;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 22px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.tabButton {
+  border: none;
+  background: transparent;
+  color: #667085;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: #16a34a;
+  box-shadow: inset 0 -2px 0 #16a34a;
+}
+
+.requestCountBadge {
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 5px;
+}
+
+.contentCard,
+.dangerCard {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #e6eaf0;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+}
+
+.dangerCard {
+  border-color: #fecaca;
+}
+
+.sectionTitle {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memberRow,
+.requestRow {
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 14px;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.memberSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #22a34a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.memberNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.memberName,
+.requestName,
+.inviteName {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.managerBadge {
+  border-radius: 999px;
+  background: #eaf2ff;
+  color: #2563eb;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.memberEmail,
+.memberRoleLine,
+.inviteMeta,
+.dangerText,
+.feedback,
+.emptyInline,
+.modalSubtitle {
+  color: #667085;
+  font-size: 13px;
+}
+
+.requestMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.removeButton,
+.actionIconButton,
+.modalClose {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.approveButton {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.requestHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.requestActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.approveButton:hover {
+  background: #15803d;
+}
+
+.rejectButton {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.rejectButton:hover {
+  background: #dc2626;
+}
+
+.removeButton {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.requestMessage {
+  margin-top: 12px;
+  border: 1px solid #eaecf0;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px 12px;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.deleteButton {
+  margin-top: 12px;
+  background: #ef4444;
+  color: #ffffff;
+  padding: 0 16px;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.modal {
+  width: min(100%, 560px);
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 18px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.modalTitle {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.modalClose {
+  background: #f8fafc;
+  color: #475467;
+}
+
+.searchField {
+  position: relative;
+}
+
+.searchForm {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.searchFieldIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #98a2b3;
+}
+
+.searchInput {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  padding: 0 14px 0 40px;
+  font-size: 14px;
+  outline: none;
+}
+
+.inviteList {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.inviteItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.errorBox {
+  margin-top: 12px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b42318;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 18px 16px 32px;
+  }
+
+  .headerRow,
+  .topActions,
+  .memberRow,
+  .requestHeader,
+  .inviteItem {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .searchForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .primaryButton,
+  .secondaryButton,
+  .deleteButton,
+  .inviteAddButton {
+    width: 100%;
+  }
+}
