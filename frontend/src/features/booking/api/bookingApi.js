@@ -12,13 +12,42 @@ function toIsoStringSafe(value) {
   return d.toISOString();
 }
 
+function buildSuccess(res, fallbackMessage, transform) {
+  const details = unwrapDetails(res?.data);
+  return {
+    success: true,
+    data: typeof transform === "function" ? transform(details) : details,
+    message: res?.data?.message || res?.data?.code || fallbackMessage,
+    code: res?.data?.code || null,
+  };
+}
+
+function buildFailure(err, fallbackData = null) {
+  const error = extractError(err);
+  return {
+    success: false,
+    data: fallbackData,
+    message: error.message || extractErrorMessage(err),
+    code: error.code || null,
+    details: error.details,
+    status: error.status,
+  };
+}
+
+function normalizeQueryParams(params) {
+  if (!params) return {};
+  if (params instanceof URLSearchParams) {
+    return Object.fromEntries(params.entries());
+  }
+  return params;
+}
+
 /**
  * GET /api/booking-items/courts/{courtId}?status&from&to
  */
 export async function getCourtBookingItems({ courtId, status, from, to }) {
   try {
     const params = {};
-
     if (status) params.status = status;
     if (from) params.from = from;
     if (to) params.to = to;
@@ -27,22 +56,14 @@ export async function getCourtBookingItems({ courtId, status, from, to }) {
       params,
     });
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code,
-    };
+    return buildSuccess(res, "COURT_BOOKING_ITEMS_FETCHED");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
 /**
- * GET /api/booking-items/users/{userId}?status=
+ * GET /api/booking-orders/me?status=
  */
 export async function getMyBookings(status = "ALL") {
   try {
@@ -50,20 +71,11 @@ export async function getMyBookings(status = "ALL") {
       params: { status },
     });
 
-    const details = unwrapDetails(res?.data);
-    const items = Array.isArray(details) ? details : details?.items || [];
-
-    return {
-      success: true,
-      data: items,
-      message: res?.data?.message || res?.data?.code || "MY_BOOKINGS_FETCHED",
-    };
+    return buildSuccess(res, "MY_BOOKINGS_FETCHED", (details) =>
+      Array.isArray(details) ? details : details?.items || []
+    );
   } catch (err) {
-    return {
-      success: false,
-      data: [],
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, []);
   }
 }
 
@@ -81,42 +93,36 @@ export async function cancelBookingItem(bookingItemId, cancelledBy, reason) {
       }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_CANCELLED",
-    };
+    return buildSuccess(res, "BOOKING_CANCELLED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
 /**
  * POST /api/payments/deposit/create
- * payload = { bookingItemId, userId }
+ * payload = { bookingItemId }
  */
-export async function createDepositPaymentUrl(payload) {
+export async function createDepositPayment(payloadOrBookingItemId) {
   try {
+    const payload =
+      typeof payloadOrBookingItemId === "object" &&
+      payloadOrBookingItemId !== null
+        ? { bookingItemId: payloadOrBookingItemId.bookingItemId }
+        : { bookingItemId: payloadOrBookingItemId };
+
     const res = await http.post("/api/payments/deposit/create", payload);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "DEPOSIT_PAYMENT_URL_CREATED",
-    };
+    return buildSuccess(res, "DEPOSIT_PAYMENT_URL_CREATED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
+
+/**
+ * Backward-compatible alias
+ */
+export const createDepositPaymentUrl = createDepositPayment;
 
 /**
  * POST /api/booking/checkin-qr
@@ -125,17 +131,9 @@ export async function getBookingCheckinQr(payload) {
   try {
     const res = await http.post("/api/booking/checkin-qr", payload);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "CHECKIN_QR_FETCHED",
-    };
+    return buildSuccess(res, "CHECKIN_QR_FETCHED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -150,16 +148,9 @@ export async function updateBookingItemStatus(bookingItemId, payload) {
       payload
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code,
-    };
+    return buildSuccess(res, "BOOKING_ITEM_STATUS_UPDATED");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -177,17 +168,9 @@ export async function generateCheckinQr(bookingItemId, actorUserId) {
       { params }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "QR_GENERATED",
-    };
+    return buildSuccess(res, "QR_GENERATED");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -202,17 +185,9 @@ export async function scanCheckinQr(token, bookingItemId) {
       bookingItemId,
     });
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "CHECKIN_SUCCESS",
-    };
+    return buildSuccess(res, "CHECKIN_SUCCESS");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -225,18 +200,9 @@ export async function createCheckoutPayment(bookingItemId) {
       `/api/staff/bookings/${bookingItemId}/checkout-payment`
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "CHECKOUT_PAYMENT_CREATED",
-    };
+    return buildSuccess(res, "CHECKOUT_PAYMENT_CREATED");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -245,19 +211,13 @@ export async function createCheckoutPayment(bookingItemId) {
  */
 export async function handleVnpayReturn(params) {
   try {
-    const res = await http.get("/api/payments/vnpay/return", { params });
+    const res = await http.get("/api/payments/vnpay/return", {
+      params: normalizeQueryParams(params),
+    });
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "VNPAY_RETURN_HANDLED",
-    };
+    return buildSuccess(res, "VNPAY_RETURN_HANDLED");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -272,18 +232,9 @@ export async function settleCheckoutPayment(bookingItemId, payload) {
       payload
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "CHECKOUT_SETTLEMENT_DONE",
-    };
+    return buildSuccess(res, "CHECKOUT_SETTLEMENT_DONE");
   } catch (err) {
-    return {
-      success: false,
-      message: extractErrorMessage(err),
-      data: null,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -337,22 +288,9 @@ export async function createCourtBooking(payload) {
   try {
     const res = await http.post("/api/bookings", payload);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_CREATED",
-      code: res?.data?.code || null,
-    };
+    return buildSuccess(res, "BOOKING_CREATED");
   } catch (err) {
-    const error = extractError(err);
-
-    return {
-      success: false,
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      status: error.status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -363,17 +301,9 @@ export async function getBookingSessionDetails(bookingItemId) {
   try {
     const res = await http.get(`/api/booking-items/${bookingItemId}/session`);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_SESSION_FETCHED",
-    };
+    return buildSuccess(res, "BOOKING_SESSION_FETCHED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -381,20 +311,9 @@ export async function getFindPlayerSessions(params = {}) {
   try {
     const res = await http.get("/api/booking-items/find-player", { params });
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "FIND_PLAYER_SESSIONS_FETCHED",
-    };
+    return buildSuccess(res, "FIND_PLAYER_SESSIONS_FETCHED");
   } catch (err) {
-    return {
-      success: false,
-      data: { items: [], total: 0, page: 1, size: 12 },
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, { items: [], total: 0, page: 1, size: 12 });
   }
 }
 
@@ -402,20 +321,9 @@ export async function publishBookingSession(bookingItemId) {
   try {
     const res = await http.post(`/api/booking-items/${bookingItemId}/publish`);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_SESSION_PUBLISHED",
-    };
+    return buildSuccess(res, "BOOKING_SESSION_PUBLISHED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -423,26 +331,15 @@ export async function unpublishBookingSession(bookingItemId) {
   try {
     const res = await http.post(`/api/booking-items/${bookingItemId}/unpublish`);
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_SESSION_UNPUBLISHED",
-    };
+    return buildSuccess(res, "BOOKING_SESSION_UNPUBLISHED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
 /**
  * PATCH /api/booking-items/{bookingItemId}/player-config
- * payload = { actorUserId, targetPlayerCount, lockPlayerCount }
+ * payload = { targetPlayerCount, lockPlayerCount }
  */
 export async function updateBookingItemPlayerConfig(bookingItemId, payload) {
   try {
@@ -454,18 +351,9 @@ export async function updateBookingItemPlayerConfig(bookingItemId, payload) {
       }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PLAYER_CONFIG_UPDATED",
-    };
+    return buildSuccess(res, "BOOKING_PLAYER_CONFIG_UPDATED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -480,17 +368,9 @@ export async function createBookingInvite(bookingItemId, payload) {
       payload
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_INVITE_CREATED",
-    };
+    return buildSuccess(res, "BOOKING_INVITE_CREATED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -501,21 +381,9 @@ export async function createPublicJoinRequest(bookingItemId, payload = {}) {
       payload
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_JOIN_REQUEST_CREATED",
-    };
+    return buildSuccess(res, "BOOKING_JOIN_REQUEST_CREATED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -530,17 +398,9 @@ export async function cancelBookingInvite(inviteId, reason) {
       { reason }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message: res?.data?.message || res?.data?.code || "BOOKING_INVITE_CANCELLED",
-    };
+    return buildSuccess(res, "BOOKING_INVITE_CANCELLED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -551,21 +411,9 @@ export async function respondBookingInvite(inviteId, action) {
       { action }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_INVITE_RESPONDED",
-    };
+    return buildSuccess(res, "BOOKING_INVITE_RESPONDED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -575,21 +423,9 @@ export async function confirmBookingParticipation(participationId) {
       `/api/booking-items/participations/${participationId}/confirm`
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PARTICIPATION_CONFIRMED",
-    };
+    return buildSuccess(res, "BOOKING_PARTICIPATION_CONFIRMED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -600,21 +436,9 @@ export async function rejectBookingParticipation(participationId, reason) {
       { reason }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PARTICIPATION_REJECTED",
-    };
+    return buildSuccess(res, "BOOKING_PARTICIPATION_REJECTED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -625,21 +449,9 @@ export async function cancelBookingParticipation(participationId, reason) {
       { reason }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PARTICIPATION_CANCELLED",
-    };
+    return buildSuccess(res, "BOOKING_PARTICIPATION_CANCELLED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -650,21 +462,9 @@ export async function selfRejectBookingParticipation(participationId, reason) {
       { reason }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PARTICIPATION_SELF_REJECTED",
-    };
+    return buildSuccess(res, "BOOKING_PARTICIPATION_SELF_REJECTED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
@@ -675,47 +475,32 @@ export async function selfCancelBookingParticipation(participationId, reason) {
       { reason }
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "BOOKING_PARTICIPATION_SELF_CANCELLED",
-    };
+    return buildSuccess(res, "BOOKING_PARTICIPATION_SELF_CANCELLED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
 
-export async function createParticipationSharePaymentUrl(participationId) {
+/**
+ * POST /api/payments/participations/{participationId}/share/create
+ */
+export async function createParticipationSharePayment(participationId) {
   try {
     const res = await http.post(
       `/api/payments/participations/${participationId}/share/create`
     );
 
-    return {
-      success: true,
-      data: unwrapDetails(res?.data),
-      message:
-        res?.data?.message || res?.data?.code || "PARTICIPATION_SHARE_PAYMENT_CREATED",
-    };
+    return buildSuccess(res, "PARTICIPATION_SHARE_PAYMENT_CREATED");
   } catch (err) {
-    return {
-      success: false,
-      data: null,
-      message: extractErrorMessage(err),
-      code: extractError(err).code,
-      details: extractError(err).details,
-      status: extractError(err).status,
-    };
+    return buildFailure(err, null);
   }
 }
+
+/**
+ * Backward-compatible alias
+ */
+export const createParticipationSharePaymentUrl =
+  createParticipationSharePayment;
 
 export async function searchUsers(keyword) {
   try {
@@ -723,19 +508,10 @@ export async function searchUsers(keyword) {
       params: { keyword },
     });
 
-    const details = unwrapDetails(res?.data);
-    const items = Array.isArray(details) ? details : details?.items || [];
-
-    return {
-      success: true,
-      data: items,
-      message: res?.data?.message || res?.data?.code || "USERS_SEARCHED",
-    };
+    return buildSuccess(res, "USERS_SEARCHED", (details) =>
+      Array.isArray(details) ? details : details?.items || []
+    );
   } catch (err) {
-    return {
-      success: false,
-      data: [],
-      message: extractErrorMessage(err),
-    };
+    return buildFailure(err, []);
   }
 }

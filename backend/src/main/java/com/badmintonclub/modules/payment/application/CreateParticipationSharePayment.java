@@ -74,9 +74,12 @@ public class CreateParticipationSharePayment {
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, shareAmount)) {
             invite.setSharePaymentStatus(PaymentStatus.PENDING);
             bookingInviteRepository.save(invite);
-            throw new BadRequestException(
-                    "SHARE_PAYMENT_IN_PROGRESS",
-                    "A share payment is still being processed. Please wait a moment and check the current payment result before retrying."
+
+            return buildResponse(
+                    invite,
+                    shareAmount,
+                    existingPendingTxn.getPaymentUrl(),
+                    existingPendingTxn.getTxnRef()
             );
         }
 

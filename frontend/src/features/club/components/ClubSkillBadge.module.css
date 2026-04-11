@@ -1,0 +1,36 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.allLevels {
+  background: #e8f7ee;
+  color: #1f9d55;
+}
+
+.beginner {
+  background: #e8f7ee;
+  color: #22a34a;
+}
+
+.beginnerIntermediate {
+  background: #eefcf1;
+  color: #33a968;
+}
+
+.intermediate {
+  background: #ebf5ff;
+  color: #2563eb;
+}
+
+.advanced {
+  background: #fff4e5;
+  color: #d97706;
+}

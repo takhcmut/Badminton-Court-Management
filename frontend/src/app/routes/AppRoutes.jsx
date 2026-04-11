@@ -15,10 +15,17 @@ import { RoleRoute } from "./RoleRoute";
 import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
 import { ForgotPasswordPage } from "../../features/auth/pages/AuthPage";
 import BookingConfirmationPage from "../../features/booking/pages/BookingConfirmationPage";
+import BookingConfirmedPage from "../../features/booking/pages/BookingConfirmedPage";
 import MyBookingsPage from "../../features/booking/pages/MyBookingsPage";
 import SessionDetailsPage from "../../features/booking/pages/SessionDetailPage";
 import FindPlayersPage from "../../features/booking/pages/FindPlayersPage";
 import { VnpayReturnPage } from "../../features/payment/pages/VnpayReturnPage";
+import { ExploreClubsPage } from "../../features/club/pages/ExploreClubsPage";
+import { ClubDetailPage } from "../../features/club/pages/ClubDetailPage";
+import ClubAddPage from "../../features/club/pages/ClubAddPage";
+import ClubEditPage from "../../features/club/pages/ClubEditPage";
+import { MyClubsPage } from "../../features/club/pages/MyClubsPage";
+import { ClubManagementPage } from "../../features/club/pages/ClubManagementPage";
 
 export function AppRoutes() {
   const { loggedIn, roles } = useAuthSession();
@@ -97,9 +104,44 @@ export function AppRoutes() {
       />
 
       <Route path="/confirm-booking" element={<BookingConfirmationPage />} />
+      <Route path="/booking-confirmed" element={<BookingConfirmedPage />} />
       <Route path="/my-bookings" element={<MyBookingsPage />} />
       <Route path="/find-players" element={<FindPlayersPage />} />
       <Route path="/booking-session/:bookingItemId" element={<SessionDetailsPage />} />
+      <Route path="/clubs" element={<ExploreClubsPage />} />
+      <Route path="/clubs/:clubId" element={<ClubDetailPage />} />
+      <Route
+        path="/my-clubs"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <MyClubsPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/clubs/new"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ClubAddPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/clubs/:clubId/edit"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ClubEditPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/clubs/:clubId/manage"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ClubManagementPage />
+          </RoleRoute>
+        }
+      />
       <Route path="/payment/vnpay/return" element={<VnpayReturnPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="*" element={<Navigate to={homePath} replace />} />
