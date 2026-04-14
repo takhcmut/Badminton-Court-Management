@@ -116,11 +116,18 @@ export default function BookingConfirmedPage() {
   );
 
   const isPaid = confirmation?.paymentStatus === "PAID";
+  const isUnpaid = confirmation?.paymentStatus === "UNPAID";
   const isPending = confirmation?.paymentStatus === "PENDING";
 
-  const pageTitle = isPaid ? "Payment Confirmed" : "Payment Pending";
+  const pageTitle = isPaid
+    ? "Payment Confirmed"
+    : isUnpaid
+    ? "Booking Created"
+    : "Payment Pending";
   const pageSubtitle = isPaid
     ? "Your booking has been confirmed successfully."
+    : isUnpaid
+    ? "Your booking was created, but the VNPay payment link is not available right now. You can review it from My Bookings."
     : "Your booking was created. Please complete payment via VNPay to finish confirmation.";
 
   const handleDownloadReceipt = () => {
@@ -160,7 +167,7 @@ export default function BookingConfirmedPage() {
       return;
     }
 
-    window.location.href = confirmation.paymentUrl;
+    window.location.replace(confirmation.paymentUrl);
   };
 
   if (!confirmation) {
@@ -177,7 +184,7 @@ export default function BookingConfirmedPage() {
             <button
               type="button"
               className={styles.primaryButton}
-              onClick={() => navigate("/my-bookings")}
+              onClick={() => navigate("/my-bookings", { replace: true })}
             >
               View My Bookings
             </button>
@@ -315,23 +322,24 @@ export default function BookingConfirmedPage() {
               <button
                 type="button"
                 className={styles.primaryButton}
-                onClick={() => navigate("/my-bookings")}
+                onClick={() => navigate("/my-bookings", { replace: true })}
               >
                 View My Bookings
               </button>
             )}
 
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() =>
-                navigate(
-                  confirmation?.court?.id
-                    ? `/courts/${confirmation.court.id}`
-                    : "/courts"
-                )
-              }
-            >
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() =>
+                  navigate(
+                    confirmation?.court?.id
+                      ? `/courts/${confirmation.court.id}`
+                      : "/courts",
+                    { replace: true }
+                  )
+                }
+              >
               Book Another Court
             </button>
           </div>

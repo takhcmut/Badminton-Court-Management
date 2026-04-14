@@ -39,7 +39,7 @@ public class CreateDepositPaymentService {
 
     @Transactional
     public CreateDepositPaymentResponse execute(CreateDepositPaymentRequest request, String clientIp) {
-        BookingItemEntity item = bookingItemRepository.findById(request.getBookingItemId())
+        BookingItemEntity item = bookingItemRepository.findByIdForUpdate(request.getBookingItemId())
                 .orElseThrow(() -> new NotFoundException("BOOKING_ITEM_NOT_FOUND", "Booking item not found"));
 
         BookingItemRepresentativeEntity representative = bookingItemRepresentativeRepository
@@ -74,13 +74,13 @@ public class CreateDepositPaymentService {
         OffsetDateTime now = OffsetDateTime.now();
 
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, depositAmount)) {
-        return CreateDepositPaymentResponse.builder()
-                .bookingItemId(item.getId())
-                .depositAmount(depositAmountDecimal)
-                .paymentUrl(existingPendingTxn.getPaymentUrl())
-                .txnRef(existingPendingTxn.getTxnRef())
-                .expiredAt(expiredAt)
-                .build();
+            return CreateDepositPaymentResponse.builder()
+                    .bookingItemId(item.getId())
+                    .depositAmount(depositAmountDecimal)
+                    .paymentUrl(existingPendingTxn.getPaymentUrl())
+                    .txnRef(existingPendingTxn.getTxnRef())
+                    .expiredAt(expiredAt)
+                    .build();
         }
 
         String txnRef = "DP" + System.currentTimeMillis();
@@ -185,7 +185,8 @@ public class CreateDepositPaymentService {
             throw new BadRequestException("DEPOSIT_ALREADY_PAID", "Deposit has already been paid");
         }
 
-        if (item.getStatus() != BookingStatus.CONFIRMED) {
+        if (item.getStatus() != BookingStatus.CONFIRMED
+                && item.getStatus() != BookingStatus.PENDING) {
             throw new BadRequestException(
                     "INVALID_BOOKING_ITEM_STATUS",
                     "Booking item is not eligible for deposit payment"

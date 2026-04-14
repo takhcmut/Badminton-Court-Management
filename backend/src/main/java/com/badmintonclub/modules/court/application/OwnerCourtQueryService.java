@@ -38,6 +38,7 @@ public class OwnerCourtQueryService {
         String keyword,
         String city,
         String ward,
+        String district,
         String status,
         Pageable pageable
     ) {
@@ -46,6 +47,7 @@ public class OwnerCourtQueryService {
             keyword,
             city,
             ward,
+            district,
             status,
             pageable
         );

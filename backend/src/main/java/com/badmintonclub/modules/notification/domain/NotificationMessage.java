@@ -1,5 +1,7 @@
 package com.badmintonclub.modules.notification.domain;
 
+import java.util.UUID;
+
 import lombok.Builder;
 import lombok.Value;
 
@@ -10,4 +12,8 @@ public class NotificationMessage {
     String recipient;
     String subject;
     String content;
+    String type;
+    String actionUrl;
+    String sourceEventType;
+    UUID sourceAggregateId;
 }

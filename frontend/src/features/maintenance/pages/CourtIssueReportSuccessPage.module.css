@@ -1,0 +1,100 @@
+.page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8fafc 0%, #f5f7fb 100%);
+}
+
+.content {
+  width: min(900px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 34px 0 56px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 54px 28px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+}
+
+.iconWrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #dcfce7;
+}
+
+.icon {
+  width: 34px;
+  height: 34px;
+  color: #16a34a;
+}
+
+.title {
+  margin: 20px 0 0;
+  font-size: 2rem;
+  color: #0f172a;
+}
+
+.subtitle {
+  max-width: 580px;
+  margin: 14px 0 0;
+  color: #64748b;
+  line-height: 1.65;
+  font-size: 1.05rem;
+}
+
+.actions {
+  margin-top: 28px;
+  display: flex;
+  gap: 12px;
+}
+
+.primaryButton,
+.secondaryButton {
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border: none;
+  background: #2563eb;
+  color: #fff;
+}
+
+.secondaryButton {
+  border: 1px solid #d8e0ec;
+  background: #f8fafc;
+  color: #334155;
+}
+
+@media (max-width: 768px) {
+  .content {
+    width: calc(100% - 20px);
+    padding: 24px 0 40px;
+  }
+
+  .card {
+    padding: 40px 20px;
+    border-radius: 20px;
+  }
+
+  .actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    width: 100%;
+  }
+}

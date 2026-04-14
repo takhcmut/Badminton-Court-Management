@@ -29,12 +29,14 @@ import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.MyManagedCourtResponse;
+import com.badmintonclub.common.response.OwnerCourtDashboardSummaryResponse;
 import com.badmintonclub.common.response.PagedResponse;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;
 import com.badmintonclub.modules.court.application.GetMyManagedCourt;
+import com.badmintonclub.modules.court.application.OwnerCourtDashboardService;
 import com.badmintonclub.modules.court.application.OwnerCourtQueryService;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.mapper.CourtMapper;
@@ -61,6 +63,9 @@ public class CourtController {
 
     @Autowired
     private GetMyManagedCourt getMyManagedCourt;
+
+    @Autowired
+    private OwnerCourtDashboardService ownerCourtDashboardService;
 
     @Autowired
     private CurrentUserFacade currentUserFacade;
@@ -173,6 +178,7 @@ public class CourtController {
                         request.getKeyword(),
                         request.getCity(),
                         request.getWard(),
+                        request.getDistrict(),
                         request.getStatus(),
                         pageable
                 ))
@@ -195,10 +201,20 @@ public class CourtController {
                         request.getKeyword(),
                         request.getCity(),
                         request.getWard(),
+                        request.getDistrict(),
                         request.getStatus(),
                         pageable
                 ))
                 .build();
+    }
+
+    @GetMapping("/my/dashboard-summary")
+    public ApiResponse<OwnerCourtDashboardSummaryResponse> getMyDashboardSummary() {
+        return ApiResponse.<OwnerCourtDashboardSummaryResponse>builder()
+            .code(HttpStatus.OK.toString())
+            .status(HttpStatus.OK)
+            .details(ownerCourtDashboardService.getMySummary())
+            .build();
     }
 
     @GetMapping("/my/{courtId}")

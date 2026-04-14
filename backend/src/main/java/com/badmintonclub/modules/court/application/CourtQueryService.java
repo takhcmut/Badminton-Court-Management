@@ -23,6 +23,7 @@ import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
+import com.badmintonclub.modules.booking.application.BookingBlockingService;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
@@ -49,6 +50,7 @@ public class CourtQueryService {
     private final CourtReviewRepository courtReviewRepository;
     private final BookingOrderRepository bookingOrderRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final BookingBlockingService bookingBlockingService;
 
     public CourtQueryService(
         CourtRepository courtRepository,
@@ -56,7 +58,8 @@ public class CourtQueryService {
         CourtPricingRuleRepository courtPricingRuleRepository,
         CourtReviewRepository courtReviewRepository,
         BookingOrderRepository bookingOrderRepository,
-        CurrentUserFacade currentUserFacade
+        CurrentUserFacade currentUserFacade,
+        BookingBlockingService bookingBlockingService
     ) {
         this.courtRepository = courtRepository;
         this.courtScheduleRepository = courtScheduleRepository;
@@ -64,6 +67,7 @@ public class CourtQueryService {
         this.courtReviewRepository = courtReviewRepository;
         this.bookingOrderRepository = bookingOrderRepository;
         this.currentUserFacade = currentUserFacade;
+        this.bookingBlockingService = bookingBlockingService;
     }
 
     public CourtDetailResponse getCourtDetail(UUID courtId) {
@@ -167,11 +171,14 @@ public class CourtQueryService {
             List.of(
                 BookingStatus.PENDING,
                 BookingStatus.CONFIRMED,
+                BookingStatus.CHECKED_IN,
                 BookingStatus.IN_PLAY
             )
         );
 
-        bookings.sort(Comparator.comparing(BookingItemEntity::getStartTime)
+        List<BookingItemEntity> blockingBookings = bookingBlockingService.filterBlocking(bookings);
+
+        blockingBookings.sort(Comparator.comparing(BookingItemEntity::getStartTime)
             .thenComparing(BookingItemEntity::getEndTime));
 
         UUID currentUserId = currentUserFacade.getCurrentUserIdOrNull();
@@ -189,7 +196,8 @@ public class CourtQueryService {
             OffsetDateTime slotStart = date.atTime(cursor).atZone(VN_ZONE).toOffsetDateTime();
             OffsetDateTime slotEnd = date.atTime(end).atZone(VN_ZONE).toOffsetDateTime();
 
-            while (index < bookings.size() && !bookings.get(index).getEndTime().isAfter(slotStart)) {
+            while (index < blockingBookings.size()
+                && !blockingBookings.get(index).getEndTime().isAfter(slotStart)) {
                 index++;
             }
 
@@ -197,8 +205,8 @@ public class CourtQueryService {
             String status = "AVAILABLE";
             boolean bookedByCurrentUser = false;
 
-            if (index < bookings.size()) {
-                BookingItemEntity booking = bookings.get(index);
+            if (index < blockingBookings.size()) {
+                BookingItemEntity booking = blockingBookings.get(index);
 
                 boolean overlap =
                     slotStart.isBefore(booking.getEndTime()) &&
@@ -207,10 +215,12 @@ public class CourtQueryService {
                 if (overlap) {
                     status = booking.getStatus() == BookingStatus.IN_PLAY ? "IN_PROGRESS" : "BOOKED";
 
-                    UUID bookedByUserId = extractBookedByUserId(booking);
-                    bookedByCurrentUser = currentUserId != null
-                        && bookedByUserId != null
-                        && bookedByUserId.equals(currentUserId);
+                    if (booking.getStatus() != BookingStatus.PENDING) {
+                        UUID bookedByUserId = extractBookedByUserId(booking);
+                        bookedByCurrentUser = currentUserId != null
+                            && bookedByUserId != null
+                            && bookedByUserId.equals(currentUserId);
+                    }
                 }
             }
 

@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
@@ -15,6 +17,11 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.badmintonclub.modules.club.domain.model.ClubJoinApprovalMode;
 
 @Entity
 @Table(name = "clubs", schema = "app")
@@ -47,6 +54,12 @@ public class ClubEntity {
 
     @Column(name = "skill_level", length = 60)
     private String skillLevel;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "join_approval_mode", nullable = false, columnDefinition = "app.club_join_approval_mode")
+    @Builder.Default
+    private ClubJoinApprovalMode joinApprovalMode = ClubJoinApprovalMode.MANUAL;
 
     @Column(name = "schedule_text", length = 255)
     private String scheduleText;
@@ -84,6 +97,9 @@ public class ClubEntity {
         }
         if (isActive == null) {
             isActive = true;
+        }
+        if (joinApprovalMode == null) {
+            joinApprovalMode = ClubJoinApprovalMode.MANUAL;
         }
     }
 

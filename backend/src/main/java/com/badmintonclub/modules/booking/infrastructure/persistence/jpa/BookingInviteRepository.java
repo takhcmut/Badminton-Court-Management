@@ -88,6 +88,17 @@ public interface BookingInviteRepository extends JpaRepository<BookingInviteEnti
     @Query("""
         select bi
         from BookingInviteEntity bi
+        join fetch bi.bookingItem item
+        join fetch item.court
+        join fetch bi.invitedUser
+        join fetch bi.invitedByUser
+        where bi.id = :inviteId
+    """)
+    Optional<BookingInviteEntity> findNotificationViewById(@Param("inviteId") UUID inviteId);
+
+    @Query("""
+        select bi
+        from BookingInviteEntity bi
         where bi.status = :status
           and bi.cancelledAt is null
           and bi.paymentDueAt is not null

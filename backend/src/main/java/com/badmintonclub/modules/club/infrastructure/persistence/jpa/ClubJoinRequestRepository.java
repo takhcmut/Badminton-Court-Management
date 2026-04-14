@@ -20,6 +20,8 @@ public interface ClubJoinRequestRepository extends JpaRepository<ClubJoinRequest
 
     Optional<ClubJoinRequestEntity> findByIdAndClubId(UUID id, UUID clubId);
 
+    List<ClubJoinRequestEntity> findByClubIdAndStatus(UUID clubId, ClubJoinRequestStatus status);
+
     long countByClubIdAndStatus(UUID clubId, ClubJoinRequestStatus status);
 
     @Query(value = """

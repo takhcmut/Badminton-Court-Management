@@ -24,4 +24,7 @@ public class RegisterRequest {
     // FE is sending "USER" or "OWNER"
     @NotBlank(message = "Account type is required")
     private String accountType;
+
+    @Size(max = 60, message = "Skill level must be <= 60 characters")
+    private String skillLevel;
 }

@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, LogOut } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, ChevronDown } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import styles from "./CourtHeader.module.css";
 import {
   clearAuthSession,
-  getCurrentUser,
 } from "../../auth/utils/authStorage";
+import { useAuthSession } from "../../../shared/hooks/useAuthSession";
+import { useHeaderOverlay } from "./header/useHeaderOverlay";
+import { NotificationDropdown } from "./header/NotificationDropdown";
+import { ProfileDropdown } from "./header/ProfileDropdown";
+import { useNotificationCenter } from "../../notification/hooks/useNotificationCenter";
 
 const NAV_ITEMS = [
   {
@@ -34,6 +38,12 @@ const CLUB_DROPDOWN_ITEMS = [
   { key: "create", label: "Create Club", path: "/clubs/new" },
 ];
 
+const OWNER_MANAGE_ITEMS = [
+  { key: "courts", label: "My courts", path: "/owner/courts" },
+  { key: "schedule", label: "Schedule", path: "/owner/courts/schedule" },
+  { key: "reports", label: "Issue Reports", path: "/owner/reports" },
+];
+
 const MAIN_NAV_ITEMS = [
   { key: "courts", label: "Courts", path: "/courts" },
   { key: "bookings", label: "My Bookings", path: "/my-bookings" },
@@ -55,10 +65,28 @@ function hasAnyRole(userRoles = [], allow = []) {
 function inferActiveRole(pathname, items) {
   const match = items.find((r) => {
     if (!r.path) return false;
-    return pathname === r.path || pathname.startsWith(`${r.path}/`);
+    return isPathActive(pathname, r.path);
   });
 
   return match?.key ?? items[0]?.key ?? "PLAYER";
+}
+
+function normalizePath(path) {
+  const raw = String(path || "").trim();
+  if (!raw) return "/";
+  if (raw === "/") return raw;
+  return raw.endsWith("/") ? raw.slice(0, -1) : raw;
+}
+
+function isPathActive(pathname, targetPath, { exact = false } = {}) {
+  const current = normalizePath(pathname);
+  const target = normalizePath(targetPath);
+
+  if (exact) {
+    return current === target;
+  }
+
+  return current === target || current.startsWith(`${target}/`);
 }
 
 function getDisplayName(user) {
@@ -70,14 +98,28 @@ function getRoleSubtitle(roles = []) {
 
   if (normalized.includes("ADMIN")) return "Owner Admin";
   if (normalized.includes("STAFF")) return "Staff";
-  if (normalized.includes("GUEST_PLAYER")) return "Guest Player";
+  if (normalized.includes("GUEST_PLAYER")) return "Free Player";
   if (normalized.includes("CLUB_LEADER")) return "Club Leader";
   if (normalized.includes("CLUB_MEMBER")) return "Club Member";
 
   return normalized[0] || "User";
 }
 
+function getInitials(name) {
+  const safe = String(name || "").trim();
+  if (!safe) return "U";
+
+  const parts = safe.split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 function inferNavSection(pathname) {
+  if (pathname.startsWith("/owner") || pathname.startsWith("/staff")) {
+    return null;
+  }
+
   if (
     pathname.startsWith("/my-bookings") ||
     pathname.startsWith("/confirm-booking") ||
@@ -106,14 +148,18 @@ export function CourtHeader({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const dropdownRef = useRef(null);
-
-  const [clubsOpen, setClubsOpen] = useState(false);
-
-  const user = getCurrentUser();
-  const userRoles = normalizeRoles(user?.roles || []);
+  const [activeOverlay, setActiveOverlay] = useState(null);
+  const { user, roles } = useAuthSession();
+  const userRoles = normalizeRoles(roles || user?.roles || []);
+  const { items: notifications, unreadCount, markAllAsRead, markAsRead } = useNotificationCenter(
+    user?.id || user?.userId
+  );
 
   const visibleItems = NAV_ITEMS.filter((item) => hasAnyRole(userRoles, item.allowRoles));
+  const clubsOverlay = useHeaderOverlay("clubs", activeOverlay, setActiveOverlay);
+  const manageOverlay = useHeaderOverlay("manage", activeOverlay, setActiveOverlay);
+  const notificationsOverlay = useHeaderOverlay("notifications", activeOverlay, setActiveOverlay);
+  const profileOverlay = useHeaderOverlay("profile", activeOverlay, setActiveOverlay);
 
   const activeRole =
     value ??
@@ -127,53 +173,43 @@ export function CourtHeader({
     return {
       name: getDisplayName(user),
       subtitle: getRoleSubtitle(userRoles),
+      initials: getInitials(getDisplayName(user)),
     };
   }, [user, userRoles]);
 
-  const activeNavSection = navSection ?? inferNavSection(location.pathname);
+  const manageActive = OWNER_MANAGE_ITEMS.some((item) => isPathActive(location.pathname, item.path));
+  const inferredNavSection = navSection ?? inferNavSection(location.pathname);
+  const activeNavSection = manageActive ? null : inferredNavSection;
+  const showManageMenu = userRoles.includes("ADMIN");
 
   useEffect(() => {
-    setClubsOpen(false);
+    setActiveOverlay(null);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!clubsOpen) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (dropdownRef.current?.contains(event.target)) return;
-      setClubsOpen(false);
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setClubsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [clubsOpen]);
 
   const go = (path) => {
     if (!path) return;
 
     if (location.pathname === path) {
-      setClubsOpen(false);
+      setActiveOverlay(null);
       return;
     }
 
     navigate(path);
-    setClubsOpen(false);
+    setActiveOverlay(null);
   };
 
   const handleLogout = () => {
     clearAuthSession();
+    setActiveOverlay(null);
     navigate("/login", { replace: true });
+  };
+
+  const handleSelectNotification = async (item) => {
+    await markAsRead(item.id);
+    setActiveOverlay(null);
+    if (item.href) {
+      navigate(item.href);
+    }
   };
 
   return (
@@ -206,33 +242,35 @@ export function CourtHeader({
 
               if (item.children?.length) {
                 const activeChild = item.children.some((child) => {
-                  return (
-                    location.pathname === child.path ||
-                    location.pathname.startsWith(`${child.path}/`)
-                  );
+                  return isPathActive(location.pathname, child.path);
                 });
 
                 return (
-                  <div key={item.key} ref={dropdownRef} className={styles.dropdownWrap}>
+                  <div
+                    key={item.key}
+                    ref={clubsOverlay.containerRef}
+                    className={styles.dropdownWrap}
+                    {...clubsOverlay.wrapperProps}
+                  >
                     <button
                       type="button"
                       className={`${styles.mainNavLink} ${styles.dropdownTrigger} ${
                         active ? styles.mainNavLinkActive : ""
                       }`}
-                      onClick={() => setClubsOpen((prev) => !prev)}
-                      aria-expanded={clubsOpen}
+                      onClick={clubsOverlay.toggle}
+                      aria-expanded={clubsOverlay.isOpen}
                       aria-haspopup="menu"
                     >
                       <span>{item.label}</span>
                       <ChevronDown
                         className={`${styles.mainNavCaret} ${
-                          clubsOpen ? styles.mainNavCaretOpen : ""
+                          clubsOverlay.isOpen ? styles.mainNavCaretOpen : ""
                         }`}
                         aria-hidden="true"
                       />
                     </button>
 
-                    {clubsOpen ? (
+                    {clubsOverlay.isOpen ? (
                       <div className={styles.dropdownMenu} role="menu" aria-label="Clubs menu">
                         {item.children.map((child) => (
                           <button
@@ -240,8 +278,7 @@ export function CourtHeader({
                             type="button"
                             className={`${styles.dropdownItem} ${
                               activeChild &&
-                              (location.pathname === child.path ||
-                                location.pathname.startsWith(`${child.path}/`))
+                              isPathActive(location.pathname, child.path)
                                 ? styles.dropdownItemActive
                                 : ""
                             }`}
@@ -267,40 +304,54 @@ export function CourtHeader({
                 </Link>
               );
             })}
+
+            {showManageMenu ? (
+              <div
+                ref={manageOverlay.containerRef}
+                className={styles.dropdownWrap}
+                {...manageOverlay.wrapperProps}
+              >
+                <button
+                  type="button"
+                  className={`${styles.manageTrigger} ${
+                    manageActive ? styles.manageTriggerActive : ""
+                  } ${manageOverlay.isOpen ? styles.manageTriggerOpen : ""}`}
+                  onClick={manageOverlay.toggle}
+                  aria-expanded={manageOverlay.isOpen}
+                  aria-haspopup="menu"
+                >
+                  <span>Manage</span>
+                  <ChevronDown
+                    className={`${styles.mainNavCaret} ${manageOverlay.isOpen ? styles.mainNavCaretOpen : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {manageOverlay.isOpen ? (
+                  <div className={`${styles.dropdownMenu} ${styles.manageMenu}`} role="menu" aria-label="Manage menu">
+                    {OWNER_MANAGE_ITEMS.map((item) => {
+                      const isActive = isPathActive(location.pathname, item.path);
+
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          className={`${styles.dropdownItem} ${isActive ? styles.dropdownItemActive : ""}`}
+                          onClick={() => go(item.path)}
+                          role="menuitem"
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </nav>
         ) : null}
 
         <div className={styles.rightSection}>
-          {showProfile ? (
-            <div className={styles.profileActions}>
-              <div className={styles.userBox}>
-                <div className={styles.userName}>{profile.name}</div>
-                <div className={styles.userRole}>{profile.subtitle}</div>
-              </div>
-
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label="Notifications"
-                title="Notifications"
-                onClick={() => {}}
-              >
-                <Bell size={18} strokeWidth={2} />
-                <span className={styles.notificationDot} aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                className={styles.logoutButton}
-                onClick={handleLogout}
-                aria-label="Logout"
-                title="Logout"
-              >
-                <LogOut size={18} strokeWidth={2} />
-              </button>
-            </div>
-          ) : null}
-
           <nav className={styles.roleTabs} role="tablist" aria-label="Role switch">
             {visibleItems.map((r) => (
               <button
@@ -319,6 +370,67 @@ export function CourtHeader({
               </button>
             ))}
           </nav>
+
+          {showProfile ? (
+            <div className={styles.profileActions}>
+              <div
+                ref={notificationsOverlay.containerRef}
+                className={styles.dropdownWrap}
+                {...notificationsOverlay.wrapperProps}
+              >
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Notifications"
+                  title="Notifications"
+                  onClick={notificationsOverlay.toggle}
+                >
+                  <Bell size={18} strokeWidth={2} />
+                  {unreadCount > 0 ? (
+                    <span className={styles.notificationBadge} aria-hidden="true">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  ) : null}
+                </button>
+
+                {notificationsOverlay.isOpen ? (
+                  <NotificationDropdown
+                    items={notifications}
+                    unreadCount={unreadCount}
+                    onMarkAllAsRead={markAllAsRead}
+                    onSelect={handleSelectNotification}
+                    onClose={notificationsOverlay.close}
+                  />
+                ) : null}
+              </div>
+
+              <div
+                ref={profileOverlay.containerRef}
+                className={styles.dropdownWrap}
+                {...profileOverlay.wrapperProps}
+              >
+                <button
+                  type="button"
+                  className={styles.profileTrigger}
+                  onClick={profileOverlay.toggle}
+                  aria-label="Profile menu"
+                  aria-expanded={profileOverlay.isOpen}
+                  aria-haspopup="menu"
+                >
+                  <span className={styles.profileAvatar}>{profile.initials}</span>
+                </button>
+
+                {profileOverlay.isOpen ? (
+                  <ProfileDropdown
+                    profile={profile}
+                    onProfile={() => go("/profile")}
+                    onMyBookings={() => go("/my-bookings")}
+                    onLogout={handleLogout}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </header>

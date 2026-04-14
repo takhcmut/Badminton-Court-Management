@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { FaLocationDot, FaStar } from "react-icons/fa6";
 import styles from "../pages/CourtListPage.module.css";
 import { formatVndCompact } from "../../../shared/utils/formatters";
+import { getCourtImageUrl } from "../../../shared/utils/media";
 
 const AMENITY_LABELS = [
   { key: "air_conditioned", label: "Air Conditioned" },
@@ -74,7 +75,7 @@ function getStatusMeta(status) {
 }
 
 export function CourtCard({ court, onBook }) {
-  const photoUrl = court?.coverPhotoUrl;
+  const photoUrl = getCourtImageUrl(court?.coverPhotoUrl || court?.imageUrl);
   const tags = useMemo(() => buildTags(court?.amenities), [court?.amenities]);
   const priceDisplay = useMemo(() => getPriceDisplay(court), [court]);
 
@@ -92,10 +93,7 @@ export function CourtCard({ court, onBook }) {
     <article className={styles.card}>
       <div className={styles.cardImgWrapper}>
         <img
-          src={
-            photoUrl ||
-            "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?q=80&w=1600&auto=format&fit=crop"
-          }
+          src={photoUrl}
           alt={court?.name || "Court"}
           className={styles.cardImg}
           loading="lazy"

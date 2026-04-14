@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { Container } from "../../../shared/components/Container";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { CourtFooter } from "../../court/components/CourtFooter";
@@ -332,8 +332,11 @@ export function StaffCourtBookingsPage() {
   });
 
   const [settlementResult, setSettlementResult] = useState(null);
+  const settlementSubmittingRef = useRef(false);
+  const [settlementSubmitting, setSettlementSubmitting] = useState(false);
 
   const closeSettlementModal = () => {
+    if (settlementSubmittingRef.current) return;
     setSettlementModal({
       open: false,
       bookingItemId: "",
@@ -341,6 +344,8 @@ export function StaffCourtBookingsPage() {
       finalAmount: "",
     });
     setSettlementResult(null);
+    settlementSubmittingRef.current = false;
+    setSettlementSubmitting(false);
   };
 
   const closeCheckinModal = () => {
@@ -694,6 +699,8 @@ export function StaffCourtBookingsPage() {
     }
 
     setSettlementResult(null);
+    settlementSubmittingRef.current = false;
+    setSettlementSubmitting(false);
     setSettlementModal({
       open: true,
       bookingItemId: booking?.bookingItemId || "",
@@ -705,6 +712,18 @@ export function StaffCourtBookingsPage() {
 
   async function handleConfirmSettlement() {
     try {
+      if (settlementSubmittingRef.current) {
+        return;
+      }
+
+      if (settlementResult?.settlementStatus === "COMPLETED") {
+        return;
+      }
+
+      if (settlementResult?.settlementStatus === "PENDING_PAYMENT") {
+        return;
+      }
+
       const bookingItemId = settlementModal.bookingItemId;
       const finalAmount = Number(settlementModal.finalAmount || 0);
       const booking = items.find(
@@ -732,6 +751,8 @@ export function StaffCourtBookingsPage() {
         return;
       }
 
+      settlementSubmittingRef.current = true;
+      setSettlementSubmitting(true);
       setProcessingId(bookingItemId);
       setError("");
       setSuccessMessage("");
@@ -765,6 +786,8 @@ export function StaffCourtBookingsPage() {
       setError(message);
       showToast("error", message);
     } finally {
+      settlementSubmittingRef.current = false;
+      setSettlementSubmitting(false);
       setProcessingId("");
     }
   }
@@ -951,6 +974,7 @@ export function StaffCourtBookingsPage() {
                   type="button"
                   className={styles.closeButton}
                   onClick={closeSettlementModal}
+                  disabled={settlementSubmitting}
                 >
                   ×
                 </button>
@@ -980,11 +1004,20 @@ export function StaffCourtBookingsPage() {
                 <button
                   type="button"
                   className={styles.primaryButton}
-                  disabled={processingId === settlementModal.bookingItemId}
+                  disabled={
+                    settlementSubmitting ||
+                    processingId === settlementModal.bookingItemId ||
+                    settlementResult?.settlementStatus === "COMPLETED" ||
+                    settlementResult?.settlementStatus === "PENDING_PAYMENT"
+                  }
                   onClick={handleConfirmSettlement}
                 >
-                  {processingId === settlementModal.bookingItemId
+                  {settlementSubmitting || processingId === settlementModal.bookingItemId
                     ? "Processing..."
+                    : settlementResult?.settlementStatus === "COMPLETED"
+                    ? "Settlement Completed"
+                    : settlementResult?.settlementStatus === "PENDING_PAYMENT"
+                    ? "Payment Link Ready"
                     : "Confirm Settlement"}
                 </button>
               </div>

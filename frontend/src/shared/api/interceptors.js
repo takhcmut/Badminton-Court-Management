@@ -28,7 +28,7 @@ export function attachInterceptors(http) {
           currentPath === "/login" || currentPath === "/register";
 
         if (!isAuthPage) {
-          window.location.href = "/login";
+          window.location.replace("/login");
         }
       }
 

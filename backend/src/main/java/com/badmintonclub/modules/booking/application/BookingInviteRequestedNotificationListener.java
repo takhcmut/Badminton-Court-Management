@@ -44,8 +44,12 @@ public class BookingInviteRequestedNotificationListener implements DomainEventLi
         notificationSender.send(NotificationMessage.builder()
                 .channel("SYSTEM")
                 .recipient(recipient)
+                .type(isPublicJoin ? "social" : "booking")
                 .subject(subject)
                 .content(content)
+                .actionUrl(isPublicJoin ? "/booking-session/" + event.bookingItemId() : "/my-bookings")
+                .sourceEventType(event.eventType())
+                .sourceAggregateId(event.aggregateId())
                 .build());
     }
 }

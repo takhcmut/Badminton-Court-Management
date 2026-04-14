@@ -29,6 +29,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final Set<String> ALLOWED_SKILL_LEVELS = Set.of(
+            "All Levels",
+            "Beginner",
+            "Beginner-Intermediate",
+            "Intermediate",
+            "Advanced"
+    );
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -43,10 +51,12 @@ public class AuthService {
         }
 
         GlobalRole role = mapAccountType(request.getAccountType());
+        String skillLevel = canonicalSkillLevel(request.getSkillLevel(), role);
 
         UserEntity user = UserEntity.builder()
                 .email(email)
                 .fullName(request.getFullName().trim())
+                .skillLevel(skillLevel)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .status(UserStatus.ACTIVE)
                 .build();
@@ -185,6 +195,7 @@ public class AuthService {
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
+                .skillLevel(user.getSkillLevel())
                 .roles(roles)
                 .build();
     }
@@ -200,5 +211,23 @@ public class AuthService {
             case "CLUB_MEMBER" -> GlobalRole.CLUB_MEMBER;
             default -> throw new BadRequestException("400", "Invalid account type");
         };
+    }
+
+    private String canonicalSkillLevel(String rawSkillLevel, GlobalRole role) {
+        String trimmed = rawSkillLevel == null ? "" : rawSkillLevel.trim();
+        if (trimmed.isEmpty()) {
+            return isPlayerLikeRole(role) ? "Beginner" : null;
+        }
+
+        return ALLOWED_SKILL_LEVELS.stream()
+            .filter(option -> option.equalsIgnoreCase(trimmed))
+            .findFirst()
+            .orElseThrow(() -> new BadRequestException("400", "Invalid skill level"));
+    }
+
+    private boolean isPlayerLikeRole(GlobalRole role) {
+        return role == GlobalRole.GUEST_PLAYER
+            || role == GlobalRole.CLUB_MEMBER
+            || role == GlobalRole.CLUB_LEADER;
     }
 }

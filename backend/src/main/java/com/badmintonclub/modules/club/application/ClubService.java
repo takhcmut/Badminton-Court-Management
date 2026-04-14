@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.badmintonclub.common.event.DomainEventBus;
 import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.exception.ConflictException;
 import com.badmintonclub.common.exception.NotFoundException;
@@ -33,8 +34,11 @@ import com.badmintonclub.common.response.club.ClubMemberResponse;
 import com.badmintonclub.common.response.club.ClubSummaryResponse;
 import com.badmintonclub.common.response.club.ClubViewerPermissionsResponse;
 import com.badmintonclub.common.response.club.MyClubsResponse;
+import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.club.domain.event.ClubJoinRequestApprovedEvent;
 import com.badmintonclub.modules.club.domain.model.ClubInvitationStatus;
+import com.badmintonclub.modules.club.domain.model.ClubJoinApprovalMode;
 import com.badmintonclub.modules.club.domain.model.ClubJoinRequestStatus;
 import com.badmintonclub.modules.club.domain.model.ClubMemberRole;
 import com.badmintonclub.modules.club.infrastructure.persistence.entity.ClubEntity;
@@ -49,6 +53,8 @@ import com.badmintonclub.modules.club.infrastructure.persistence.projection.Club
 import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubJoinRequestViewProjection;
 import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubMemberViewProjection;
 import com.badmintonclub.modules.club.infrastructure.persistence.projection.ClubSummaryProjection;
+import com.badmintonclub.modules.notification.domain.NotificationMessage;
+import com.badmintonclub.modules.notification.provider.NotificationSender;
 
 import lombok.RequiredArgsConstructor;
 
@@ -74,6 +80,8 @@ public class ClubService {
     private final ClubAccessService clubAccessService;
     private final ClubRoleSyncService clubRoleSyncService;
     private final UserRepository userRepository;
+    private final DomainEventBus domainEventBus;
+    private final NotificationSender notificationSender;
 
     @Transactional(readOnly = true)
     public PagedResponse<ClubSummaryResponse> searchExploreClubs(
@@ -150,10 +158,16 @@ public class ClubService {
             .map(this::toJoinRequestResponse)
             .toList();
 
+        List<UUID> pendingInvitationUserIds = clubInvitationRepository.findInvitedUserIdsByClubIdAndStatus(
+            clubId,
+            ClubInvitationStatus.INVITED
+        );
+
         return ClubManagementResponse.builder()
             .club(buildClubDetail(club, currentUserId))
             .pendingJoinRequestCount(joinRequests.size())
             .joinRequests(joinRequests)
+            .pendingInvitationUserIds(pendingInvitationUserIds)
             .build();
     }
 
@@ -164,6 +178,8 @@ public class ClubService {
             throw new BadRequestException("400", "Invalid skill level");
         }
 
+        ClubJoinApprovalMode joinApprovalMode = resolveJoinApprovalMode(request.getJoinApprovalMode(), true);
+
         ClubEntity club = ClubEntity.builder()
             .name(trimToNull(request.getName()))
             .description(trimToNull(request.getDescription()))
@@ -171,6 +187,7 @@ public class ClubService {
             .city(trimToNull(request.getCity()))
             .district(trimToNull(request.getDistrict()))
             .skillLevel(skillLevel)
+            .joinApprovalMode(joinApprovalMode)
             .scheduleText(trimToNull(request.getScheduleText()))
             .contactInfo(trimToNull(request.getContactInfo()))
             .clubRules(trimToNull(request.getClubRules()))
@@ -201,17 +218,30 @@ public class ClubService {
             throw new NotFoundException("404", "Club not found with id: " + clubId);
         }
 
+        ClubJoinApprovalMode previousJoinApprovalMode = club.getJoinApprovalMode();
+        ClubJoinApprovalMode nextJoinApprovalMode = resolveJoinApprovalMode(request.getJoinApprovalMode(), false);
+
         club.setName(trimToNull(request.getName()));
         club.setDescription(trimToNull(request.getDescription()));
         club.setCity(trimToNull(request.getCity()));
         club.setDistrict(trimToNull(request.getDistrict()));
         club.setSkillLevel(skillLevel);
+        if (nextJoinApprovalMode != null) {
+            club.setJoinApprovalMode(nextJoinApprovalMode);
+        }
         club.setScheduleText(trimToNull(request.getScheduleText()));
         club.setContactInfo(trimToNull(request.getContactInfo()));
         club.setClubRules(trimToNull(request.getClubRules()));
         club.setImageUrl(trimToNull(request.getImageUrl()));
 
-        return buildClubDetail(clubRepository.save(club), currentUserId);
+        ClubEntity savedClub = clubRepository.save(club);
+
+        if (savedClub.getJoinApprovalMode() != ClubJoinApprovalMode.MANUAL
+            && previousJoinApprovalMode != savedClub.getJoinApprovalMode()) {
+            autoApproveEligiblePendingJoinRequests(savedClub, currentUserId);
+        }
+
+        return buildClubDetail(savedClub, currentUserId);
     }
 
     @Transactional
@@ -273,9 +303,35 @@ public class ClubService {
                 .build());
 
         entity.setMessage(trimToNull(request != null ? request.getMessage() : null));
-        entity.setStatus(ClubJoinRequestStatus.PENDING);
         entity.setReviewedBy(null);
         entity.setReviewedAt(null);
+
+        ClubJoinApprovalMode approvalMode = club.getJoinApprovalMode() == null
+            ? ClubJoinApprovalMode.MANUAL
+            : club.getJoinApprovalMode();
+
+        if (approvalMode == ClubJoinApprovalMode.AUTO_APPROVE_ALL
+            || shouldAutoApproveBySkill(club, currentUserId, approvalMode)) {
+            OffsetDateTime now = OffsetDateTime.now();
+            upsertActiveMember(clubId, currentUserId, ClubMemberRole.MEMBER);
+            entity.setStatus(ClubJoinRequestStatus.APPROVED);
+            entity.setReviewedBy(club.getLeaderUserId());
+            entity.setReviewedAt(now);
+
+            ClubJoinRequestEntity saved = clubJoinRequestRepository.save(entity);
+            clubRoleSyncService.syncClubRoles(currentUserId);
+            domainEventBus.publish(new ClubJoinRequestApprovedEvent(
+                saved.getId(),
+                club.getId(),
+                club.getName(),
+                saved.getUserId(),
+                club.getLeaderUserId(),
+                now
+            ));
+            return toJoinRequestResponse(saved);
+        }
+
+        entity.setStatus(ClubJoinRequestStatus.PENDING);
 
         return toJoinRequestResponse(clubJoinRequestRepository.save(entity));
     }
@@ -284,6 +340,7 @@ public class ClubService {
     public ClubJoinRequestResponse approveJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
         upsertActiveMember(clubId, joinRequest.getUserId(), ClubMemberRole.MEMBER);
         joinRequest.setStatus(ClubJoinRequestStatus.APPROVED);
@@ -292,6 +349,14 @@ public class ClubService {
 
         ClubJoinRequestEntity saved = clubJoinRequestRepository.save(joinRequest);
         clubRoleSyncService.syncClubRoles(joinRequest.getUserId());
+        domainEventBus.publish(new ClubJoinRequestApprovedEvent(
+            saved.getId(),
+            club.getId(),
+            club.getName(),
+            saved.getUserId(),
+            currentUserId,
+            OffsetDateTime.now()
+        ));
         return toJoinRequestResponse(saved);
     }
 
@@ -340,7 +405,9 @@ public class ClubService {
         invitation.setStatus(ClubInvitationStatus.INVITED);
         invitation.setRespondedAt(null);
 
-        return toInvitationResponse(clubInvitationRepository.save(invitation), club);
+        ClubInvitationEntity savedInvitation = clubInvitationRepository.save(invitation);
+        sendClubInvitationNotification(savedInvitation, club);
+        return toInvitationResponse(savedInvitation, club);
     }
 
     @Transactional
@@ -469,6 +536,7 @@ public class ClubService {
             .district(club.getDistrict())
             .locationText(buildLocationText(club))
             .skillLevel(club.getSkillLevel())
+            .joinApprovalMode(club.getJoinApprovalMode() == null ? ClubJoinApprovalMode.MANUAL.name() : club.getJoinApprovalMode().name())
             .scheduleText(club.getScheduleText())
             .contactInfo(club.getContactInfo())
             .clubRules(club.getClubRules())
@@ -709,6 +777,23 @@ public class ClubService {
         return (first + last).toUpperCase(Locale.ENGLISH);
     }
 
+    private void sendClubInvitationNotification(ClubInvitationEntity invitation, ClubEntity club) {
+        if (invitation == null || invitation.getInvitedUserId() == null || club == null) {
+            return;
+        }
+
+        notificationSender.send(NotificationMessage.builder()
+            .channel("IN_APP")
+            .recipient(invitation.getInvitedUserId().toString())
+            .type("club_invitation")
+            .subject("New club invitation")
+            .content("You have been invited to join " + club.getName() + ".")
+            .actionUrl("/my-clubs")
+            .sourceEventType("CLUB_INVITATION_CREATED")
+            .sourceAggregateId(invitation.getId())
+            .build());
+    }
+
     private String canonicalSkillLevel(String raw) {
         String trimmed = trimToNull(raw);
         if (trimmed == null) {
@@ -719,6 +804,96 @@ public class ClubService {
             .filter(option -> option.equalsIgnoreCase(trimmed))
             .findFirst()
             .orElse(null);
+    }
+
+    private ClubJoinApprovalMode resolveJoinApprovalMode(String raw, boolean useDefaultWhenBlank) {
+        String trimmed = trimToNull(raw);
+        if (trimmed == null) {
+            return useDefaultWhenBlank ? ClubJoinApprovalMode.MANUAL : null;
+        }
+
+        try {
+            return ClubJoinApprovalMode.valueOf(trimmed.toUpperCase(Locale.ENGLISH));
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("400", "Invalid join approval mode");
+        }
+    }
+
+    private void autoApproveEligiblePendingJoinRequests(ClubEntity club, UUID reviewerUserId) {
+        OffsetDateTime now = OffsetDateTime.now();
+        List<ClubJoinRequestEntity> pendingRequests =
+            clubJoinRequestRepository.findByClubIdAndStatus(club.getId(), ClubJoinRequestStatus.PENDING);
+
+        for (ClubJoinRequestEntity pendingRequest : pendingRequests) {
+            if (!shouldAutoApproveRequest(club, pendingRequest.getUserId())) {
+                continue;
+            }
+
+            upsertActiveMember(club.getId(), pendingRequest.getUserId(), ClubMemberRole.MEMBER);
+            pendingRequest.setStatus(ClubJoinRequestStatus.APPROVED);
+            pendingRequest.setReviewedBy(reviewerUserId);
+            pendingRequest.setReviewedAt(now);
+
+            ClubJoinRequestEntity saved = clubJoinRequestRepository.save(pendingRequest);
+            clubRoleSyncService.syncClubRoles(saved.getUserId());
+            domainEventBus.publish(new ClubJoinRequestApprovedEvent(
+                saved.getId(),
+                club.getId(),
+                club.getName(),
+                saved.getUserId(),
+                reviewerUserId,
+                now
+            ));
+        }
+    }
+
+    private boolean shouldAutoApproveRequest(ClubEntity club, UUID userId) {
+        ClubJoinApprovalMode approvalMode = club.getJoinApprovalMode() == null
+            ? ClubJoinApprovalMode.MANUAL
+            : club.getJoinApprovalMode();
+
+        if (approvalMode == ClubJoinApprovalMode.AUTO_APPROVE_ALL) {
+            return true;
+        }
+
+        return shouldAutoApproveBySkill(club, userId, approvalMode);
+    }
+
+    private boolean shouldAutoApproveBySkill(ClubEntity club, UUID userId, ClubJoinApprovalMode approvalMode) {
+        if (approvalMode != ClubJoinApprovalMode.AUTO_APPROVE_BY_SKILL || userId == null) {
+            return false;
+        }
+
+        String minimumSkillLevel = canonicalSkillLevel(club.getSkillLevel());
+        if (minimumSkillLevel == null || "All Levels".equalsIgnoreCase(minimumSkillLevel)) {
+            return true;
+        }
+
+        UserEntity user = userRepository.findById(userId)
+            .orElseThrow(() -> new NotFoundException("404", "User not found"));
+
+        String userSkillLevel = canonicalSkillLevel(user.getSkillLevel());
+        if (userSkillLevel == null) {
+            return false;
+        }
+
+        return skillLevelRank(userSkillLevel) >= skillLevelRank(minimumSkillLevel);
+    }
+
+    private int skillLevelRank(String skillLevel) {
+        String normalized = canonicalSkillLevel(skillLevel);
+        if (normalized == null) {
+            return -1;
+        }
+
+        return switch (normalized) {
+            case "All Levels" -> 0;
+            case "Beginner" -> 1;
+            case "Beginner-Intermediate" -> 2;
+            case "Intermediate" -> 3;
+            case "Advanced" -> 4;
+            default -> -1;
+        };
     }
 
     private String trimToNull(String value) {

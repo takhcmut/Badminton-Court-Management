@@ -54,4 +54,15 @@ public interface ClubInvitationRepository extends JpaRepository<ClubInvitationEn
         @Param("userId") UUID userId,
         @Param("status") ClubInvitationStatus status
     );
+
+    @Query(value = """
+        select ci.invited_user_id
+        from app.club_invitations ci
+        where ci.club_id = :clubId
+          and ci.status = cast(:#{#status.name()} as app.club_invitation_status)
+        """, nativeQuery = true)
+    List<UUID> findInvitedUserIdsByClubIdAndStatus(
+        @Param("clubId") UUID clubId,
+        @Param("status") ClubInvitationStatus status
+    );
 }

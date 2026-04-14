@@ -39,4 +39,16 @@ public class BookingItemQueryService {
                 )
         );
     }
+
+    public List<UUID> findExpiredPendingItemIds(OffsetDateTime cutoff) {
+        return bookingItemRepository.findExpiredPendingItemIds(
+                cutoff,
+                BookingStatus.PENDING,
+                List.of(
+                        BookingOrderStatus.PENDING,
+                        BookingOrderStatus.CONFIRMED,
+                        BookingOrderStatus.PARTIAL
+                )
+        );
+    }
 }

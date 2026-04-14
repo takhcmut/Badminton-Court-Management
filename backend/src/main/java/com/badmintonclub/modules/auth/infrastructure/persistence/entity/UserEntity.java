@@ -51,6 +51,9 @@ public class UserEntity {
     @Column(name = "full_name", length = 150)
     private String fullName;
 
+    @Column(name = "skill_level", length = 60)
+    private String skillLevel;
+
     @Column(name = "password_hash", nullable = false, columnDefinition = "TEXT")
     private String passwordHash;
 

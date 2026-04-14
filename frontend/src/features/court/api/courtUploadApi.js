@@ -1,5 +1,6 @@
 import { http } from "../../../shared/api/http";
 import { extractErrorMessage, unwrapDetails } from "../../../shared/utils/courtApiHelper";
+import { normalizeStoredMediaPath } from "../../../shared/utils/media";
 
 export async function uploadCourtImage(file) {
   try {
@@ -13,7 +14,7 @@ export async function uploadCourtImage(file) {
       success: true,
       data: {
         ...details,
-        url: String(details?.url || ""),
+        url: normalizeStoredMediaPath(details?.url),
       },
     };
   } catch (err) {
