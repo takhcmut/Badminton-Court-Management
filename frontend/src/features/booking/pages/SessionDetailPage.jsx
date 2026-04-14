@@ -208,7 +208,7 @@ export default function SessionDetailsPage() {
     await runAction(`pay-${currentParticipation.participationId}`, async () => {
       const res = await createParticipationSharePaymentUrl(currentParticipation.participationId);
       if (!res?.success || !res?.data?.paymentUrl) throw new Error(res?.message || "Unable to create share payment.");
-      window.location.href = res.data.paymentUrl;
+      window.location.replace(res.data.paymentUrl);
     });
   }
 

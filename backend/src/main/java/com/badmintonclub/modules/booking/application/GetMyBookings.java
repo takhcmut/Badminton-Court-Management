@@ -83,9 +83,13 @@ public class GetMyBookings {
                                         || "CONFIRMED".equalsIgnoreCase(row.getStatus())
                         );
 
+        boolean statusEligibleForDeposit =
+                "CONFIRMED".equalsIgnoreCase(row.getStatus())
+                        || "PENDING".equalsIgnoreCase(row.getStatus());
+
         boolean canPayDeposit =
                 isRepresentative
-                        && "CONFIRMED".equalsIgnoreCase(row.getStatus())
+                        && statusEligibleForDeposit
                         && !isDepositExpired(depositExpiredAt, now)
                         && isPayablePaymentStatus(row.getPaymentStatus());
 

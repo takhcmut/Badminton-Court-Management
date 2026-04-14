@@ -159,9 +159,15 @@ export function ClubManagementPage() {
     return new Set((data?.club?.members || []).map((member) => member.userId));
   }, [data?.club?.members]);
 
+  const pendingInvitationUserIds = useMemo(() => {
+    return new Set(data?.pendingInvitationUserIds || []);
+  }, [data?.pendingInvitationUserIds]);
+
   const visibleInviteResults = useMemo(() => {
-    return (inviteResults || []).filter((item) => !existingMemberIds.has(item.id));
-  }, [inviteResults, existingMemberIds]);
+    return (inviteResults || []).filter((item) => {
+      return !existingMemberIds.has(item.id) && !pendingInvitationUserIds.has(item.id);
+    });
+  }, [inviteResults, existingMemberIds, pendingInvitationUserIds]);
 
   const handleApprove = async (request) => {
     setActionError("");

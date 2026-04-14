@@ -207,12 +207,13 @@ export default function BookingConfirmationPage() {
 
   const handleBack = () => {
     if (paymentSource?.returnTo) {
-      navigate(paymentSource.returnTo);
+      navigate(paymentSource.returnTo, { replace: true });
       return;
     }
 
     if (isCourtBookingFlow && paymentSource?.court?.id) {
       navigate(`/courts/${paymentSource.court.id}`, {
+        replace: true,
         state: {
           court: paymentSource.court,
           bookingDraft,
@@ -221,7 +222,7 @@ export default function BookingConfirmationPage() {
       return;
     }
 
-    navigate("/my-bookings");
+    navigate("/my-bookings", { replace: true });
   };
 
   const createPendingConfirmation = ({
@@ -230,6 +231,7 @@ export default function BookingConfirmationPage() {
     order = null,
     bookingItemId = null,
     paymentResult = null,
+    paymentStatus = "PENDING",
   }) => {
     return {
       flowType: source?.type || "UNKNOWN",
@@ -242,7 +244,7 @@ export default function BookingConfirmationPage() {
       totalSelectedCount:
         source?.totalSelectedCount || (source?.items || []).length || 0,
       customer,
-      paymentStatus: "PENDING",
+      paymentStatus,
       paymentMethod: "VNPAY",
       createdAt: new Date().toISOString(),
       paymentTxnRef: paymentResult?.data?.txnRef || null,
@@ -301,7 +303,7 @@ export default function BookingConfirmationPage() {
           serializeConfirmation(confirmation)
         );
 
-        window.location.href = paymentResult.data.paymentUrl;
+        window.location.replace(paymentResult.data.paymentUrl);
         return;
       }
 
@@ -335,7 +337,7 @@ export default function BookingConfirmationPage() {
           serializeConfirmation(confirmation)
         );
 
-        window.location.href = paymentResult.data.paymentUrl;
+        window.location.replace(paymentResult.data.paymentUrl);
         return;
       }
 
@@ -358,6 +360,24 @@ export default function BookingConfirmationPage() {
         const bookingResult = await createCourtBooking(payload);
 
         if (!bookingResult?.success || !bookingResult?.data) {
+          if (
+            bookingResult?.code === "BOOKING_CONFLICT" &&
+            paymentSource?.court?.id
+          ) {
+            navigate(`/courts/${paymentSource.court.id}`, {
+              replace: true,
+              state: {
+                court: paymentSource.court,
+                bookingDraft,
+                conflictedItems: bookingResult?.details?.conflictedItems || [],
+                conflictMessage:
+                  bookingResult?.message ||
+                  "Some selected slots are no longer available.",
+              },
+            });
+            return;
+          }
+
           setError(
             bookingResult?.message || "Unable to confirm this booking right now."
           );
@@ -381,8 +401,25 @@ export default function BookingConfirmationPage() {
         });
 
         if (!paymentResult?.success || !paymentResult?.data?.paymentUrl) {
-          setError(paymentResult?.message || "Unable to create VNPay payment.");
-          setSubmitting(false);
+          const confirmation = createPendingConfirmation({
+            source: paymentSource,
+            customer,
+            order: bookingResult.data,
+            bookingItemId,
+            paymentStatus: "UNPAID",
+          });
+
+          sessionStorage.setItem(
+            BOOKING_CONFIRMATION_STORAGE_KEY,
+            serializeConfirmation(confirmation)
+          );
+
+          navigate("/booking-confirmed", {
+            replace: true,
+            state: {
+              bookingConfirmed: confirmation,
+            },
+          });
           return;
         }
 
@@ -399,7 +436,7 @@ export default function BookingConfirmationPage() {
           serializeConfirmation(confirmation)
         );
 
-        window.location.href = paymentResult.data.paymentUrl;
+        window.location.replace(paymentResult.data.paymentUrl);
         return;
       }
 
@@ -424,7 +461,7 @@ export default function BookingConfirmationPage() {
             <button
               type="button"
               className={styles.primaryButton}
-              onClick={() => navigate("/courts")}
+              onClick={() => navigate("/courts", { replace: true })}
             >
               Back to Courts
             </button>

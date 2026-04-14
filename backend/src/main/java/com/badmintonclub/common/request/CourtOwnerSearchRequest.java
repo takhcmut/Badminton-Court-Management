@@ -11,25 +11,28 @@ import lombok.Setter;
 @Setter
 public class CourtOwnerSearchRequest {
 
-    @Size(max = 100, message = "keyword tối đa 100 ký tự")
+    @Size(max = 100, message = "keyword must be <= 100 characters")
     private String keyword;
 
-    @Size(max = 60, message = "city tối đa 60 ký tự")
+    @Size(max = 60, message = "city must be <= 60 characters")
     private String city;
 
-    @Size(max = 60, message = "ward tối đa 60 ký tự")
+    @Size(max = 60, message = "ward must be <= 60 characters")
     private String ward;
+
+    @Size(max = 60, message = "district must be <= 60 characters")
+    private String district;
 
     @Pattern(
         regexp = "^(ACTIVE|INACTIVE|MAINTENANCE)?$",
-        message = "status chỉ nhận: ACTIVE, INACTIVE, MAINTENANCE"
+        message = "status only accepts: ACTIVE, INACTIVE, MAINTENANCE"
     )
     private String status;
 
-    @Min(value = 0, message = "page phải >= 0")
+    @Min(value = 0, message = "page must be >= 0")
     private Integer page = 0;
 
-    @Min(value = 1, message = "size phải >= 1")
-    @Max(value = 100, message = "size tối đa 100")
+    @Min(value = 1, message = "size must be >= 1")
+    @Max(value = 100, message = "size must be <= 100")
     private Integer size = 10;
 }

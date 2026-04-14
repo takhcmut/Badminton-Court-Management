@@ -15,6 +15,7 @@ import com.badmintonclub.modules.booking.domain.model.BookingOrderStatus;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.projection.BookingItemOwnerProjection;
+import com.badmintonclub.modules.booking.infrastructure.persistence.projection.OwnerCourtBookingMetricsProjection;
 
 public interface BookingItemRepository extends JpaRepository<BookingItemEntity, UUID> {
 
@@ -75,6 +76,25 @@ public interface BookingItemRepository extends JpaRepository<BookingItemEntity, 
             @Param("toTime") OffsetDateTime toTime
     );
 
+    @Query(value = """
+        select
+            c.id as courtId,
+            count(*) filter (
+                where bi.cancelled_at is null
+                  and bi.status in ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PLAY')
+            ) as activeBookingCount,
+            coalesce(sum(case
+                when bi.cancelled_at is null and bi.status = 'COMPLETED' then bi.price
+                else 0
+            end), 0) as totalRevenue
+        from app.courts c
+        left join app.booking_items bi on bi.court_id = c.id
+        where c.owner_user_id = :ownerId
+          and c.deleted_at is null
+        group by c.id
+    """, nativeQuery = true)
+    List<OwnerCourtBookingMetricsProjection> findOwnerCourtMetrics(@Param("ownerId") UUID ownerId);
+
     @Query("""
         select bi.id
         from BookingItemEntity bi
@@ -128,5 +148,21 @@ public interface BookingItemRepository extends JpaRepository<BookingItemEntity, 
     boolean existsByBookingOrderIdAndStatus(
             @Param("bookingOrderId") UUID bookingOrderId,
             @Param("status") BookingStatus status
+    );
+
+    @Query("""
+        select bi.id
+        from BookingItemEntity bi
+        join bi.bookingOrder bo
+        where bi.status = :itemStatus
+          and bi.cancelledAt is null
+          and bi.createdAt <= :cutoff
+          and bo.cancelledAt is null
+          and bo.status in :orderStatuses
+    """)
+    List<UUID> findExpiredPendingItemIds(
+            @Param("cutoff") OffsetDateTime cutoff,
+            @Param("itemStatus") BookingStatus itemStatus,
+            @Param("orderStatuses") List<BookingOrderStatus> orderStatuses
     );
 }

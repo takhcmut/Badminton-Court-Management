@@ -54,6 +54,9 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
 
                 COALESCE(rv.avg_rating, 0)    AS avgRating,
                 COALESCE(rv.review_count, 0)  AS reviewCount,
+                COALESCE(bk.active_booking_count, 0) AS activeBookingCount,
+                COALESCE(bk.total_revenue, 0) AS totalRevenue,
+                COALESCE(ir.report_count, 0) AS reportCount,
 
                 sch.open_time_min             AS openTime,
                 sch.close_time_max            AS closeTime,
@@ -131,15 +134,37 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                 WHERE pr.court_id = c.id
             ) prs ON TRUE
 
+            LEFT JOIN LATERAL (
+                SELECT
+                    COUNT(*) FILTER (
+                        WHERE bi.cancelled_at IS NULL
+                          AND bi.status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PLAY')
+                    ) AS active_booking_count,
+                    COALESCE(SUM(CASE
+                        WHEN bi.cancelled_at IS NULL AND bi.status = 'COMPLETED' THEN bi.price
+                        ELSE 0
+                    END), 0) AS total_revenue
+                FROM app.booking_items bi
+                WHERE bi.court_id = c.id
+            ) bk ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT COUNT(*) AS report_count
+                FROM app.court_issue_reports cir
+                WHERE cir.court_id = c.id
+            ) ir ON TRUE
+
             WHERE c.owner_user_id = :ownerId
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.district, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
               ))
               AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
               AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:district), '') IS NULL OR LOWER(c.district) = LOWER(TRIM(:district)))
               AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
 
             ORDER BY c.created_at DESC, c.id DESC
@@ -152,10 +177,12 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(COALESCE(c.ward, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
+                    OR LOWER(COALESCE(c.district, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
               ))
               AND (NULLIF(TRIM(:city), '') IS NULL OR LOWER(c.city) = LOWER(TRIM(:city)))
               AND (NULLIF(TRIM(:ward), '') IS NULL OR LOWER(c.ward) = LOWER(TRIM(:ward)))
+              AND (NULLIF(TRIM(:district), '') IS NULL OR LOWER(c.district) = LOWER(TRIM(:district)))
               AND (NULLIF(TRIM(:status), '') IS NULL OR c.status = CAST(UPPER(TRIM(:status)) AS app.court_status))
             """,
         nativeQuery = true
@@ -165,6 +192,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         @Param("keyword") String keyword,
         @Param("city") String city,
         @Param("ward") String ward,
+        @Param("district") String district,
         @Param("status") String status,
         Pageable pageable
     );
@@ -370,6 +398,8 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         limit 1
         """, nativeQuery = true)
     Optional<MyManagedCourtProjection> findManagedCourtByOwnerId(@Param("ownerId") UUID ownerId);
+
+    long countByOwnerUserIdAndDeletedAtIsNull(UUID ownerUserId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Court c where c.id = :courtId")

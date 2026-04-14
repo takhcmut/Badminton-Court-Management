@@ -97,7 +97,7 @@ public class HandleVnpayReturn {
         }
 
         switch (type) {
-            case DEPOSIT -> handleDepositSuccess(txn);
+            case DEPOSIT -> handleDepositSuccess(txn, now);
             case INVITE_SHARE -> handleInviteShareSuccess(txn, now);
             case FINAL_CHARGE -> handleFinalChargeSuccess(txn);
             case REFUND -> {
@@ -130,14 +130,15 @@ public class HandleVnpayReturn {
         }
     }
 
-    private void handleDepositSuccess(PaymentTransactionEntity txn) {
+    private void handleDepositSuccess(PaymentTransactionEntity txn, OffsetDateTime now) {
         BookingItemEntity item = requireBookingItem(txn);
 
-        // Deposit thành công không đổi booking status.
-        // Chủ sân confirm rồi thì vẫn là CONFIRMED.
+        // Deposit success keeps CONFIRMED as-is. For pending-first flow, promote to CONFIRMED.
         if (item.getStatus() == BookingStatus.PENDING) {
-            // chặn trạng thái sai nếu flow cũ còn sót
             item.setStatus(BookingStatus.CONFIRMED);
+            if (item.getApprovedAt() == null) {
+                item.setApprovedAt(now);
+            }
         }
 
         recalculateBookingItemPaymentStatus(item);
@@ -146,7 +147,7 @@ public class HandleVnpayReturn {
     private void handleDepositFailure(PaymentTransactionEntity txn) {
         BookingItemEntity item = requireBookingItem(txn);
 
-        // Deposit fail => booking chưa đủ điều kiện payment
+        // Deposit failed => booking does not meet payment requirements.
         item.setPaymentStatus(PaymentStatus.FAILED);
         bookingItemRepository.save(item);
     }

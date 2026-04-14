@@ -26,6 +26,11 @@ import ClubAddPage from "../../features/club/pages/ClubAddPage";
 import ClubEditPage from "../../features/club/pages/ClubEditPage";
 import { MyClubsPage } from "../../features/club/pages/MyClubsPage";
 import { ClubManagementPage } from "../../features/club/pages/ClubManagementPage";
+import { ClubSettingsPage } from "../../features/club/pages/ClubSettingsPage";
+import { ReportCourtIssuePage } from "../../features/maintenance/pages/ReportCourtIssuePage";
+import { CourtIssueReportSuccessPage } from "../../features/maintenance/pages/CourtIssueReportSuccessPage";
+import { OwnerCourtIssueReportsPage } from "../../features/maintenance/pages/OwnerCourtIssueReportsPage";
+import { ProfilePage } from "../../features/profile/pages/ProfilePage";
 
 export function AppRoutes() {
   const { loggedIn, roles } = useAuthSession();
@@ -105,8 +110,23 @@ export function AppRoutes() {
 
       <Route path="/confirm-booking" element={<BookingConfirmationPage />} />
       <Route path="/booking-confirmed" element={<BookingConfirmedPage />} />
-      <Route path="/my-bookings" element={<MyBookingsPage />} />
+      <Route
+        path="/my-bookings"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <MyBookingsPage />
+          </RoleRoute>
+        }
+      />
       <Route path="/find-players" element={<FindPlayersPage />} />
+      <Route
+        path="/profile"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ProfilePage />
+          </RoleRoute>
+        }
+      />
       <Route path="/booking-session/:bookingItemId" element={<SessionDetailsPage />} />
       <Route path="/clubs" element={<ExploreClubsPage />} />
       <Route path="/clubs/:clubId" element={<ClubDetailPage />} />
@@ -139,6 +159,38 @@ export function AppRoutes() {
         element={
           <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <ClubManagementPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/clubs/:clubId/settings"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ClubSettingsPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/report-court-issue"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <ReportCourtIssuePage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/report-court-issue/success"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <CourtIssueReportSuccessPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/owner/reports"
+        element={
+          <RoleRoute allow={["ADMIN"]}>
+            <OwnerCourtIssueReportsPage />
           </RoleRoute>
         }
       />

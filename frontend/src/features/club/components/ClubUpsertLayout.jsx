@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Upload } from "lucide-react";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
+import { getClubImageUrl, normalizeStoredMediaPath } from "../../../shared/utils/media";
+import { ProvinceSelect } from "../../../shared/components/ProvinceSelect";
+import { useAdministrativeDivisions } from "../../../shared/hooks/useAdministrativeDivisions";
 import { SKILL_LEVEL_OPTIONS } from "./ClubSkillBadge";
 import styles from "./ClubUpsertLayout.module.css";
 
@@ -20,12 +23,20 @@ export function ClubUpsertLayout({
 }) {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const {
+    provinces,
+    loading: divisionLoading,
+    error: divisionError,
+    findProvinceCodeByName,
+    resolveProvinceName,
+  } = useAdministrativeDivisions();
 
   const [form, setForm] = useState({
     name: "",
     description: "",
     city: "",
     district: "",
+    provinceCode: "",
     skillLevel: "",
     scheduleText: "",
     contactInfo: "",
@@ -45,18 +56,54 @@ export function ClubUpsertLayout({
       description: initialValues?.description || "",
       city: initialValues?.city || "",
       district: initialValues?.district || "",
+      provinceCode: "",
       skillLevel: initialValues?.skillLevel || "",
       scheduleText: initialValues?.scheduleText || "",
       contactInfo: initialValues?.contactInfo || "",
       clubRules: initialValues?.clubRules || "",
-      imageUrl: initialValues?.imageUrl || "",
+      imageUrl: normalizeStoredMediaPath(initialValues?.imageUrl),
     });
   }, [initialValues]);
 
+  useEffect(() => {
+    if (!initialValues) return;
+    if (!provinces.length) return;
+    if (form.provinceCode) return;
+
+    const provinceCode = findProvinceCodeByName(initialValues?.city);
+
+    setForm((prev) => ({
+      ...prev,
+      provinceCode,
+      district: initialValues?.district || "",
+    }));
+  }, [
+    initialValues,
+    provinces,
+    form.provinceCode,
+    findProvinceCodeByName,
+  ]);
+
   const setField = (field) => (event) => {
     const value = event.target.value;
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => ({ ...prev, [field]: "" }));
+    setForm((prev) => {
+      if (field === "provinceCode") {
+        return {
+          ...prev,
+          provinceCode: value,
+          city: resolveProvinceName(value),
+          district: "",
+        };
+      }
+
+      return { ...prev, [field]: value };
+    });
+    setErrors((prev) => {
+      if (field === "provinceCode") {
+        return { ...prev, provinceCode: "", district: "" };
+      }
+      return { ...prev, [field]: "" };
+    });
     setSubmitError("");
   };
 
@@ -65,7 +112,7 @@ export function ClubUpsertLayout({
 
     if (!String(form.name || "").trim()) next.name = "Club name is required.";
     if (!String(form.description || "").trim()) next.description = "Description is required.";
-    if (!String(form.district || "").trim()) next.district = "District is required.";
+    if (!String(form.provinceCode || "").trim()) next.provinceCode = "Province is required.";
     if (!String(form.skillLevel || "").trim()) next.skillLevel = "Skill level is required.";
 
     return next;
@@ -84,7 +131,7 @@ export function ClubUpsertLayout({
       setUploading(true);
       const url = await uploadImage(file);
       if (url) {
-        setForm((prev) => ({ ...prev, imageUrl: url }));
+        setForm((prev) => ({ ...prev, imageUrl: normalizeStoredMediaPath(url) }));
       }
     } finally {
       setUploading(false);
@@ -104,13 +151,13 @@ export function ClubUpsertLayout({
     const payload = {
       name: form.name.trim(),
       description: form.description.trim(),
-      city: form.city.trim(),
+      city: resolveProvinceName(form.provinceCode),
       district: form.district.trim(),
       skillLevel: form.skillLevel.trim(),
       scheduleText: form.scheduleText.trim(),
       contactInfo: form.contactInfo.trim(),
       clubRules: form.clubRules.trim(),
-      imageUrl: form.imageUrl.trim(),
+      imageUrl: normalizeStoredMediaPath(form.imageUrl),
     };
 
     const result = await onSubmit?.(payload);
@@ -124,7 +171,6 @@ export function ClubUpsertLayout({
 
     await onSuccess?.(result?.data);
   };
-
   return (
     <div className={styles.page}>
       <CourtHeader showNavigation navSection="clubs" />
@@ -182,29 +228,34 @@ export function ClubUpsertLayout({
             </div>
 
             <div className={styles.gridTwo}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="club-city">
-                  Province
-                </label>
-                <input
-                  id="club-city"
-                  className={styles.input}
-                  value={form.city}
-                  onChange={setField("city")}
-                  placeholder="Ho Chi Minh City"
+              <ProvinceSelect
+                id="club-city"
+                label="Province"
+                required
+                value={form.provinceCode}
+                onChange={setField("provinceCode")}
+                options={provinces}
+                loading={divisionLoading}
+                error={errors.provinceCode || divisionError}
+                classNames={{
+                  field: styles.field,
+                  label: styles.label,
+                  control: styles.input,
+                  error: styles.error,
+                  required: styles.required,
+                  }}
                 />
-              </div>
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="club-district">
-                  District <span className={styles.required}>*</span>
+                  District
                 </label>
                 <input
                   id="club-district"
                   className={styles.input}
                   value={form.district}
                   onChange={setField("district")}
-                  placeholder="District 7"
+                  placeholder="Optional"
                 />
                 {errors.district ? <div className={styles.error}>{errors.district}</div> : null}
               </div>
@@ -303,11 +354,13 @@ export function ClubUpsertLayout({
                 onChange={handleFilePicked}
               />
 
-              {form.imageUrl ? (
-                <div className={styles.previewFrame}>
-                  <img className={styles.previewImage} src={form.imageUrl} alt="Club preview" />
-                </div>
-              ) : null}
+              <div className={styles.previewFrame}>
+                <img
+                  className={styles.previewImage}
+                  src={getClubImageUrl(form.imageUrl)}
+                  alt="Club preview"
+                />
+              </div>
             </div>
 
             {submitError ? <div className={styles.submitError}>{submitError}</div> : null}

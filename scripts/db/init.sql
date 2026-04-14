@@ -247,17 +247,7 @@ CREATE TABLE IF NOT EXISTS club_join_requests (
 
 CREATE INDEX IF NOT EXISTS idx_join_requests_status ON club_join_requests(status);
 
--- Ensure: Club leader exists as member with role LEADER
-CREATE OR REPLACE FUNCTION tg_clubs_add_leader_member()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO club_members(club_id, user_id, role, is_active)
-  VALUES (NEW.id, NEW.leader_user_id, 'LEADER', TRUE)
-  ON CONFLICT (club_id, user_id) DO UPDATE
-    SET role = 'LEADER', is_active = TRUE, updated_at = now();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+-- Leader membership is handled by the application service to avoid duplicate records.
 
 DO $$
 BEGIN
@@ -279,11 +269,6 @@ BEGIN
       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_clubs_add_leader_member') THEN
-    CREATE TRIGGER tg_clubs_add_leader_member
-      AFTER INSERT ON clubs
-      FOR EACH ROW EXECUTE FUNCTION tg_clubs_add_leader_member();
-  END IF;
 END $$;
 
 -- =========================================================

@@ -169,6 +169,7 @@ public class CourtService {
         String keyword,
         String city,
         String ward,
+        String district,
         String status,
         Pageable pageable
     ) {
@@ -177,6 +178,7 @@ public class CourtService {
             trimToNull(keyword),
             trimToNull(city),
             trimToNull(ward),
+            trimToNull(district),
             trimToNull(status),
             pageable
         );
@@ -211,6 +213,9 @@ public class CourtService {
 
             .rating(nvl(dto.getAvgRating(), 0.0))
             .totalReviews(nvl(dto.getReviewCount(), 0L))
+            .activeBookingCount(nvl(dto.getActiveBookingCount(), 0L))
+            .totalRevenue(nvl(dto.getTotalRevenue(), BigDecimal.ZERO))
+            .reportCount(nvl(dto.getReportCount(), 0L))
             .build()
         );
 

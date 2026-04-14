@@ -12,5 +12,6 @@ public class AuthUserResponse {
     private UUID id;
     private String email;
     private String fullName;
+    private String skillLevel;
     private Set<String> roles;
 }

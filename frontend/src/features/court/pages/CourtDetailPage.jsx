@@ -18,6 +18,7 @@ import { IconMail } from "../components/icons/IconMail";
 import { IconPhone } from "../components/icons/IconPhone";
 import { IconStar } from "../components/icons/IconStar";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
+import { getCourtImageUrl } from "../../../shared/utils/media";
 import styles from "./CourtDetailPage.module.css";
 
 const SLOT_STATUS_META = {
@@ -290,6 +291,10 @@ export function CourtDetailPage() {
 
   const stateCourt = location?.state?.court || null;
   const restoredBookingDraft = location?.state?.bookingDraft || null;
+  const conflictedItems = Array.isArray(location?.state?.conflictedItems)
+    ? location.state.conflictedItems
+    : [];
+  const conflictMessage = location?.state?.conflictMessage || "";
 
   const [days] = useState(() => buildDays());
   const [selectedDayKey, setSelectedDayKey] = useState("");
@@ -372,7 +377,20 @@ export function CourtDetailPage() {
         );
       });
 
-      setSelectedSlotsByDay(grouped);
+      const finalGrouped =
+        conflictedItems.length > 0
+          ? removeConflictedSelectedSlots(grouped, conflictedItems)
+          : grouped;
+
+      if (conflictedItems.length > 0) {
+        setBookingMessage("");
+        setBookingError(
+          conflictMessage ||
+            "Some selected slots are no longer available. Please review your selection."
+        );
+      }
+
+      setSelectedSlotsByDay(finalGrouped);
 
       const firstSelectedDay = Object.keys(grouped)[0];
       if (firstSelectedDay) {
@@ -391,7 +409,7 @@ export function CourtDetailPage() {
         note: restoredBookingDraft.bookingForm.note || "",
       }));
     }
-  }, [restoredBookingDraft, currentUserId, days]);
+  }, [restoredBookingDraft, currentUserId, days, conflictedItems, conflictMessage]);
 
   useEffect(() => {
     setBookingForm((prev) => ({
@@ -490,6 +508,11 @@ export function CourtDetailPage() {
   const smartSelectionText = useMemo(
     () => getSmartSelectionText(selectedFlatSlots),
     [selectedFlatSlots]
+  );
+
+  const heroImageUrl = useMemo(
+    () => getCourtImageUrl(court?.imageUrl),
+    [court?.imageUrl]
   );
 
   const handleSelectSlot = (slot) => {
@@ -627,7 +650,11 @@ export function CourtDetailPage() {
       <CourtHeader />
 
       <Container className={styles.container}>
-        <button type="button" className={styles.backLink} onClick={() => navigate(-1)}>
+        <button
+          type="button"
+          className={styles.backLink}
+          onClick={() => navigate("/courts", { replace: true })}
+        >
           <IconArrowLeft className={styles.backIcon} />
           <span>Back to courts</span>
         </button>
@@ -636,7 +663,7 @@ export function CourtDetailPage() {
           className={styles.hero}
           aria-label="Court hero image"
           style={{
-            backgroundImage: court?.imageUrl ? `url("${court.imageUrl}")` : "none",
+            backgroundImage: `url("${heroImageUrl}")`,
           }}
         />
 

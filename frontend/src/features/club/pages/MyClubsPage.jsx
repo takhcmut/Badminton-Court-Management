@@ -202,9 +202,9 @@ export function MyClubsPage() {
                         <button
                           type="button"
                           className={`${styles.iconButton} ${styles.iconButtonPrimary}`}
-                          onClick={() => navigate(`/clubs/${club.id}/manage`)}
-                          aria-label="Manage club"
-                          title="Manage club"
+                          onClick={() => navigate(`/clubs/${club.id}/settings`)}
+                          aria-label="Club settings"
+                          title="Club settings"
                         >
                           <Settings className={styles.icon} />
                         </button>

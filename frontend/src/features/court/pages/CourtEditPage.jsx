@@ -133,6 +133,7 @@ export default function CourtEditPage() {
 
         return up.data?.url || "";
       }}
+      allowStatusEdit
     />
   );
 }

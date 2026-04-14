@@ -279,7 +279,7 @@ export function VnpayReturnPage() {
                 <button
                   type="button"
                   className={styles.primaryButton}
-                  onClick={() => navigate("/my-bookings")}
+                  onClick={() => navigate("/my-bookings", { replace: true })}
                 >
                   View my bookings
                 </button>
@@ -287,9 +287,9 @@ export function VnpayReturnPage() {
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  onClick={() => navigate("/")}
+                  onClick={() => navigate("/courts", { replace: true })}
                 >
-                  Back to home
+                  Back to Courts
                 </button>
               </div>
             </>
