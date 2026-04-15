@@ -45,11 +45,8 @@ import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtPricingDetailResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.CourtSlotResponse;
-<<<<<<< HEAD
-import com.badmintonclub.modules.auth.application.CurrentUserFacade;
-=======
 import com.badmintonclub.common.response.PagedResponse;
->>>>>>> f8dd6bb (feat/club&fix)
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.court.application.CourtPricingService;
 import com.badmintonclub.modules.court.application.CourtQueryService;
 import com.badmintonclub.modules.court.application.CourtService;

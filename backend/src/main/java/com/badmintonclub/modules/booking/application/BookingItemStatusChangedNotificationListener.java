@@ -37,7 +37,7 @@ public class BookingItemStatusChangedNotificationListener implements DomainEvent
             return;
         }
 
-        BookingItemEntity item = bookingItemRepository.findById(event.itemId()).orElse(null);
+        BookingItemEntity item = bookingItemRepository.findByIdWithNotificationContext(event.itemId()).orElse(null);
         if (item == null || item.getBookingOrder() == null || item.getBookingOrder().getBookedByUser() == null) {
             return;
         }

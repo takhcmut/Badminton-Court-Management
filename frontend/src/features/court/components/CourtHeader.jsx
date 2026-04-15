@@ -360,11 +360,7 @@ export function CourtHeader({
                 className={`${styles.roleTab} ${activeRole === r.key ? styles.roleTabActive : ""}`}
                 onClick={() => go(r.path)}
                 disabled={!r.path || r.disabled}
-<<<<<<< HEAD
                 title={!r.path ? "No route available" : undefined}
-=======
-                title={!r.path ? "Route not available" : undefined}
->>>>>>> 756ed01 (feat/club&payment fix)
               >
                 {r.label}
               </button>

@@ -49,6 +49,7 @@ export function OwnerListPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const debouncedQuery = useDebounce(query, 250);
 
   useEffect(() => {
@@ -58,35 +59,47 @@ export function OwnerListPage() {
       setLoading(true);
       setError("");
 
-      const [courtResult, summaryResult] = await Promise.all([
-        getMyOwnerCourts({
-          keyword: debouncedQuery || undefined,
-          city: filters.city || undefined,
-          ward: filters.ward || undefined,
-          status: filters.status || undefined,
-          page: 0,
-          size: 24,
-        }),
-        getMyOwnerDashboardSummary(),
-      ]);
+      try {
+        const [courtResult, summaryResult] = await Promise.all([
+          getMyOwnerCourts({
+            keyword: debouncedQuery || undefined,
+            city: filters.city || undefined,
+            ward: filters.ward || undefined,
+            status: filters.status || undefined,
+            page: 0,
+            size: 24,
+          }),
+          getMyOwnerDashboardSummary(),
+        ]);
 
-      if (cancelled) return;
+        if (cancelled) return;
 
-      if (!courtResult?.success) {
-        setError(courtResult?.message || "Unable to load your courts.");
+        if (!courtResult?.success) {
+          setError(courtResult?.message || "Unable to load your courts.");
+          setCourts([]);
+        } else {
+          setCourts(Array.isArray(courtResult?.data?.items) ? courtResult.data.items.map(normalizeCourt) : []);
+        }
+
+        setSummary({
+          totalCourts: Number(summaryResult?.data?.totalCourts || 0),
+          activeBookings: Number(summaryResult?.data?.activeBookings || 0),
+          totalRevenue: Number(summaryResult?.data?.totalRevenue || 0),
+          totalReports: Number(summaryResult?.data?.totalReports || 0),
+        });
+      } catch (e) {
+        if (cancelled) return;
+        setError(e?.message || "Unable to load your courts.");
+        setCourts([]);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-
-      setCourts(Array.isArray(courtResult?.data?.items) ? courtResult.data.items.map(normalizeCourt) : []);
-      setSummary({
-        totalCourts: Number(summaryResult?.data?.totalCourts || 0),
-        activeBookings: Number(summaryResult?.data?.activeBookings || 0),
-        totalRevenue: summaryResult?.data?.totalRevenue || 0,
-        totalReports: Number(summaryResult?.data?.totalReports || 0),
-      });
-      setLoading(false);
     }
 
     loadData();
+
     return () => {
       cancelled = true;
     };
@@ -96,17 +109,22 @@ export function OwnerListPage() {
     let cancelled = false;
 
     async function loadFilterOptions() {
-      const result = await getCourtFilterOptions();
-      if (cancelled || !result?.success) return;
+      try {
+        const result = await getCourtFilterOptions();
+        if (cancelled || !result?.success) return;
 
-      setFilterOptions({
-        cities: Array.isArray(result.data?.cities) ? result.data.cities : [],
-        wardsByCity: result.data?.wardsByCity || {},
-        statuses: Array.isArray(result.data?.statuses) ? result.data.statuses : [],
-      });
+        setFilterOptions({
+          cities: Array.isArray(result.data?.cities) ? result.data.cities : [],
+          wardsByCity: result.data?.wardsByCity || {},
+          statuses: Array.isArray(result.data?.statuses) ? result.data.statuses : [],
+        });
+      } catch {
+        if (cancelled) return;
+      }
     }
 
     loadFilterOptions();
+
     return () => {
       cancelled = true;
     };
@@ -126,93 +144,33 @@ export function OwnerListPage() {
     const confirmed = window.confirm(`Delete "${court.name}"?`);
     if (!confirmed) return;
 
-    const result = await deleteCourt(court.id);
-    if (!result?.success) {
-      setError(result?.message || "Unable to delete this court.");
-      return;
-    }
+    setError("");
 
-    setCourts((current) => current.filter((item) => item.id !== court.id));
-    setSummary((current) => ({
-      ...current,
-      totalCourts: Math.max(0, current.totalCourts - 1),
-    }));
+    try {
+      const result = await deleteCourt(court.id);
+      if (!result?.success) {
+        setError(result?.message || "Unable to delete this court.");
+        return;
+      }
+
+      setCourts((current) => current.filter((item) => item.id !== court.id));
+      setSummary((current) => ({
+        ...current,
+        totalCourts: Math.max(0, Number(current.totalCourts || 0) - 1),
+      }));
+    } catch (e) {
+      setError(e?.message || "Unable to delete this court.");
+    }
   };
 
   const applyFilters = () => {
     setFilters(draftFilters);
   };
 
-<<<<<<< HEAD
-  const totalPages = Math.max(1, Math.ceil((pageData.total || 0) / limit));
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
-  const pageItems = useMemo(() => buildPageItems(page, totalPages), [page, totalPages]);
-
-  useEffect(() => {
-    if (!loading && !error && page > totalPages) setPage(totalPages);
-  }, [totalPages, loading, error, page]);
-
-  const stats = useMemo(() => {
-    const totalCourts = pageData.total || 0;
-    return { totalCourts, activeBookings: 0, revenueVnd: 0 };
-  }, [pageData.total]);
-
-  const onAddCourt = () => navigate("/owner/courts/new");
-
-  const onEdit = (court) => {
-    navigate(`/owner/courts/${court.id}/edit`, {
-      state: { initialValues: court.raw ?? court },
-    });
-  };
-
-  const onDelete = async (court) => {
-    const ok = window.confirm(`Delete court "${court.name}"?`);
-    if (!ok) return;
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await deleteCourt(court.id);
-      if (!res.success) throw new Error(res.message || "Delete failed");
-
-      const reload = await getCourtsForOwner(ownerId, queryParams);
-      if (!reload.success) throw new Error(reload.message || "Reload failed");
-
-      const mapped = (reload.data?.items || []).map(toOwnerRow);
-
-      setPageData({
-        items: mapped,
-        total: reload.data?.total ?? 0,
-        page: reload.data?.page ?? (queryParams.page ?? 0) + 1,
-        limit: reload.data?.limit ?? limit,
-      });
-    } catch (e) {
-      setError(e?.message || "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onManageSlots = (court) => {
-    navigate(`/owner/courts/${court.id}/pricing`);
-  };
-
-  const onViewBookings = (court) => {
-    navigate(`/owner/courts/${court.id}/bookings`, {
-      state: { court },
-    });
-  };
-
-  const onViewSchedule = () => {
-    navigate("/owner/courts/schedule");
-=======
   const clearFilters = () => {
-    const nextFilters = { city: "", ward: "", status: "" };
-    setDraftFilters(nextFilters);
-    setFilters(nextFilters);
->>>>>>> f8dd6bb (feat/club&fix)
+    const emptyFilters = { city: "", ward: "", status: "" };
+    setDraftFilters(emptyFilters);
+    setFilters(emptyFilters);
   };
 
   return (

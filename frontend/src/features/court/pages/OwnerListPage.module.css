@@ -35,7 +35,6 @@
   flex-wrap: wrap;
 }
 
-<<<<<<< HEAD
 .btnSchedule,
 .btnAdd{
   display:inline-flex;
@@ -165,17 +164,6 @@
 }
 
 .filterBtn {
-=======
-.reportButton,
-.scheduleButton,
-.addButton,
-.primaryButton,
-.secondaryButton,
-.filterToggle,
-.primaryWideButton,
-.outlineButton,
-.reportOutlineButton {
->>>>>>> f8dd6bb (feat/club&fix)
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -471,6 +459,85 @@
   gap: 12px;
   align-items: center;
   margin-top: 20px;
+}
+
+.filterBtn,
+.reportButton,
+.scheduleButton,
+.addButton,
+.filterToggle,
+.primaryButton,
+.secondaryButton,
+.primaryWideButton,
+.outlineButton,
+.reportOutlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.reportButton,
+.scheduleButton,
+.addButton {
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  color: #fff;
+}
+
+.reportButton {
+  background: #ea580c;
+}
+
+.scheduleButton {
+  background: #2563eb;
+  box-shadow: 0 10px 18px rgba(37, 99, 235, 0.18);
+}
+
+.scheduleButton:hover {
+  background: #1d4ed8;
+}
+
+.addButton {
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  box-shadow: 0 10px 18px rgba(22, 163, 74, 0.18);
+}
+
+.addButton:hover {
+  background: #15803d;
+}
+
+.filterToggle {
+  min-width: 132px;
+  height: 46px;
+  border: 1px solid #d8e0ec;
+  background: #fff;
+  color: #334155;
+}
+
+.primaryButton,
+.secondaryButton {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.primaryButton {
+  border: none;
+  background: #2563eb;
+  color: #fff;
+}
+
+.secondaryButton {
+  border: 1px solid #d8e0ec;
+  background: #fff;
+  color: #334155;
 }
 
 .primaryWideButton {

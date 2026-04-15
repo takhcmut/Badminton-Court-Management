@@ -133,15 +133,10 @@ public class HandleVnpayReturn {
     private void handleDepositSuccess(PaymentTransactionEntity txn, OffsetDateTime now) {
         BookingItemEntity item = requireBookingItem(txn);
 
-<<<<<<< HEAD
         // Successful deposit does not change booking status.
         // If court owner has confirmed, remains CONFIRMED.
         if (item.getStatus() == BookingStatus.PENDING) {
             // block incorrect status if old flow remains
-=======
-        // Deposit success keeps CONFIRMED as-is. For pending-first flow, promote to CONFIRMED.
-        if (item.getStatus() == BookingStatus.PENDING) {
->>>>>>> f8dd6bb (feat/club&fix)
             item.setStatus(BookingStatus.CONFIRMED);
             if (item.getApprovedAt() == null) {
                 item.setApprovedAt(now);

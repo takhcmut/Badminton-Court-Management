@@ -332,8 +332,9 @@ public class ClubService {
         }
 
         entity.setStatus(ClubJoinRequestStatus.PENDING);
-
-        return toJoinRequestResponse(clubJoinRequestRepository.save(entity));
+        ClubJoinRequestEntity savedRequest = clubJoinRequestRepository.save(entity);
+        sendClubJoinRequestNotification(savedRequest, club);
+        return toJoinRequestResponse(savedRequest);
     }
 
     @Transactional
@@ -392,13 +393,17 @@ public class ClubService {
         }
 
         ClubInvitationEntity invitation = clubInvitationRepository.findByClubIdAndInvitedUserId(clubId, targetUserId)
-            .orElseGet(() -> ClubInvitationEntity.builder()
+            .orElse(null);
+
+        if (invitation != null && invitation.getStatus() == ClubInvitationStatus.INVITED) {
+            throw new ConflictException("409", "User already has a pending invitation for this club");
+        }
+
+        if (invitation == null) {
+            invitation = ClubInvitationEntity.builder()
                 .clubId(clubId)
                 .invitedUserId(targetUserId)
-                .build());
-
-        if (invitation.getStatus() == ClubInvitationStatus.INVITED) {
-            throw new ConflictException("409", "User already has a pending invitation for this club");
+                .build();
         }
 
         invitation.setInvitedByUserId(currentUserId);
@@ -785,12 +790,34 @@ public class ClubService {
         notificationSender.send(NotificationMessage.builder()
             .channel("IN_APP")
             .recipient(invitation.getInvitedUserId().toString())
-            .type("club_invitation")
+            .type("club")
             .subject("New club invitation")
             .content("You have been invited to join " + club.getName() + ".")
             .actionUrl("/my-clubs")
             .sourceEventType("CLUB_INVITATION_CREATED")
             .sourceAggregateId(invitation.getId())
+            .build());
+    }
+
+    private void sendClubJoinRequestNotification(ClubJoinRequestEntity joinRequest, ClubEntity club) {
+        if (joinRequest == null || club == null || club.getLeaderUserId() == null) {
+            return;
+        }
+
+        UserEntity requester = userRepository.findById(joinRequest.getUserId()).orElse(null);
+        String requesterName = requester == null
+            ? "A player"
+            : Objects.requireNonNullElse(trimToNull(requester.getFullName()), trimToNull(requester.getEmail()));
+
+        notificationSender.send(NotificationMessage.builder()
+            .channel("IN_APP")
+            .recipient(club.getLeaderUserId().toString())
+            .type("club")
+            .subject("New club join request")
+            .content((requesterName == null ? "A player" : requesterName) + " requested to join " + club.getName() + ".")
+            .actionUrl("/clubs/" + club.getId() + "/manage")
+            .sourceEventType("CLUB_JOIN_REQUEST_CREATED")
+            .sourceAggregateId(joinRequest.getId())
             .build());
     }
 

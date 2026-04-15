@@ -33,10 +33,6 @@ public class CourtOwnerSearchRequest {
     private Integer page = 0;
 
     @Min(value = 1, message = "size must be >= 1")
-<<<<<<< HEAD
     @Max(value = 100, message = "size maximum 100")
-=======
-    @Max(value = 100, message = "size must be <= 100")
->>>>>>> f8dd6bb (feat/club&fix)
     private Integer size = 10;
 }

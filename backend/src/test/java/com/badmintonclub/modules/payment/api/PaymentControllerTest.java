@@ -72,9 +72,7 @@ class PaymentControllerTest {
         UUID bookingItemId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        CreateDepositPaymentRequest request = new CreateDepositPaymentRequest();
-        request.setBookingItemId(bookingItemId);
-        request.setUserId(userId);
+        CreateDepositPaymentRequest request = new CreateDepositPaymentRequest(bookingItemId, userId);
 
         CreateDepositPaymentResponse response = CreateDepositPaymentResponse.builder()
                 .bookingItemId(bookingItemId)
@@ -162,9 +160,7 @@ class PaymentControllerTest {
         UUID bookingItemId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        CreateDepositPaymentRequest request = new CreateDepositPaymentRequest();
-        request.setBookingItemId(bookingItemId);
-        request.setUserId(userId);
+        CreateDepositPaymentRequest request = new CreateDepositPaymentRequest(bookingItemId, userId);
 
         when(createDepositPaymentService.execute(any(CreateDepositPaymentRequest.class), eq("10.10.10.10")))
                 .thenReturn(CreateDepositPaymentResponse.builder()

@@ -1,8 +1,6 @@
 import { http } from "../../../shared/api/http";
 import { extractError, extractErrorMessage, unwrapDetails } from "../../../shared/utils/courtApiHelper";
 
-const PROFILE_PREFERENCES_STORAGE_KEY = "profile_preferences";
-
 const DEFAULT_PROFILE_PREFERENCES = Object.freeze({
   inAppNotifications: true,
   emailNotifications: true,
@@ -17,22 +15,6 @@ function sanitizePreferences(raw) {
     bookingUpdates: Boolean(raw?.bookingUpdates ?? DEFAULT_PROFILE_PREFERENCES.bookingUpdates),
     clubUpdates: Boolean(raw?.clubUpdates ?? DEFAULT_PROFILE_PREFERENCES.clubUpdates),
   };
-}
-
-function readPreferencesStore() {
-  if (typeof window === "undefined") {
-    return {};
-  }
-
-  try {
-    const raw = localStorage.getItem(PROFILE_PREFERENCES_STORAGE_KEY);
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
 }
 
 export async function getCurrentProfile() {
@@ -56,42 +38,35 @@ export function getDefaultProfilePreferences() {
   return sanitizePreferences(DEFAULT_PROFILE_PREFERENCES);
 }
 
-export async function getProfilePreferences(userId) {
+export async function getProfilePreferences() {
   try {
-    const store = readPreferencesStore();
+    const res = await http.get("/api/users/me/preferences");
     return {
       success: true,
-      data: sanitizePreferences(store?.[userId]),
+      data: sanitizePreferences(unwrapDetails(res?.data)),
     };
   } catch (err) {
     return {
       success: false,
-      message: err?.message || "Unable to load saved preferences.",
+      message: extractErrorMessage(err),
       data: getDefaultProfilePreferences(),
     };
   }
 }
 
-export async function saveProfilePreferences(userId, preferences) {
+export async function saveProfilePreferences(preferences) {
   try {
-    const store = readPreferencesStore();
     const nextPreferences = sanitizePreferences(preferences);
-    const nextStore = {
-      ...store,
-      [userId]: nextPreferences,
-    };
-
-    await new Promise((resolve) => window.setTimeout(resolve, 150));
-    localStorage.setItem(PROFILE_PREFERENCES_STORAGE_KEY, JSON.stringify(nextStore));
+    const res = await http.put("/api/users/me/preferences", nextPreferences);
 
     return {
       success: true,
-      data: nextPreferences,
+      data: sanitizePreferences(unwrapDetails(res?.data)),
     };
   } catch (err) {
     return {
       success: false,
-      message: err?.message || "Unable to save preferences.",
+      message: extractErrorMessage(err),
       data: sanitizePreferences(preferences),
     };
   }

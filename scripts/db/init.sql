@@ -62,6 +62,14 @@ BEGIN
     CREATE TYPE join_request_status AS ENUM ('PENDING','APPROVED','REJECTED','CANCELLED');
   END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'club_join_approval_mode') THEN
+    CREATE TYPE club_join_approval_mode AS ENUM ('MANUAL','AUTO_APPROVE_ALL','AUTO_APPROVE_BY_SKILL');
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'club_invitation_status') THEN
+    CREATE TYPE club_invitation_status AS ENUM ('INVITED','ACCEPTED','DECLINED');
+  END IF;
+
   /*
     court_status here is the operational status of the VENUE (not status by time slot).
     - ACTIVE/INACTIVE/MAINTENANCE
@@ -148,10 +156,20 @@ CREATE TABLE IF NOT EXISTS auth_users (
   password_hash  TEXT NOT NULL,
   status         user_status NOT NULL DEFAULT 'ACTIVE',
   last_login_at  TIMESTAMPTZ,
+  in_app_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  email_notifications_enabled  BOOLEAN NOT NULL DEFAULT TRUE,
+  booking_updates_enabled      BOOLEAN NOT NULL DEFAULT TRUE,
+  club_updates_enabled         BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at     TIMESTAMPTZ
 );
+
+ALTER TABLE auth_users
+  ADD COLUMN IF NOT EXISTS in_app_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  ADD COLUMN IF NOT EXISTS email_notifications_enabled  BOOLEAN NOT NULL DEFAULT TRUE,
+  ADD COLUMN IF NOT EXISTS booking_updates_enabled      BOOLEAN NOT NULL DEFAULT TRUE,
+  ADD COLUMN IF NOT EXISTS club_updates_enabled         BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE INDEX IF NOT EXISTS idx_auth_users_status  ON auth_users(status);
 CREATE INDEX IF NOT EXISTS idx_auth_users_deleted ON auth_users(deleted_at);
@@ -202,11 +220,29 @@ CREATE TABLE IF NOT EXISTS clubs (
   name           VARCHAR(200) NOT NULL,
   description    TEXT,
   leader_user_id UUID NOT NULL REFERENCES auth_users(id), -- Club leader
+  city           VARCHAR(120),
+  district       VARCHAR(120),
+  skill_level    VARCHAR(60),
+  join_approval_mode club_join_approval_mode NOT NULL DEFAULT 'MANUAL',
+  schedule_text  VARCHAR(255),
+  contact_info   VARCHAR(255),
+  club_rules     TEXT,
+  image_url      TEXT,
   is_active      BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at     TIMESTAMPTZ
 );
+
+ALTER TABLE clubs
+  ADD COLUMN IF NOT EXISTS city VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS district VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS skill_level VARCHAR(60),
+  ADD COLUMN IF NOT EXISTS join_approval_mode club_join_approval_mode NOT NULL DEFAULT 'MANUAL',
+  ADD COLUMN IF NOT EXISTS schedule_text VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS contact_info VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS club_rules TEXT,
+  ADD COLUMN IF NOT EXISTS image_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_clubs_leader ON clubs(leader_user_id);
 CREATE INDEX IF NOT EXISTS idx_clubs_active ON clubs(is_active);
@@ -243,6 +279,24 @@ CREATE TABLE IF NOT EXISTS club_join_requests (
 
 CREATE INDEX IF NOT EXISTS idx_join_requests_status ON club_join_requests(status);
 
+CREATE TABLE IF NOT EXISTS club_invitations (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  club_id            UUID NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+  invited_user_id    UUID NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+  invited_by_user_id UUID NOT NULL REFERENCES auth_users(id) ON DELETE RESTRICT,
+  status             club_invitation_status NOT NULL DEFAULT 'INVITED',
+  responded_at       TIMESTAMPTZ,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (club_id, invited_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_club_invitations_invited_user
+  ON club_invitations(invited_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_club_invitations_status
+  ON club_invitations(status);
+
 -- Ensure: Club leader exists as member with role LEADER
 CREATE OR REPLACE FUNCTION tg_clubs_add_leader_member()
 RETURNS TRIGGER AS $$
@@ -272,6 +326,12 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_club_join_requests_updated_at') THEN
     CREATE TRIGGER tg_club_join_requests_updated_at
       BEFORE UPDATE ON club_join_requests
+      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'tg_club_invitations_updated_at') THEN
+    CREATE TRIGGER tg_club_invitations_updated_at
+      BEFORE UPDATE ON club_invitations
       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
   END IF;
 

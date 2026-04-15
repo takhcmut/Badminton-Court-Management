@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ChevronDown, ImagePlus, LoaderCircle, Upload } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getCourts } from "../../court/api/publicCourtApi";
 import { uploadCourtImage } from "../../court/api/courtUploadApi";
 import { ISSUE_TYPE_OPTIONS, SEVERITY_OPTIONS } from "../constants";
 import { createCourtIssueReport } from "../api/courtIssueReportApi";
+import {
+  resolveReportCourtIssueReturnTo,
+} from "../utils/reportCourtIssueRouting";
 import styles from "./ReportCourtIssuePage.module.css";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -31,8 +34,16 @@ function validateFiles(files) {
 }
 
 export function ReportCourtIssuePage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const presetCourtId = searchParams.get("courtId") || location.state?.courtId || "";
+  const returnTo = useMemo(() => {
+    return resolveReportCourtIssueReturnTo({
+      returnTo: location.state?.returnTo,
+      courtId: presetCourtId,
+    });
+  }, [location.state, presetCourtId]);
   const [courts, setCourts] = useState([]);
   const [loadingCourts, setLoadingCourts] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +52,7 @@ export function ReportCourtIssuePage() {
   const [photos, setPhotos] = useState([]);
   const [photoError, setPhotoError] = useState("");
   const [form, setForm] = useState({
-    courtId: searchParams.get("courtId") || "",
+    courtId: presetCourtId,
     issueType: "",
     severity: "MEDIUM",
     description: "",
@@ -58,7 +69,6 @@ export function ReportCourtIssuePage() {
       const items = Array.isArray(result?.data?.items) ? result.data.items : [];
       setCourts(items);
 
-      const presetCourtId = searchParams.get("courtId");
       if (presetCourtId && items.some((court) => court.id === presetCourtId)) {
         setForm((current) => ({ ...current, courtId: presetCourtId }));
       } else if (!presetCourtId && items.length > 0) {
@@ -72,7 +82,7 @@ export function ReportCourtIssuePage() {
     return () => {
       cancelled = true;
     };
-  }, [searchParams]);
+  }, [presetCourtId]);
 
   const selectedCourt = useMemo(() => {
     return courts.find((court) => court.id === form.courtId) || null;
@@ -146,6 +156,7 @@ export function ReportCourtIssuePage() {
         state: {
           courtId: form.courtId,
           courtName: selectedCourt?.name || "",
+          returnTo,
         },
       });
     } catch (error) {
@@ -293,7 +304,12 @@ export function ReportCourtIssuePage() {
           {formError ? <div className={styles.formError}>{formError}</div> : null}
 
           <div className={styles.actions}>
-            <button type="button" className={styles.secondaryButton} onClick={() => navigate(-1)} disabled={submitting}>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => navigate(returnTo, { replace: true })}
+              disabled={submitting}
+            >
               Cancel
             </button>
             <button type="submit" className={styles.primaryButton} disabled={submitting || loadingCourts}>
