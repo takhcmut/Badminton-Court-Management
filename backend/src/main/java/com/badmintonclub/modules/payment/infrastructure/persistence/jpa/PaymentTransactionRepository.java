@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
@@ -53,6 +55,22 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     List<PaymentTransactionEntity> findByBookingInvite_BookingItem_IdAndTransactionType(
             UUID bookingItemId,
             PaymentTransactionType transactionType
+    );
+
+    @Query("""
+        select coalesce(sum(tx.amount), 0)
+        from PaymentTransactionEntity tx
+        join tx.bookingItem item
+        join item.bookingOrder bookingOrder
+        join bookingOrder.bookedByUser bookedByUser
+        where bookedByUser.id = :userId
+          and tx.transactionType = :transactionType
+          and tx.status = :status
+    """)
+    Long sumAmountByBookedByUserIdAndTransactionTypeAndStatus(
+            @Param("userId") UUID userId,
+            @Param("transactionType") PaymentTransactionType transactionType,
+            @Param("status") PaymentTransactionStatus status
     );
 
 }

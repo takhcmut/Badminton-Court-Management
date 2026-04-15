@@ -48,10 +48,12 @@ public class CreateBooking {
     private final CourtRepository courtRepository;
     private final BookingMapper bookingMapper;
     private final DomainEventBus domainEventBus;
+    private final BookingBlockingService bookingBlockingService;
 
     private static final Set<BookingStatus> ALLOWED_STATUSES = Set.of(
             BookingStatus.PENDING,
             BookingStatus.CONFIRMED,
+            BookingStatus.CHECKED_IN,
             BookingStatus.IN_PLAY
     );
 
@@ -92,11 +94,13 @@ public class CreateBooking {
                 ALLOWED_STATUSES
         );
 
-        existingItems.sort(Comparator
+        List<BookingItemEntity> blockingItems = bookingBlockingService.filterBlocking(existingItems);
+
+        blockingItems.sort(Comparator
                 .comparing(BookingItemEntity::getStartTime)
                 .thenComparing(BookingItemEntity::getEndTime));
 
-        ConflictCheckResult conflictCheck = hasConflict(requestItems, existingItems);
+        ConflictCheckResult conflictCheck = hasConflict(requestItems, blockingItems);
         List<CreateBookingItemRequest> acceptedItems = conflictCheck.acceptedItems();
         List<ConflictSlotDto> conflictedItems = conflictCheck.conflictedItems();
 

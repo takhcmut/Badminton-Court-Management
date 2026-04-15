@@ -171,11 +171,14 @@ public class UploadService {
         }
 
         String origin = normalizePublicOrigin(uploadPublicOrigin);
+        if (!hasText(origin)) {
+            return value.startsWith("/") ? value : "/" + value;
+        }
         return origin + (value.startsWith("/") ? value : "/" + value);
     }
 
     private String normalizePublicOrigin(String value) {
-        String origin = hasText(value) ? value.trim() : "http://localhost:8080";
+        String origin = hasText(value) ? value.trim() : "";
         while (origin.endsWith("/")) {
             origin = origin.substring(0, origin.length() - 1);
         }

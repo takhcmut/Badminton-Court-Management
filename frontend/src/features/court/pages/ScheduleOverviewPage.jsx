@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
-import { getCourtAvailability } from "../api/publicCourtApi";
-import { getMyOwnerCourts } from "../api/ownerCourtApi";
+import { getMyCourtAvailability, getMyOwnerCourts } from "../api/ownerCourtApi";
 import { CourtFooter } from "../components/CourtFooter";
 import { CourtHeader } from "../components/CourtHeader";
 import { IconArrowLeft } from "../components/icons/IconArrowLeft";
@@ -232,7 +231,7 @@ export function ScheduleOverviewPage() {
       setLoadingSlots(true);
       setErrorSlots("");
 
-      const res = await getCourtAvailability(selectedCourtId, selectedDayKey);
+      const res = await getMyCourtAvailability(selectedCourtId, selectedDayKey);
 
       if (cancelled) return;
 

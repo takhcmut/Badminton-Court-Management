@@ -32,7 +32,7 @@ public class SettleCheckoutPayment {
 
     @Transactional
     public CheckoutSettlementResponse execute(UUID bookingItemId, long finalAmount, String clientIp) {
-        BookingItemEntity item = bookingItemRepository.findById(bookingItemId)
+        BookingItemEntity item = bookingItemRepository.findByIdForUpdate(bookingItemId)
                 .orElseThrow(() -> new NotFoundException("BOOKING_ITEM_NOT_FOUND", "Booking item not found"));
 
         // Idempotent: if already settled, return completed result without error

@@ -28,9 +28,7 @@ export function CourtFooter() {
             <span className={styles.brandText}>Court Booking</span>
           </div>
 
-          <p className={styles.desc}>
-            Book badminton courts across Ho Chi Minh City with ease.
-          </p>
+          <p className={styles.desc}>Book badminton courts across Ho Chi Minh City with ease.</p>
         </div>
 
         <div className={styles.cols}>
@@ -48,9 +46,9 @@ export function CourtFooter() {
             <h4 className={styles.title}>For Business</h4>
             <ul className={styles.list}>
               <li><Link className={styles.link} to="/owner/courts">Admin Courts</Link></li>
-              <li><Link className={styles.link} to="/owner/schedule">Schedule</Link></li>
-              <li><Link className={styles.link} to="/owner/finance">Finance</Link></li>
-              <li><Link className={styles.link} to="/owner/staff">Staff Today</Link></li>
+              <li><Link className={styles.link} to="/owner/courts/schedule">Schedule</Link></li>
+              <li><Link className={styles.link} to="/owner/reports">Issue Reports</Link></li>
+              <li><Link className={styles.link} to="/my-clubs">My Clubs</Link></li>
             </ul>
           </div>
 
@@ -73,9 +71,7 @@ export function CourtFooter() {
       </div>
 
       <div className={styles.bottom}>
-        <div className={styles.bottomInner}>
-          © 2026 Court Booking. All rights reserved.
-        </div>
+        <div className={styles.bottomInner}>(c) 2026 Court Booking. All rights reserved.</div>
       </div>
     </footer>
   );

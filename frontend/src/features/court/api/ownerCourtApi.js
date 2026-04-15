@@ -103,3 +103,24 @@ export async function getMyCourtAvailability(courtId, date) {
     };
   }
 }
+
+export async function getMyOwnerDashboardSummary() {
+  try {
+    const res = await http.get("/api/courts/my/dashboard-summary");
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+      data: {
+        totalCourts: 0,
+        activeBookings: 0,
+        totalRevenue: 0,
+        totalReports: 0,
+      },
+    };
+  }
+}

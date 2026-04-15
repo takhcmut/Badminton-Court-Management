@@ -40,6 +40,9 @@ public class CourtResponse {
     private Integer amenitiesCount;
     private Double rating;
     private Long totalReviews;
+    private Long activeBookingCount;
+    private BigDecimal totalRevenue;
+    private Long reportCount;
     private String schedulesJson;
     private String pricingRulesJson;
 }

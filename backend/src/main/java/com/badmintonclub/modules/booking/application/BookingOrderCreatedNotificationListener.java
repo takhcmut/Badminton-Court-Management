@@ -26,8 +26,12 @@ public class BookingOrderCreatedNotificationListener implements DomainEventListe
         notificationSender.send(NotificationMessage.builder()
                 .channel("SYSTEM")
                 .recipient(String.valueOf(event.bookedByUserId()))
+                .type("booking")
                 .subject("Booking created")
                 .content("Booking order " + event.bookingOrderId() + " was created successfully.")
+                .actionUrl("/my-bookings")
+                .sourceEventType(event.eventType())
+                .sourceAggregateId(event.aggregateId())
                 .build());
     }
 }

@@ -18,6 +18,7 @@ public class ClubDetailResponse {
     private String district;
     private String locationText;
     private String skillLevel;
+    private String joinApprovalMode;
     private String scheduleText;
     private String contactInfo;
     private String clubRules;

@@ -1,687 +1,390 @@
 import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, FileWarning, MapPin, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { FaMagnifyingGlass } from "react-icons/fa6";
-import styles from "./OwnerListPage.module.css";
-import { formatVndCompact, formatPricePerHour } from "../../../shared/utils/formatters";
-import { useDebounce } from "../../../shared/hooks/useDebounce";
-import { IconLocation } from "../components/icons/IconLocation";
-import { IconEdit } from "../components/icons/IconEdit";
-import { IconStar } from "../components/icons/IconStar";
-import { IconTrash } from "../components/icons/IconTrash";
-import { CourtHeader } from "../components/CourtHeader";
-import { getCourtFilterOptions } from "../api/publicCourtApi";
-import { deleteCourt } from "../api/courtCommandApi";
-import { getCourtsForOwner } from "../api/ownerCourtApi";
 import { CourtFooter } from "../components/CourtFooter";
-import { IconFilter } from "../components/icons/IconFilter";
-import { getCurrentUserId } from "../../auth/utils/authStorage";
+import { CourtHeader } from "../components/CourtHeader";
+import { deleteCourt } from "../api/courtCommandApi";
+import { getMyOwnerCourts, getMyOwnerDashboardSummary } from "../api/ownerCourtApi";
+import { getCourtFilterOptions } from "../api/publicCourtApi";
+import { formatPricePerHour, formatVndCompact } from "../../../shared/utils/formatters";
+import { useDebounce } from "../../../shared/hooks/useDebounce";
+import styles from "./OwnerListPage.module.css";
 
-/** ---------- Helpers ---------- */
-function buildPageItems(page, totalPages) {
-  if (totalPages <= 1) return [1];
-
-  const items = [];
-  const push = (v) => items.push(v);
-
-  const start = Math.max(1, page - 1);
-  const end = Math.min(totalPages, page + 1);
-
-  push(1);
-
-  if (start > 2) push("...");
-
-  for (let p = start; p <= end; p++) {
-    if (p !== 1 && p !== totalPages) push(p);
-  }
-
-  if (end < totalPages - 1) push("...");
-
-  if (totalPages !== 1) push(totalPages);
-  return items.filter((v, i) => items.indexOf(v) === i);
+function formatRating(value) {
+  const numeric = Number(value || 0);
+  return Number.isFinite(numeric) ? numeric.toFixed(1) : "0.0";
 }
 
-function normalizePaged(details, fallbackLimit) {
-  const d = details || {};
-  const items = d.items || d.content || [];
-  const total =
-    (typeof d.total === "number" && d.total) ||
-    (typeof d.totalElements === "number" && d.totalElements) ||
-    0;
-
-  const page0 =
-    (typeof d.page === "number" && d.page) ||
-    (typeof d.number === "number" && d.number) ||
-    0;
-
-  const size =
-    (typeof d.size === "number" && d.size) ||
-    (typeof d.limit === "number" && d.limit) ||
-    fallbackLimit;
-
-  return { items, total, page0, size };
+function buildAddress(court) {
+  return [court?.addressLine, court?.ward, court?.district, court?.city].filter(Boolean).join(", ");
 }
 
-function buildAddress(c) {
-  const line = String(c?.addressLine || "").trim();
-  const ward = String(c?.ward || "").trim();
-  const district = String(c?.district || "").trim();
-  const city = String(c?.city || "").trim();
-
-  const tail = [ward, district, city].filter(Boolean).join(", ");
-  if (!line) return tail;
-  if (!tail) return line;
-  return `${line}, ${tail}`;
-}
-
-function getStatusMeta(statusRaw) {
-  const s = String(statusRaw || "").trim().toUpperCase();
-  switch (s) {
-    case "ACTIVE":
-      return { label: "ACTIVE", cls: "badgeActive" };
-    case "INACTIVE":
-      return { label: "INACTIVE", cls: "badgeInactive" };
-    case "MAINTENANCE":
-      return { label: "MAINTENANCE", cls: "badgeMaintenance" };
-    default:
-      return { label: s || "-", cls: "badgeDefault" };
-  }
-}
-
-function toOwnerRow(c) {
-  const open = String(c?.openTime || "").trim();
-  const close = String(c?.closeTime || "").trim();
-  const st = getStatusMeta(c?.status);
-
+function normalizeCourt(court) {
   return {
-    id: c?.id,
-    name: c?.name,
-    address: buildAddress(c),
-
-    rating: c?.rating ?? c?.avgRating ?? 0,
-    reviews: c?.totalReviews ?? c?.reviewCount ?? 0,
-
-    operatingHours: open && close ? `${open} - ${close}` : "-",
-    basePriceVndPerHour: c?.hourlyRate ?? c?.baseHourlyRate ?? 0,
-    amenitiesCount: c?.amenitiesCount ?? 0,
-
-    activeBookings: 0,
-    revenueVnd: 0,
-
-    city: String(c?.city || "").trim(),
-    ward: String(c?.ward || "").trim(),
-    district: String(c?.district || "").trim(),
-    status: String(c?.status || "").trim(),
-
-    statusLabel: st.label,
-    statusCls: st.cls,
-
-    raw: c,
+    ...court,
+    address: buildAddress(court),
+    operatingHours:
+      court?.openTime && court?.closeTime ? `${court.openTime} - ${court.closeTime}` : "Updating hours",
+    reportCount: Number(court?.reportCount || 0),
   };
 }
 
 export function OwnerListPage() {
   const navigate = useNavigate();
-  const ownerId = getCurrentUserId();
-
-  const [q, setQ] = useState("");
-  const debouncedQ = useDebounce(q, 300);
-
-  const [city, setCity] = useState("");
-  const [ward, setWard] = useState("");
-  const [status, setStatus] = useState("");
-  const [district, setDistrict] = useState("");
-
-  const [draftCity, setDraftCity] = useState("");
-  const [draftWard, setDraftWard] = useState("");
-  const [draftStatus, setDraftStatus] = useState("");
-
-  const [showFilters, setShowFilters] = useState(false);
-
-  const [page, setPage] = useState(1);
-  const limit = 6;
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const [pageData, setPageData] = useState({
-    items: [],
-    total: 0,
-    page: 1,
-    limit,
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState({ city: "", ward: "", status: "" });
+  const [draftFilters, setDraftFilters] = useState({ city: "", ward: "", status: "" });
+  const [showFilters, setShowFilters] = useState(true);
+  const [courts, setCourts] = useState([]);
+  const [summary, setSummary] = useState({
+    totalCourts: 0,
+    activeBookings: 0,
+    totalRevenue: 0,
+    totalReports: 0,
   });
-
-  const [filterAgg, setFilterAgg] = useState({
+  const [filterOptions, setFilterOptions] = useState({
     cities: [],
-    districtsByCity: {},
     wardsByCity: {},
     statuses: [],
   });
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedQ]);
-
-  const queryParams = useMemo(() => {
-    const page0 = Math.max(0, page - 1);
-
-    const cityTrim = typeof city === "string" ? city.trim() : "";
-    const wardTrim = typeof ward === "string" ? ward.trim() : "";
-    const districtTrim = typeof district === "string" ? district.trim() : "";
-    const statusTrim = typeof status === "string" ? status.trim() : "";
-    const keywordTrim = typeof debouncedQ === "string" ? debouncedQ.trim() : "";
-
-    return {
-      keyword: keywordTrim || undefined,
-      city: cityTrim || undefined,
-      ward: wardTrim || undefined,
-      district: districtTrim || undefined,
-      status: statusTrim || undefined,
-      page: page0,
-      size: limit,
-    };
-  }, [debouncedQ, city, ward, district, status, page, limit]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const debouncedQuery = useDebounce(query, 250);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function run() {
-      if (!ownerId) {
-        setError("Invalid token");
-        setPageData({ items: [], total: 0, page: 1, limit });
-        return;
-      }
-
+    async function loadData() {
       setLoading(true);
       setError("");
 
-      try {
-        const res = await getCourtsForOwner(ownerId, queryParams);
-        if (!res.success) throw new Error(res.message || "Request failed");
+      const [courtResult, summaryResult] = await Promise.all([
+        getMyOwnerCourts({
+          keyword: debouncedQuery || undefined,
+          city: filters.city || undefined,
+          ward: filters.ward || undefined,
+          status: filters.status || undefined,
+          page: 0,
+          size: 24,
+        }),
+        getMyOwnerDashboardSummary(),
+      ]);
 
-        const mapped = (res.data?.items || []).map(toOwnerRow);
+      if (cancelled) return;
 
-        const details = {
-          items: mapped,
-          total: res.data?.total ?? 0,
-          page: queryParams.page ?? 0,
-          size: queryParams.size ?? limit,
-        };
-
-        const norm = normalizePaged(details, limit);
-
-        if (!cancelled) {
-          setPageData({
-            items: norm.items || [],
-            total: norm.total || 0,
-            page: (norm.page0 || 0) + 1,
-            limit: norm.size || limit,
-          });
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e?.message || "Something went wrong");
-          setPageData({ items: [], total: 0, page: 1, limit });
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+      if (!courtResult?.success) {
+        setError(courtResult?.message || "Unable to load your courts.");
       }
+
+      setCourts(Array.isArray(courtResult?.data?.items) ? courtResult.data.items.map(normalizeCourt) : []);
+      setSummary({
+        totalCourts: Number(summaryResult?.data?.totalCourts || 0),
+        activeBookings: Number(summaryResult?.data?.activeBookings || 0),
+        totalRevenue: summaryResult?.data?.totalRevenue || 0,
+        totalReports: Number(summaryResult?.data?.totalReports || 0),
+      });
+      setLoading(false);
     }
 
-    run();
-
+    loadData();
     return () => {
       cancelled = true;
     };
-  }, [ownerId, queryParams, limit]);
+  }, [debouncedQuery, filters.city, filters.ward, filters.status]);
 
   useEffect(() => {
     let cancelled = false;
 
-    (async () => {
-      try {
-        const res = await getCourtFilterOptions();
-        const data = res?.data || {};
+    async function loadFilterOptions() {
+      const result = await getCourtFilterOptions();
+      if (cancelled || !result?.success) return;
 
-        if (cancelled) return;
+      setFilterOptions({
+        cities: Array.isArray(result.data?.cities) ? result.data.cities : [],
+        wardsByCity: result.data?.wardsByCity || {},
+        statuses: Array.isArray(result.data?.statuses) ? result.data.statuses : [],
+      });
+    }
 
-        setFilterAgg({
-          cities: Array.isArray(data.cities) ? data.cities : [],
-          districtsByCity:
-            data.districtsByCity && typeof data.districtsByCity === "object"
-              ? data.districtsByCity
-              : {},
-          wardsByCity:
-            data.wardsByCity && typeof data.wardsByCity === "object"
-              ? data.wardsByCity
-              : {},
-          statuses: Array.isArray(data.statuses) ? data.statuses : [],
-        });
-      } catch {
-        if (!cancelled) {
-          setFilterAgg({
-            cities: [],
-            districtsByCity: {},
-            wardsByCity: {},
-            statuses: [],
-          });
-        }
-      }
-    })();
-
+    loadFilterOptions();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const provinceOptions = useMemo(() => {
-    if ((filterAgg.cities || []).length) {
-      return [...filterAgg.cities].sort((a, b) => a.localeCompare(b, "vi"));
-    }
-
-    const s = new Set();
-    for (const it of pageData.items || []) {
-      const c = String(it?.city || "").trim();
-      if (c) s.add(c);
-    }
-    return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [filterAgg.cities, pageData.items]);
+  useEffect(() => {
+    setDraftFilters(filters);
+  }, [filters]);
 
   const wardOptions = useMemo(() => {
-    if (!draftCity) return [];
+    if (!draftFilters.city) return [];
+    const wards = filterOptions.wardsByCity?.[draftFilters.city];
+    return Array.isArray(wards) ? wards : [];
+  }, [draftFilters.city, filterOptions.wardsByCity]);
 
-    const fromAgg = filterAgg.wardsByCity?.[draftCity];
-    if (Array.isArray(fromAgg) && fromAgg.length) {
-      return [...fromAgg].sort((a, b) => a.localeCompare(b, "vi"));
+  const handleDelete = async (court) => {
+    const confirmed = window.confirm(`Delete "${court.name}"?`);
+    if (!confirmed) return;
+
+    const result = await deleteCourt(court.id);
+    if (!result?.success) {
+      setError(result?.message || "Unable to delete this court.");
+      return;
     }
 
-    const s = new Set();
-    for (const it of pageData.items || []) {
-      const c = String(it?.city || "").trim();
-      const w = String(it?.ward || "").trim();
-      if (!c || !w) continue;
-      if (c !== draftCity) continue;
-      s.add(w);
-    }
-    return Array.from(s).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [filterAgg.wardsByCity, draftCity, pageData.items]);
-
-  const statusOptions = useMemo(() => {
-    const backendStatuses = Array.isArray(filterAgg.statuses) ? filterAgg.statuses : [];
-
-    if (backendStatuses.length) {
-      const normalized = backendStatuses
-        .map((s) => String(s || "").trim().toUpperCase())
-        .filter(Boolean);
-
-      return [
-        { value: "", label: "All" },
-        ...normalized.map((s) => ({ value: s, label: s })),
-      ];
-    }
-
-    return [
-      { value: "", label: "All" },
-      { value: "ACTIVE", label: "ACTIVE" },
-      { value: "INACTIVE", label: "INACTIVE" },
-      { value: "MAINTENANCE", label: "MAINTENANCE" },
-    ];
-  }, [filterAgg.statuses]);
-
-  useEffect(() => {
-    if (showFilters) {
-      setDraftCity(city);
-      setDraftWard(ward);
-      setDraftStatus(status);
-    }
-  }, [showFilters, city, ward, status]);
-
-  const onApplyFilters = () => {
-    setCity(draftCity);
-    setWard(draftWard);
-    setStatus(draftStatus);
-    setPage(1);
-    setShowFilters(false);
+    setCourts((current) => current.filter((item) => item.id !== court.id));
+    setSummary((current) => ({
+      ...current,
+      totalCourts: Math.max(0, current.totalCourts - 1),
+    }));
   };
 
-  const onClearFilters = () => {
-    setDraftCity("");
-    setDraftWard("");
-    setDraftStatus("");
-
-    setCity("");
-    setWard("");
-    setStatus("");
-    setPage(1);
+  const applyFilters = () => {
+    setFilters(draftFilters);
   };
 
-  const totalPages = Math.max(1, Math.ceil((pageData.total || 0) / limit));
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
-  const pageItems = useMemo(() => buildPageItems(page, totalPages), [page, totalPages]);
-
-  useEffect(() => {
-    if (!loading && !error && page > totalPages) setPage(totalPages);
-  }, [totalPages, loading, error, page]);
-
-  const stats = useMemo(() => {
-    const totalCourts = pageData.total || 0;
-    return { totalCourts, activeBookings: 0, revenueVnd: 0 };
-  }, [pageData.total]);
-
-  const onAddCourt = () => navigate("/owner/courts/new");
-
-  const onEdit = (court) => {
-    navigate(`/owner/courts/${court.id}/edit`, {
-      state: { initialValues: court.raw ?? court },
-    });
-  };
-
-  const onDelete = async (court) => {
-    const ok = window.confirm(`Delete court "${court.name}"?`);
-    if (!ok) return;
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await deleteCourt(court.id);
-      if (!res.success) throw new Error(res.message || "Delete failed");
-
-      const reload = await getCourtsForOwner(ownerId, queryParams);
-      if (!reload.success) throw new Error(reload.message || "Reload failed");
-
-      const mapped = (reload.data?.items || []).map(toOwnerRow);
-
-      setPageData({
-        items: mapped,
-        total: reload.data?.total ?? 0,
-        page: reload.data?.page ?? (queryParams.page ?? 0) + 1,
-        limit: reload.data?.limit ?? limit,
-      });
-    } catch (e) {
-      setError(e?.message || "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onManageSlots = (court) => {
-    navigate(`/owner/courts/${court.id}/pricing`);
-  };
-
-  const onViewBookings = (court) => {
-    navigate(`/owner/courts/${court.id}/bookings`, {
-      state: { court },
-    });
-  };
-
-  const onViewSchedule = () => {
-    navigate("/owner/courts/schedule");
+  const clearFilters = () => {
+    const nextFilters = { city: "", ward: "", status: "" };
+    setDraftFilters(nextFilters);
+    setFilters(nextFilters);
   };
 
   return (
-    <div className={styles.wrap}>
-      <CourtHeader value="OWNER" />
+    <div className={styles.pageShell}>
+      <CourtHeader value="OWNER" navSection="courts" />
 
-      <div className={styles.page}>
-        <div className={styles.headRow}>
-          <div className={styles.headLeft}>
-            <h1>My Courts</h1>
-            <p>Manage your badminton courts and facilities</p>
+      <main className={styles.page}>
+        <div className={styles.hero}>
+          <div>
+            <h1 className={styles.title}>My Courts</h1>
+            <p className={styles.subtitle}>Manage your badminton courts and facilities</p>
           </div>
 
-          <div className={styles.headActions}>
-            <button className={styles.btnSchedule} type="button" onClick={onViewSchedule}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm12 8H5v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8ZM6 6a1 1 0 0 0-1 1v1h14V7a1 1 0 0 0-1-1h-1v1a1 1 0 1 1-2 0V6H8v1a1 1 0 1 1-2 0V6H6Z" />
-              </svg>
-              View Schedule
+          <div className={styles.heroActions}>
+            <button type="button" className={styles.reportButton} onClick={() => navigate("/owner/reports")}>
+              <FileWarning className={styles.buttonIcon} />
+              <span>Reports</span>
             </button>
 
-            <button className={styles.btnAdd} type="button" onClick={onAddCourt}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z" />
-              </svg>
-              Add Court
+            <button
+              type="button"
+              className={styles.scheduleButton}
+              onClick={() => navigate("/owner/courts/schedule")}
+            >
+              <CalendarDays className={styles.buttonIcon} />
+              <span>View Schedule</span>
+            </button>
+
+            <button type="button" className={styles.addButton} onClick={() => navigate("/owner/courts/new")}>
+              <Plus className={styles.buttonIcon} />
+              <span>Add Court</span>
             </button>
           </div>
         </div>
 
-        <div className={styles.stats}>
-          <div className={styles.stat}>
-            <div className={styles.label}>Total Courts</div>
-            <div className={styles.value}>{stats.totalCourts}</div>
+        <section className={styles.summaryGrid}>
+          <article className={styles.summaryCard}>
+            <div className={styles.summaryLabel}>Total Courts</div>
+            <div className={styles.summaryValue}>{summary.totalCourts}</div>
+          </article>
+
+          <article className={styles.summaryCard}>
+            <div className={styles.summaryLabel}>Active Bookings</div>
+            <div className={`${styles.summaryValue} ${styles.greenText}`}>{summary.activeBookings}</div>
+          </article>
+
+          <article className={styles.summaryCard}>
+            <div className={styles.summaryLabel}>Total Revenue</div>
+            <div className={`${styles.summaryValue} ${styles.blueText}`}>
+              {formatVndCompact(summary.totalRevenue)}
+            </div>
+          </article>
+        </section>
+
+        <section className={styles.filterSection}>
+          <div className={styles.searchRow}>
+            <label className={styles.searchField}>
+              <Search className={styles.searchIcon} />
+              <input
+                type="text"
+                placeholder="Search courts..."
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+
+            <button type="button" className={styles.filterToggle} onClick={() => setShowFilters((value) => !value)}>
+              {showFilters ? "Hide Filters" : "Filters"}
+            </button>
           </div>
 
-          <div className={styles.stat}>
-            <div className={styles.label}>Active Bookings</div>
-            <div className={`${styles.value} ${styles.green}`}>{stats.activeBookings}</div>
-          </div>
+          {showFilters ? (
+            <div className={styles.filterPanel}>
+              <div className={styles.filterGrid}>
+                <label className={styles.filterField}>
+                  <span>Province</span>
+                  <select
+                    value={draftFilters.city}
+                    onChange={(event) =>
+                      setDraftFilters({
+                        city: event.target.value,
+                        ward: "",
+                        status: draftFilters.status,
+                      })
+                    }
+                  >
+                    <option value="">All provinces</option>
+                    {filterOptions.cities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          <div className={styles.stat}>
-            <div className={styles.label}>Total Revenue</div>
-            <div className={`${styles.value} ${styles.blue}`}>{formatVndCompact(stats.revenueVnd)}</div>
-          </div>
-        </div>
+                <label className={styles.filterField}>
+                  <span>Ward</span>
+                  <select
+                    value={draftFilters.ward}
+                    onChange={(event) =>
+                      setDraftFilters((current) => ({ ...current, ward: event.target.value }))
+                    }
+                    disabled={!draftFilters.city}
+                  >
+                    <option value="">{draftFilters.city ? "All wards" : "Select province first"}</option>
+                    {wardOptions.map((ward) => (
+                      <option key={ward} value={ward}>
+                        {ward}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-        <div className={styles.searchBarWrapper}>
-          <div className={styles.searchInputGroup}>
-            <FaMagnifyingGlass className={styles.searchIcon} />
-            <input
-              className={styles.searchInput}
-              placeholder="Search courts..."
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-
-          <button type="button" className={styles.filterBtn} onClick={() => setShowFilters((v) => !v)}>
-            <IconFilter className={styles.filterIcon} /> Filters
-          </button>
-        </div>
-
-        {showFilters && (
-          <div className={styles.filterPanel}>
-            <div className={styles.filterRow}>
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Province</label>
-                <select
-                  className={styles.filterSelect}
-                  value={draftCity}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setDraftCity(next);
-                    setDraftWard("");
-                  }}
-                >
-                  <option value="">All</option>
-                  {provinceOptions.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                <label className={styles.filterField}>
+                  <span>Status</span>
+                  <select
+                    value={draftFilters.status}
+                    onChange={(event) =>
+                      setDraftFilters((current) => ({ ...current, status: event.target.value }))
+                    }
+                  >
+                    <option value="">All statuses</option>
+                    {filterOptions.statuses.map((statusOption) => (
+                      <option key={statusOption} value={statusOption}>
+                        {statusOption}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Ward</label>
-                <select
-                  className={styles.filterSelect}
-                  value={draftWard}
-                  onChange={(e) => setDraftWard(e.target.value)}
-                  disabled={!draftCity}
-                >
-                  <option value="">{draftCity ? "All" : "Select a province first"}</option>
-                  {wardOptions.map((w) => (
-                    <option key={w} value={w}>
-                      {w}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Status</label>
-                <select
-                  className={styles.filterSelect}
-                  value={draftStatus}
-                  onChange={(e) => setDraftStatus(e.target.value)}
-                >
-                  {statusOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+              <div className={styles.filterActions}>
+                <button type="button" className={styles.secondaryButton} onClick={clearFilters}>
+                  Clear
+                </button>
+                <button type="button" className={styles.primaryButton} onClick={applyFilters}>
+                  Apply
+                </button>
               </div>
             </div>
+          ) : null}
+        </section>
 
-            <div className={styles.filterActions}>
-              <button
-                type="button"
-                className={`${styles.btnOutline} ${styles.btnSoftPrimary}`}
-                onClick={onClearFilters}
-              >
-                Clear
-              </button>
-              <button type="button" className={styles.btnPrimary} onClick={onApplyFilters}>
-                Apply
-              </button>
-            </div>
-          </div>
-        )}
+        {error ? <div className={styles.errorBox}>{error}</div> : null}
+        {loading ? <div className={styles.stateBox}>Loading your courts...</div> : null}
+        {!loading && courts.length === 0 ? <div className={styles.stateBox}>No courts found.</div> : null}
 
-        <div className={styles.resultRow}>
-          <div className={styles.resultCount}>Found {pageData.total} courts</div>
-          {error ? <div className={styles.errorText}>{error}</div> : null}
-        </div>
-
-        {loading && <div className={styles.stateText}>Loading data...</div>}
-        {!loading && !error && (pageData.items?.length || 0) === 0 && (
-          <div className={styles.stateText}>No matching courts found.</div>
-        )}
-
-        {!loading &&
-          !error &&
-          (pageData.items || []).map((c) => (
-            <section className={styles.court} key={c.id}>
-              <div className={styles.courtBody}>
-                <div className={styles.courtTop}>
+        {!loading
+          ? courts.map((court) => (
+              <article key={court.id} className={styles.courtCard}>
+                <div className={styles.cardHeader}>
                   <div>
-                    <h3 className={styles.courtTitle}>{c.name}</h3>
-                    <div className={styles.meta}>
-                      <div className={styles.metaRow}>
-                        <IconLocation className={styles.metaIcon} />
-                        <span>{c.address}</span>
-                      </div>
-
-                      <div className={`${styles.metaRow} ${styles.ratingLine}`}>
-                        <IconStar className={styles.star} />
-                        <span>{c.rating}</span>
-                        <span className={styles.reviews}>({c.reviews} reviews)</span>
-                      </div>
+                    <h2 className={styles.courtName}>{court.name}</h2>
+                    <div className={styles.locationRow}>
+                      <MapPin className={styles.locationIcon} />
+                      <span>{court.address}</span>
+                    </div>
+                    <div className={styles.ratingRow}>
+                      <Star className={styles.star} fill="currentColor" />
+                      <span>{formatRating(court.rating)}</span>
+                      <span className={styles.reviews}>({Number(court.totalReviews || 0)} reviews)</span>
                     </div>
                   </div>
 
-                  <div className={styles.actions}>
+                  <div className={styles.iconActions}>
                     <button
-                      className={`${styles.iconBtn} ${styles.edit}`}
                       type="button"
-                      aria-label="Edit"
-                      onClick={() => onEdit(c)}
+                      className={styles.iconButton}
+                      onClick={() =>
+                        navigate(`/owner/courts/${court.id}/edit`, {
+                          state: { initialValues: court },
+                        })
+                      }
+                      aria-label="Edit court"
                     >
-                      <IconEdit className={styles.actionIcon} />
+                      <Pencil className={styles.iconAction} />
                     </button>
                     <button
-                      className={`${styles.iconBtn} ${styles.delete}`}
                       type="button"
-                      aria-label="Delete"
-                      onClick={() => onDelete(c)}
+                      className={`${styles.iconButton} ${styles.dangerButton}`}
+                      onClick={() => handleDelete(court)}
+                      aria-label="Delete court"
                     >
-                      <IconTrash className={styles.actionIcon} />
+                      <Trash2 className={styles.iconAction} />
                     </button>
                   </div>
                 </div>
 
-                <div className={styles.details}>
-                  <div className={styles.detail}>
-                    <span className={styles.k}>Operating Hours</span>
-                    <span className={styles.v}>{c.operatingHours}</span>
+                <div className={styles.detailsGrid}>
+                  <div>
+                    <span className={styles.detailLabel}>Operating Hours</span>
+                    <span className={styles.detailValue}>{court.operatingHours}</span>
                   </div>
-
-                  <div className={styles.detail}>
-                    <span className={styles.k}>Base Price</span>
-                    <span className={styles.v}>{formatPricePerHour(c.basePriceVndPerHour)}</span>
+                  <div>
+                    <span className={styles.detailLabel}>Base Price</span>
+                    <span className={styles.detailValue}>{formatPricePerHour(court.hourlyRate)}</span>
                   </div>
-
-                  <div className={styles.detail}>
-                    <span className={styles.k}>Amenities</span>
-                    <span className={styles.v}>{c.amenitiesCount} features</span>
+                  <div>
+                    <span className={styles.detailLabel}>Amenities</span>
+                    <span className={styles.detailValue}>{Number(court.amenitiesCount || 0)} features</span>
                   </div>
-
-                  <div className={styles.detail}>
-                    <span className={styles.k}>Status</span>
-                    <span className={styles.v}>{c.status || ""}</span>
+                  <div>
+                    <span className={styles.detailLabel}>Status</span>
+                    <span className={styles.detailValue}>{court.status || "ACTIVE"}</span>
                   </div>
                 </div>
-              </div>
 
-              <div className={styles.divider} />
-
-              <div className={styles.courtFooter}>
-                <button className={styles.btnPrimaryWide} type="button" onClick={() => onManageSlots(c)}>
-                  Manage Slots &amp; Pricing
-                </button>
-                <button className={styles.btnOutlineWide} type="button" onClick={() => onViewBookings(c)}>
-                  View Bookings
-                </button>
-              </div>
-            </section>
-          ))}
-
-        {!loading && !error && (pageData.total || 0) > 0 && (
-          <div className={styles.pagination}>
-            <button
-              type="button"
-              className={styles.pageNav}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={!canPrev}
-              aria-label="Previous page"
-            >
-              ‹
-            </button>
-
-            <div className={styles.pageNums}>
-              {pageItems.map((it, idx) =>
-                it === "..." ? (
-                  <span className={styles.ellipsis} key={`e-${idx}`}>
-                    …
-                  </span>
-                ) : (
+                <div className={styles.cardActions}>
                   <button
-                    key={it}
                     type="button"
-                    className={`${styles.pageBtn} ${it === page ? styles.pageActive : ""}`}
-                    onClick={() => setPage(it)}
+                    className={styles.primaryWideButton}
+                    onClick={() => navigate(`/owner/courts/${court.id}/pricing`)}
                   >
-                    {it}
+                    Manage Slots &amp; Pricing
                   </button>
-                )
-              )}
-            </div>
 
-            <button
-              type="button"
-              className={styles.pageNav}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={!canNext}
-              aria-label="Next page"
-            >
-              ›
-            </button>
-          </div>
-        )}
-      </div>
+                  <button
+                    type="button"
+                    className={styles.outlineButton}
+                    onClick={() => navigate(`/owner/courts/${court.id}/bookings`, { state: { court } })}
+                  >
+                    View Bookings
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.reportOutlineButton}
+                    onClick={() => navigate(`/owner/reports?courtId=${court.id}`)}
+                  >
+                    <FileWarning className={styles.reportIcon} />
+                    <span>Reports</span>
+                    <span className={styles.reportCount}>{court.reportCount}</span>
+                  </button>
+                </div>
+              </article>
+            ))
+          : null}
+      </main>
 
       <CourtFooter />
     </div>

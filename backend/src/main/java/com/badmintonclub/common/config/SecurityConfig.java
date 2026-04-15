@@ -54,10 +54,15 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/courts/*/pricing").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/owner/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/my").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/courts/my/dashboard-summary").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/my/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/my/*/availability").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/courts/my-managed-court")
                 .hasAnyRole("ADMIN", "STAFF")
+                // Maintenance / court issue report APIs
+                .requestMatchers(HttpMethod.POST, "/api/court-issue-reports").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/court-issue-reports/owner").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/court-issue-reports/*/status").hasRole("ADMIN")
                 // Club APIs
                 .requestMatchers(HttpMethod.GET, "/api/clubs/my").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/clubs/*/management").authenticated()
@@ -113,6 +118,10 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER")
                 .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/uploads").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/notifications").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/notifications/mark-all-read").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/notifications/*/read").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/administrative-divisions").permitAll()
                 // Public / player court APIs
                 .requestMatchers(HttpMethod.GET, "/api/clubs").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/clubs/filter-options").permitAll()

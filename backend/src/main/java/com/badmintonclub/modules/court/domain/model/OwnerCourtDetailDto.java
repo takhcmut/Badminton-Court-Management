@@ -29,6 +29,9 @@ public interface OwnerCourtDetailDto {
 
     Double getAvgRating();
     Long getReviewCount();
+    Long getActiveBookingCount();
+    BigDecimal getTotalRevenue();
+    Long getReportCount();
 
     LocalTime getOpenTime();
     LocalTime getCloseTime();

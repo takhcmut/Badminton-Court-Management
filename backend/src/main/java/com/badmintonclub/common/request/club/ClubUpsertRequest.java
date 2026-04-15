@@ -20,13 +20,15 @@ public class ClubUpsertRequest {
     @Size(max = 120, message = "Province must be <= 120 characters")
     private String city;
 
-    @NotBlank(message = "District is required")
     @Size(max = 120, message = "District must be <= 120 characters")
     private String district;
 
     @NotBlank(message = "Skill level is required")
     @Size(max = 60, message = "Skill level must be <= 60 characters")
     private String skillLevel;
+
+    @Size(max = 40, message = "Join approval mode must be <= 40 characters")
+    private String joinApprovalMode;
 
     @Size(max = 255, message = "Schedule must be <= 255 characters")
     private String scheduleText;

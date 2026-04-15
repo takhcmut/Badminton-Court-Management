@@ -4,6 +4,9 @@ import styles from "./CourtUpsertLayout.module.css";
 import { CourtHeader } from "./CourtHeader";
 import { CourtFooter } from "./CourtFooter";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
+import { ProvinceSelect } from "../../../shared/components/ProvinceSelect";
+import { WardSelect } from "../../../shared/components/WardSelect";
+import { useAdministrativeDivisions } from "../../../shared/hooks/useAdministrativeDivisions";
 
 const DEFAULT_AMENITIES = [
   "Air Conditioned",
@@ -17,7 +20,11 @@ const DEFAULT_AMENITIES = [
   "WiFi",
 ];
 
-const VN_API_V2 = "https://provinces.open-api.vn/api/v2";
+const COURT_STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "MAINTENANCE", label: "Maintenance" },
+];
 
 function uniqKeepOrder(list) {
   const seen = new Set();
@@ -53,12 +60,6 @@ function toNumberMoney(v) {
   return s ? Number(s) : null;
 }
 
-const normName = (s) =>
-  String(s || "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
-
 function isPersistedPhotoUrl(value) {
   if (typeof value !== "string") return false;
   const s = value.trim();
@@ -86,6 +87,7 @@ export default function CourtUpsertLayout({
   initialValues = null,
   onSubmit,
   uploadImage,
+  allowStatusEdit = false,
 }) {
   const navigate = useNavigate();
 
@@ -97,20 +99,29 @@ export default function CourtUpsertLayout({
     return uniqKeepOrder([...DEFAULT_AMENITIES, ...initialSelected]);
   }, [initialSelected]);
 
-  const [vnLoading, setVnLoading] = useState(false);
-  const [vnError, setVnError] = useState("");
-  const [provinces, setProvinces] = useState([]);
-  const [wardsByProvince, setWardsByProvince] = useState([]);
+  const {
+    provinces,
+    loading: vnLoading,
+    error: vnError,
+    getWardByCode,
+    getWardsByProvinceCode,
+    findProvinceCodeByName,
+    findWardCodeByName,
+    resolveProvinceName,
+    resolveDistrictNameByWardCode,
+    resolveWardName,
+  } = useAdministrativeDivisions();
 
   const [form, setForm] = useState(() => ({
     courtName: initialValues?.name ?? "",
     provinceCode: "",
+    district: initialValues?.district ?? "",
     wardCode: "",
     addressLine: initialValues?.addressLine ?? "",
-    district: initialValues?.district ?? "",
     basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
     openTime: initialValues?.openTime ?? "06:00",
     closeTime: initialValues?.closeTime ?? "22:00",
+    status: initialValues?.status ?? "ACTIVE",
   }));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -147,10 +158,13 @@ export default function CourtUpsertLayout({
       ...prev,
       courtName: initialValues?.name ?? "",
       addressLine: initialValues?.addressLine ?? "",
+      provinceCode: "",
       district: initialValues?.district ?? "",
+      wardCode: "",
       basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
       openTime: initialValues?.openTime ?? prev.openTime ?? "06:00",
       closeTime: initialValues?.closeTime ?? prev.closeTime ?? "22:00",
+      status: initialValues?.status ?? "ACTIVE",
     }));
 
     const selected = uniqKeepOrder(amenitiesMapToSelectedList(initialValues?.amenities));
@@ -178,91 +192,53 @@ export default function CourtUpsertLayout({
   }, [initialValues]);
 
   useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      setVnLoading(true);
-      setVnError("");
-
-      try {
-        const res = await fetch(`${VN_API_V2}/?depth=2`);
-        if (!res.ok) throw new Error(`VN API error: ${res.status}`);
-
-        const data = await res.json();
-
-        const mapped = (Array.isArray(data) ? data : [])
-          .map((p) => ({
-            code: String(p.code ?? ""),
-            name: String(p.name ?? ""),
-            wards: Array.isArray(p.wards)
-              ? p.wards.map((w) => ({
-                  code: String(w.code ?? ""),
-                  name: String(w.name ?? ""),
-                  division_type: String(w.division_type ?? ""),
-                  codename: String(w.codename ?? ""),
-                  province_code: String(w.province_code ?? ""),
-                }))
-              : [],
-          }))
-          .filter((p) => p.code && p.name);
-
-        if (!mounted) return;
-        setProvinces(mapped);
-      } catch (e) {
-        if (!mounted) return;
-        setVnError("Unable to load the Province/Ward list. Please try again.");
-      } finally {
-        if (mounted) setVnLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
     if (!initialValues) return;
     if (!provinces.length) return;
     if (form.provinceCode || form.wardCode) return;
 
-    const initCity = normName(initialValues?.city);
-    const initWard = normName(initialValues?.ward);
-
-    const p = provinces.find((x) => normName(x.name) === initCity);
-    const provinceCode = p?.code || "";
-
-    let wardCode = "";
-    if (p && initWard) {
-      const w = (p.wards || []).find((x) => normName(x.name) === initWard);
-      wardCode = w?.code || "";
-    }
+    const provinceCode = findProvinceCodeByName(initialValues?.city);
+    const wardCode = findWardCodeByName(provinceCode, initialValues?.ward, initialValues?.district);
 
     setForm((prev) => ({
       ...prev,
       provinceCode,
+      district: initialValues?.district ?? "",
       wardCode,
     }));
-  }, [initialValues, provinces, form.provinceCode, form.wardCode]);
+  }, [
+    initialValues,
+    provinces,
+    form.provinceCode,
+    form.wardCode,
+    findProvinceCodeByName,
+    findWardCodeByName,
+  ]);
 
   useEffect(() => {
-    const pc = String(form.provinceCode || "");
-
-    if (!pc) {
-      setWardsByProvince([]);
+    if (!provinces.length) {
       return;
     }
 
-    const found = provinces.find((p) => p.code === pc);
-    const wards = found?.wards ?? [];
-
-    setWardsByProvince(wards);
-
-    const wc = String(form.wardCode || "");
-    if (wc && !wards.some((w) => w.code === wc)) {
-      setForm((prev) => ({ ...prev, wardCode: "" }));
+    if (!form.provinceCode) {
+      if (form.district || form.wardCode) {
+        setForm((prev) => ({
+          ...prev,
+          district: "",
+          wardCode: "",
+        }));
+      }
+      return;
     }
-  }, [form.provinceCode, form.wardCode, provinces]);
+
+    const wards = getWardsByProvinceCode(form.provinceCode);
+    if (form.wardCode && !wards.some((ward) => ward.code === String(form.wardCode))) {
+      setForm((prev) => ({
+        ...prev,
+        district: "",
+        wardCode: "",
+      }));
+    }
+  }, [provinces.length, form.provinceCode, form.district, form.wardCode, getWardsByProvinceCode]);
 
   useEffect(() => {
     return () => {
@@ -278,12 +254,43 @@ export default function CourtUpsertLayout({
 
   const setField = (key) => (e) => {
     const value = e.target.value;
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      if (key === "provinceCode") {
+        return { ...prev, provinceCode: value, district: "", wardCode: "" };
+      }
+      if (key === "district") {
+        return { ...prev, district: value, wardCode: "" };
+      }
+      if (key === "wardCode") {
+        const selectedWard = getWardByCode(prev.provinceCode, value);
+        return {
+          ...prev,
+          wardCode: value,
+          district: value ? selectedWard?.districtName || prev.district : prev.district,
+        };
+      }
+      return { ...prev, [key]: value };
+    });
 
-    if (fieldErr[key]) {
-      setFieldErr((prev) => ({ ...prev, [key]: "" }));
-    }
+    setFieldErr((prev) => {
+      if (key === "provinceCode") {
+        return { ...prev, provinceCode: "", district: "", wardCode: "" };
+      }
+      if (key === "district") {
+        return { ...prev, district: "", wardCode: "" };
+      }
+      if (key === "wardCode") {
+        return { ...prev, wardCode: "" };
+      }
+      if (!prev[key]) return prev;
+      return { ...prev, [key]: "" };
+    });
   };
+
+  const wardOptions = useMemo(
+    () => getWardsByProvinceCode(form.provinceCode),
+    [form.provinceCode, getWardsByProvinceCode]
+  );
 
   const isSelected = (label) => selectedAmenities.includes(label);
 
@@ -301,17 +308,6 @@ export default function CourtUpsertLayout({
     setAmenities((prev) => (prev.includes(val) ? prev : [...prev, val]));
     setSelectedAmenities((prev) => (prev.includes(val) ? prev : [...prev, val]));
     setCustomAmenity("");
-  };
-
-  const resolveProvinceName = (provinceCode) => {
-    const p = provinces.find((x) => x.code === String(provinceCode));
-    return p?.name || "";
-  };
-
-  const resolveWardName = (provinceCode, wardCode) => {
-    const p = provinces.find((x) => x.code === String(provinceCode));
-    const w = (p?.wards || []).find((x) => x.code === String(wardCode));
-    return w?.name || "";
   };
 
   const onPickPhotos = (fileList) => {
@@ -405,6 +401,9 @@ export default function CourtUpsertLayout({
       if (Object.keys(errors).length) return;
 
       const provinceName = resolveProvinceName(form.provinceCode);
+      const districtName =
+        String(form.district || "").trim() ||
+        resolveDistrictNameByWardCode(form.provinceCode, form.wardCode);
       const wardName = resolveWardName(form.provinceCode, form.wardCode);
 
       let uploadedUrls = [];
@@ -440,7 +439,7 @@ export default function CourtUpsertLayout({
         addressLine: String(form.addressLine || "").trim(),
         ward: wardName,
         city: provinceName,
-        district: String(form.district || "").trim(),
+        district: districtName,
         latitude: initialValues?.latitude ?? null,
         longitude: initialValues?.longitude ?? null,
         hourlyRate: toNumberMoney(form.basePrice) ?? 0,
@@ -448,7 +447,7 @@ export default function CourtUpsertLayout({
         closeTime: String(form.closeTime || "22:00"),
         amenities: selectedListToAmenitiesMap(selectedAmenities),
         isPublic: initialValues?.isPublic ?? true,
-        status: initialValues?.status ?? "ACTIVE",
+        status: allowStatusEdit ? String(form.status || "ACTIVE") : initialValues?.status ?? "ACTIVE",
 
         // new field
         photos,
@@ -520,55 +519,56 @@ export default function CourtUpsertLayout({
               </div>
 
               <div className={styles.grid2}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="province">
-                    Province <span className={styles.req}>*</span>
-                  </label>
-
-                  <select
-                    id="province"
-                    className={styles.control}
-                    value={form.provinceCode}
-                    onChange={setField("provinceCode")}
-                    disabled={vnLoading}
-                  >
-                    <option value="">{vnLoading ? "Loading..." : "Select a province"}</option>
-                    {provinces.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  {!!vnError && <div className={styles.fieldErr}>{vnError}</div>}
-                  {!!fieldErr.provinceCode && (
-                    <div className={styles.fieldErr}>{fieldErr.provinceCode}</div>
-                  )}
-                </div>
+                <ProvinceSelect
+                  id="province"
+                  required
+                  value={form.provinceCode}
+                  onChange={setField("provinceCode")}
+                  options={provinces}
+                  loading={vnLoading}
+                  error={fieldErr.provinceCode || vnError}
+                  classNames={{
+                    field: styles.field,
+                    label: styles.label,
+                    control: styles.control,
+                    error: styles.fieldErr,
+                    required: styles.req,
+                  }}
+                />
 
                 <div className={styles.field}>
-                  <label className={styles.label} htmlFor="ward">
-                    Ward <span className={styles.req}>*</span>
+                  <label className={styles.label} htmlFor="district">
+                    District
                   </label>
-
-                  <select
-                    id="ward"
+                  <input
+                    id="district"
                     className={styles.control}
-                    value={form.wardCode}
-                    onChange={setField("wardCode")}
-                    disabled={!form.provinceCode || vnLoading}
-                  >
-                    <option value="">{!form.provinceCode ? "Select a province first" : "Select a ward"}</option>
-                    {wardsByProvince.map((w) => (
-                      <option key={w.code} value={w.code}>
-                        {w.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  {!!fieldErr.wardCode && <div className={styles.fieldErr}>{fieldErr.wardCode}</div>}
+                    placeholder="Optional"
+                    value={form.district}
+                    onChange={setField("district")}
+                  />
+                  {!!fieldErr.district && <div className={styles.fieldErr}>{fieldErr.district}</div>}
                 </div>
               </div>
+
+              <WardSelect
+                id="ward"
+                required
+                value={form.wardCode}
+                onChange={setField("wardCode")}
+                options={wardOptions}
+                loading={vnLoading}
+                disabled={!form.provinceCode}
+                disabledLabel="Select a province first"
+                error={fieldErr.wardCode || vnError}
+                classNames={{
+                  field: styles.field,
+                  label: styles.label,
+                  control: styles.control,
+                  error: styles.fieldErr,
+                  required: styles.req,
+                }}
+              />
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="addressLine">
@@ -584,18 +584,28 @@ export default function CourtUpsertLayout({
                 {!!fieldErr.addressLine && <div className={styles.fieldErr}>{fieldErr.addressLine}</div>}
               </div>
 
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor="district">
-                  District
-                </label>
-                <input
-                  id="district"
-                  className={styles.control}
-                  placeholder="e.g., District 1"
-                  value={form.district}
-                  onChange={setField("district")}
-                />
-              </div>
+              {allowStatusEdit ? (
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="courtStatus">
+                    Court Status
+                  </label>
+                  <select
+                    id="courtStatus"
+                    className={styles.control}
+                    value={form.status}
+                    onChange={setField("status")}
+                  >
+                    {COURT_STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className={styles.helper}>
+                    Availability and booking visibility follow the selected court status.
+                  </div>
+                </div>
+              ) : null}
 
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="photoInput">

@@ -3,14 +3,12 @@ import { ArrowLeft, CalendarDays, Mail, MapPin, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Container } from "../../../shared/components/Container";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
+import { getClubImageUrl } from "../../../shared/utils/media";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getClubDetail, submitClubJoinRequest } from "../api/clubApi";
 import { ClubSkillBadge } from "../components/ClubSkillBadge";
 import styles from "./ClubDetailPage.module.css";
-
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1400&q=80";
 
 function MemberCard({ member }) {
   return (
@@ -116,6 +114,15 @@ export function ClubDetailPage() {
     await loadClub();
   };
 
+  const joinActionLabel =
+    club?.joinApprovalMode === "AUTO_APPROVE_ALL" ? "Join Club" : "Send Request";
+  const joinModalSubtitle =
+    club?.joinApprovalMode === "AUTO_APPROVE_ALL"
+      ? "This club auto-approves join requests, so you will become a member right away."
+      : club?.joinApprovalMode === "AUTO_APPROVE_BY_SKILL"
+        ? "If your profile skill level matches this club's requirement, you will be approved automatically."
+        : "Add a short message so the club manager knows why you want to join.";
+
   return (
     <div className={styles.page}>
       <CourtHeader showNavigation navSection="clubs" />
@@ -133,7 +140,7 @@ export function ClubDetailPage() {
           <>
             <img
               className={styles.hero}
-              src={club.imageUrl || DEFAULT_IMAGE}
+              src={getClubImageUrl(club.imageUrl)}
               alt={club.name || "Club banner"}
             />
 
@@ -219,9 +226,7 @@ export function ClubDetailPage() {
         <div className={styles.modalBackdrop}>
           <div className={styles.modal}>
             <div className={styles.modalTitle}>Join {club?.name}</div>
-            <p className={styles.modalSubtitle}>
-              Add a short message so the club manager knows why you want to join.
-            </p>
+            <p className={styles.modalSubtitle}>{joinModalSubtitle}</p>
 
             <textarea
               className={styles.modalTextarea}
@@ -240,7 +245,7 @@ export function ClubDetailPage() {
                 onClick={handleSubmitJoinRequest}
                 disabled={joinSubmitting}
               >
-                {joinSubmitting ? "Submitting..." : "Send Request"}
+                {joinSubmitting ? "Submitting..." : joinActionLabel}
               </button>
 
               <button

@@ -1,12 +1,10 @@
 import { MapPin, Users } from "lucide-react";
+import { getClubImageUrl } from "../../../shared/utils/media";
 import { ClubSkillBadge } from "./ClubSkillBadge";
 import styles from "./ClubCard.module.css";
 
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1626224583764-f87bb24ac4ea?auto=format&fit=crop&w=1200&q=80";
-
 export function ClubCard({ club, onView }) {
-  const imageUrl = club?.imageUrl || DEFAULT_IMAGE;
+  const imageUrl = getClubImageUrl(club?.imageUrl);
   const location = [club?.district, club?.city].filter(Boolean).join(", ");
 
   return (
