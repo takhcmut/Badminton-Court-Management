@@ -27,6 +27,16 @@ public interface BookingItemRepository extends JpaRepository<BookingItemEntity, 
         select bi
         from BookingItemEntity bi
         join fetch bi.court c
+        join fetch bi.bookingOrder bo
+        left join fetch bo.bookedByUser
+        where bi.id = :bookingItemId
+    """)
+    java.util.Optional<BookingItemEntity> findByIdWithNotificationContext(@Param("bookingItemId") UUID bookingItemId);
+
+    @Query("""
+        select bi
+        from BookingItemEntity bi
+        join fetch bi.court c
         where bi.findPlayerPublished = true
           and bi.cancelledAt is null
           and bi.status in :allowedStatuses

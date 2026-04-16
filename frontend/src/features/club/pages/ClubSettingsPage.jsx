@@ -34,6 +34,7 @@ export function ClubSettingsPage() {
   const navigate = useNavigate();
   const { clubId } = useParams();
   const fileInputRef = useRef(null);
+  const submitFeedbackRef = useRef(null);
   const {
     provinces,
     loading: divisionLoading,
@@ -57,7 +58,8 @@ export function ClubSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
@@ -66,19 +68,19 @@ export function ClubSettingsPage() {
 
     async function loadClub() {
       setLoading(true);
-      setError("");
+      setPageError("");
 
       const result = await getClubDetail(clubId);
       if (cancelled) return;
 
       if (!result?.success) {
-        setError(result?.message || "Unable to load club settings.");
+        setPageError(result?.message || "Unable to load club settings.");
         setLoading(false);
         return;
       }
 
       if (!result?.data?.permissions?.canManage) {
-        setError("You do not have permission to manage this club.");
+        setPageError("You do not have permission to manage this club.");
         setLoading(false);
         return;
       }
@@ -145,7 +147,7 @@ export function ClubSettingsPage() {
       }
       return { ...current, [field]: "" };
     });
-    setError("");
+    setSubmitError("");
     setSuccess("");
   };
 
@@ -171,12 +173,12 @@ export function ClubSettingsPage() {
     if (!file) return;
 
     setUploading(true);
-    setError("");
+    setSubmitError("");
     const result = await uploadCourtImage(file);
     setUploading(false);
 
     if (!result?.success || !result?.data?.url) {
-      setError(result?.message || "Unable to upload club image.");
+      setSubmitError(result?.message || "Unable to upload club image.");
       return;
     }
 
@@ -194,7 +196,7 @@ export function ClubSettingsPage() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setSaving(true);
-    setError("");
+    setSubmitError("");
     setSuccess("");
 
     const result = await updateClub(clubId, {
@@ -213,11 +215,15 @@ export function ClubSettingsPage() {
     setSaving(false);
 
     if (!result?.success) {
-      setError(result?.message || "Unable to save club settings.");
+      setSubmitError(result?.message || "Unable to save club settings.");
       return;
     }
 
     setSuccess("Club settings saved successfully.");
+    submitFeedbackRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
   };
   const selectedJoinApproval =
     JOIN_APPROVAL_OPTIONS.find((option) => option.value === form.joinApprovalMode) || JOIN_APPROVAL_OPTIONS[0];
@@ -240,10 +246,9 @@ export function ClubSettingsPage() {
         </div>
 
         {loading ? <div className={styles.feedback}>Loading club settings...</div> : null}
-        {!loading && error ? <div className={styles.feedbackError}>{error}</div> : null}
-        {!loading && success ? <div className={styles.feedbackSuccess}>{success}</div> : null}
+        {!loading && pageError ? <div className={styles.feedbackError}>{pageError}</div> : null}
 
-        {!loading && !error ? (
+        {!loading && !pageError ? (
           <form className={styles.form} onSubmit={handleSubmit}>
             <section className={styles.sectionCard}>
               <h2 className={styles.sectionTitle}>Club Information</h2>
@@ -374,6 +379,11 @@ export function ClubSettingsPage() {
                 </div>
               </div>
             </section>
+
+            <div ref={submitFeedbackRef} className={styles.submitFeedback} aria-live="polite">
+              {submitError ? <div className={styles.feedbackErrorInline}>{submitError}</div> : null}
+              {success ? <div className={styles.feedbackSuccessInline}>{success}</div> : null}
+            </div>
 
             <div className={styles.actions}>
               <button type="submit" className={styles.saveButton} disabled={saving || uploading}>

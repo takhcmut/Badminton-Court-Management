@@ -81,6 +81,22 @@ public class UserEntity {
     @Column(name = "password_reset_expired_at")
     private OffsetDateTime passwordResetExpiredAt;
 
+    @Column(name = "in_app_notifications_enabled", nullable = false)
+    @Builder.Default
+    private Boolean inAppNotificationsEnabled = true;
+
+    @Column(name = "email_notifications_enabled", nullable = false)
+    @Builder.Default
+    private Boolean emailNotificationsEnabled = true;
+
+    @Column(name = "booking_updates_enabled", nullable = false)
+    @Builder.Default
+    private Boolean bookingUpdatesEnabled = true;
+
+    @Column(name = "club_updates_enabled", nullable = false)
+    @Builder.Default
+    private Boolean clubUpdatesEnabled = true;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
         name = "auth_user_global_roles",
@@ -107,6 +123,18 @@ public class UserEntity {
         }
         if (updatedAt == null) {
             updatedAt = now;
+        }
+        if (inAppNotificationsEnabled == null) {
+            inAppNotificationsEnabled = true;
+        }
+        if (emailNotificationsEnabled == null) {
+            emailNotificationsEnabled = true;
+        }
+        if (bookingUpdatesEnabled == null) {
+            bookingUpdatesEnabled = true;
+        }
+        if (clubUpdatesEnabled == null) {
+            clubUpdatesEnabled = true;
         }
     }
 

@@ -2,12 +2,20 @@ import { CheckCircle2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
+import {
+  buildReportCourtIssuePath,
+  resolveReportCourtIssueReturnTo,
+} from "../utils/reportCourtIssueRouting";
 import styles from "./CourtIssueReportSuccessPage.module.css";
 
 export function CourtIssueReportSuccessPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const courtId = location.state?.courtId || "";
+  const returnTo = resolveReportCourtIssueReturnTo({
+    returnTo: location.state?.returnTo,
+    courtId,
+  });
 
   return (
     <div className={styles.page}>
@@ -33,7 +41,13 @@ export function CourtIssueReportSuccessPage() {
               type="button"
               className={styles.primaryButton}
               onClick={() =>
-                navigate(courtId ? `/report-court-issue?courtId=${courtId}` : "/report-court-issue")
+                navigate(buildReportCourtIssuePath(courtId), {
+                  replace: true,
+                  state: {
+                    courtId,
+                    returnTo,
+                  },
+                })
               }
             >
               Submit Another Report

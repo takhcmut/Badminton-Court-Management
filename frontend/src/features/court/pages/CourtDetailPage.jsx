@@ -19,6 +19,8 @@ import { IconPhone } from "../components/icons/IconPhone";
 import { IconStar } from "../components/icons/IconStar";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { getCourtImageUrl } from "../../../shared/utils/media";
+import { buildReportCourtIssuePath } from "../../maintenance/utils/reportCourtIssueRouting";
+import { getCourtDetailLocationState } from "./courtDetailLocationState";
 import styles from "./CourtDetailPage.module.css";
 
 const SLOT_STATUS_META = {
@@ -289,12 +291,8 @@ export function CourtDetailPage() {
   const location = useLocation();
   const { courtId } = useParams();
 
-  const stateCourt = location?.state?.court || null;
-  const restoredBookingDraft = location?.state?.bookingDraft || null;
-  const conflictedItems = Array.isArray(location?.state?.conflictedItems)
-    ? location.state.conflictedItems
-    : [];
-  const conflictMessage = location?.state?.conflictMessage || "";
+  const { stateCourt, restoredBookingDraft, conflictedItems, conflictMessage } =
+    useMemo(() => getCourtDetailLocationState(location.state), [location.state]);
 
   const [days] = useState(() => buildDays());
   const [selectedDayKey, setSelectedDayKey] = useState("");
@@ -645,6 +643,20 @@ export function CourtDetailPage() {
     });
   };
 
+  const handleReportCourtIssue = () => {
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
+
+    navigate(buildReportCourtIssuePath(courtId), {
+      state: {
+        courtId,
+        returnTo: location.pathname,
+      },
+    });
+  };
+
   return (
     <div className={styles.page}>
       <CourtHeader />
@@ -690,6 +702,16 @@ export function CourtDetailPage() {
                     Open {court?.openTime || "06:00"} - {court?.closeTime || "22:00"}
                   </span>
                 </div>
+              </div>
+
+              <div className={styles.infoActions}>
+                <button
+                  type="button"
+                  className={styles.reportIssueButton}
+                  onClick={handleReportCourtIssue}
+                >
+                  Report an issue with this court
+                </button>
               </div>
 
               {loadingCourt ? <p className={styles.desc}>Loading court detail...</p> : null}

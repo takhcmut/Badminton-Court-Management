@@ -48,16 +48,18 @@
 .mainNav {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 18px;
   min-width: 0;
   flex: 1 1 auto;
 }
 
 .mainNavLink,
-.dropdownTrigger {
+.dropdownTrigger,
+.manageTrigger {
   border: none;
+  border-radius: 999px;
   background: transparent;
-  padding: 0;
+  padding: 9px 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -66,17 +68,31 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
   white-space: nowrap;
 }
 
 .mainNavLink:hover,
-.dropdownTrigger:hover {
+.dropdownTrigger:hover,
+.manageTrigger:hover,
+.manageTriggerOpen {
+  background: #f8fafc;
   color: #111827;
 }
 
 .mainNavLinkActive {
+  background: #eff6ff;
   color: #111827;
+}
+
+.mainNavLinkActive,
+.manageTriggerActive {
+  color: #1d4ed8;
+}
+
+.mainNavLinkActive .mainNavCaret,
+.manageTriggerActive .mainNavCaret {
+  color: #1d4ed8;
 }
 
 .mainNavCaret {
@@ -135,30 +151,8 @@
   color: #1d4ed8;
 }
 
-.manageTrigger {
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: #4b5563;
-  padding: 9px 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.manageTrigger:hover,
-.manageTriggerOpen {
-  background: #f8fafc;
-  color: #111827;
-}
-
 .manageTriggerActive {
   background: #eff6ff;
-  color: #1d4ed8;
 }
 
 .manageMenu {

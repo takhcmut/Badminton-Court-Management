@@ -196,6 +196,30 @@
   margin-top: 22px;
 }
 
+.submitFeedback {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.feedbackErrorInline,
+.feedbackSuccessInline {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.feedbackErrorInline {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.feedbackSuccessInline {
+  color: #15803d;
+  background: #f0fdf4;
+}
+
 .saveButton {
   min-width: 180px;
   height: 46px;

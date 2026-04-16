@@ -124,10 +124,11 @@ export function ProfilePage() {
       setLoading(true);
       setError("");
 
-      const [profileResult, bookingsResult, clubsResult] = await Promise.all([
+      const [profileResult, bookingsResult, clubsResult, preferenceResult] = await Promise.all([
         getCurrentProfile(),
         getMyBookings("ALL"),
         getMyClubs(),
+        getProfilePreferences(),
       ]);
 
       if (cancelled) return;
@@ -136,7 +137,6 @@ export function ProfilePage() {
         setError(profileResult?.message || "Unable to load your profile.");
       }
 
-      const preferenceResult = await getProfilePreferences(profileResult?.data?.id || "guest");
       if (!cancelled && preferenceResult?.data) {
         setPreferences(preferenceResult.data);
       }
@@ -190,7 +190,7 @@ export function ProfilePage() {
     setSavingPreferenceKey(key);
     setPreferenceError("");
 
-    const result = await saveProfilePreferences(profile.id, nextPreferences);
+    const result = await saveProfilePreferences(nextPreferences);
 
     setSavingPreferenceKey("");
 
