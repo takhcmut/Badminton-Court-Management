@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Set;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManagerFactory;
+
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
@@ -30,9 +32,9 @@ import com.badmintonclub.common.request.auth.RegisterRequest;
 import com.badmintonclub.common.response.auth.AuthResponse;
 import com.badmintonclub.common.response.auth.AuthUserResponse;
 import com.badmintonclub.modules.auth.application.AuthService;
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
 import com.badmintonclub.modules.auth.application.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.security.core.userdetails.UserDetailsService;
 
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -48,7 +50,10 @@ class AuthControllerTest {
     private JwtService jwtService;
 
     @MockBean
-    private UserDetailsService userDetailsService;
+        private CustomUserDetailsService userDetailsService;
+
+        @MockBean(name = "entityManagerFactory")
+        private EntityManagerFactory entityManagerFactory;
 
     @Autowired
     private ObjectMapper objectMapper;

@@ -1,12 +1,44 @@
 package com.badmintonclub.modules.court.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtAvailabilityResponse;
 import com.badmintonclub.common.response.CourtDetailResponse;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingOrderRepository;
 import com.badmintonclub.modules.booking.application.BookingBlockingService;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtPhoto;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtPricingRule;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtReview;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtSchedule;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtPricingRuleRepository;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtReviewRepository;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtScheduleRepository;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CourtQueryService Unit Tests")
@@ -137,7 +169,8 @@ class CourtQueryServiceTest {
             .thenReturn(List.of(rule));
         when(bookingOrderRepository.getBookingByTimeAndStatusAndCourtId(eq(courtId), any(), any(), any()))
             .thenReturn(new ArrayList<>(List.of(confirmed, inPlay)));
-        when(bookingBlockingService.filterBlocking(any())).thenReturn(List.of(confirmed, inPlay));
+        when(bookingBlockingService.filterBlocking(any()))
+            .thenReturn(new ArrayList<>(List.of(confirmed, inPlay)));
         when(currentUserFacade.getCurrentUserIdOrNull()).thenReturn(null);
 
         CourtAvailabilityResponse result = courtQueryService.getAvailability(courtId, "2026-03-16");

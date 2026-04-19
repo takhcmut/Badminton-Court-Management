@@ -4,6 +4,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManagerFactory;
+
 import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -27,6 +29,8 @@ import com.badmintonclub.common.request.booking.CreateBookingItemRequest;
 import com.badmintonclub.common.request.booking.CreateBookingRequest;
 import com.badmintonclub.common.response.booking.BookingItemResponse;
 import com.badmintonclub.common.response.booking.BookingOrderResponse;
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
+import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.booking.application.CreateBooking;
 import com.fasterxml.jackson.databind.ObjectMapper;
 @WebMvcTest(BookingController.class)
@@ -36,6 +40,15 @@ class BookingControllerTest {
     private MockMvc mockMvc;
     @MockBean
     private CreateBooking createBooking;
+
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private CustomUserDetailsService userDetailsService;
+
+    @MockBean(name = "entityManagerFactory")
+    private EntityManagerFactory entityManagerFactory;
 
     // @MockBean
     // private EmailEvent emailService;

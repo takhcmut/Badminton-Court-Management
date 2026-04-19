@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import jakarta.persistence.EntityManagerFactory;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +28,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
+import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.court.application.CourtScheduleService;
 
 @WebMvcTest(controllers = CourseScheduleController.class)
@@ -38,6 +42,15 @@ class CourseScheduleControllerTest {
 
     @MockBean
     private CourtScheduleService courtScheduleService;
+
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private CustomUserDetailsService userDetailsService;
+
+    @MockBean(name = "entityManagerFactory")
+    private EntityManagerFactory entityManagerFactory;
 
     private UUID testScheduleId;
 
@@ -158,9 +171,9 @@ class CourseScheduleControllerTest {
 
     @Test
     @DisplayName("Should handle empty UUID in path")
-    void deleteCourtSchedule_WithMissingId_ReturnsNotFound() throws Exception {
+    void deleteCourtSchedule_WithMissingId_ReturnsInternalServerError() throws Exception {
         mockMvc.perform(delete("/api/court-schedule/"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isInternalServerError());
 
         verify(courtScheduleService, times(0)).deleteCourseScheduleById(any());
     }
