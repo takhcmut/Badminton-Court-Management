@@ -1,0 +1,476 @@
+{
+  "info": {
+    "_postman_id": "0b6d748a-5c96-4dbe-9fd1-f6f79f4ca001",
+    "name": "Club Profile Fields API Tests",
+    "description": "API tests for club profile fields, filter options, and explore filters.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminAccessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
+    },
+    {
+      "key": "club_id",
+      "value": ""
+    },
+    {
+      "key": "club_name",
+      "value": ""
+    },
+    {
+      "key": "club_name_updated",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Register Club Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"club_api_admin@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Club API Admin\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Club Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.test('Has access token', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('adminAccessToken', token);",
+                  "const suffix = Date.now().toString().slice(-6);",
+                  "pm.collectionVariables.set('club_name', 'Club API ' + suffix);",
+                  "pm.collectionVariables.set('club_name_updated', 'Club API Updated ' + suffix);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"club_api_admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Club Profile APIs",
+      "item": [
+        {
+          "name": "TC01 - Create club with profile fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Response envelope is valid', function () {",
+                  "  pm.expect(jsonData.code).to.eql('201 CREATED');",
+                  "  pm.expect(jsonData.details).to.have.property('id');",
+                  "});",
+                  "pm.test('Profile fields are returned', function () {",
+                  "  pm.expect(jsonData.details.city).to.eql('Ho Chi Minh');",
+                  "  pm.expect(jsonData.details.district).to.eql('District 1');",
+                  "  pm.expect(jsonData.details.skillLevel).to.eql('Intermediate');",
+                  "  pm.expect(jsonData.details.scheduleText).to.eql('Tue/Thu 19:00-21:00');",
+                  "  pm.expect(jsonData.details.contactInfo).to.eql('0909000999');",
+                  "  pm.expect(jsonData.details.clubRules).to.eql('Be respectful');",
+                  "  pm.expect(jsonData.details.imageUrl).to.eql('https://img.example.com/club-profile.png');",
+                  "});",
+                  "pm.collectionVariables.set('club_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{club_name}}\",\n  \"description\": \"Weekly training club\",\n  \"city\": \"Ho Chi Minh\",\n  \"district\": \"District 1\",\n  \"skillLevel\": \"Intermediate\",\n  \"scheduleText\": \"Tue/Thu 19:00-21:00\",\n  \"contactInfo\": \"0909000999\",\n  \"clubRules\": \"Be respectful\",\n  \"imageUrl\": \"https://img.example.com/club-profile.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Get club detail returns profile fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Returns same club and profile fields', function () {",
+                  "  pm.expect(jsonData.details.id).to.eql(pm.collectionVariables.get('club_id'));",
+                  "  pm.expect(jsonData.details.city).to.eql('Ho Chi Minh');",
+                  "  pm.expect(jsonData.details.district).to.eql('District 1');",
+                  "  pm.expect(jsonData.details.skillLevel).to.eql('Intermediate');",
+                  "  pm.expect(jsonData.details.locationText).to.eql('District 1, Ho Chi Minh');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Update club profile fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Updated profile values are returned', function () {",
+                  "  pm.expect(jsonData.details.name).to.eql(pm.collectionVariables.get('club_name_updated'));",
+                  "  pm.expect(jsonData.details.city).to.eql('Da Nang');",
+                  "  pm.expect(jsonData.details.district).to.eql('Hai Chau');",
+                  "  pm.expect(jsonData.details.skillLevel).to.eql('Advanced');",
+                  "  pm.expect(jsonData.details.scheduleText).to.eql('Sat 07:00-10:00');",
+                  "  pm.expect(jsonData.details.contactInfo).to.eql('club-api-updated@example.com');",
+                  "  pm.expect(jsonData.details.clubRules).to.eql('Bring your own racket');",
+                  "  pm.expect(jsonData.details.imageUrl).to.eql('https://img.example.com/club-profile-updated.png');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{club_name_updated}}\",\n  \"description\": \"Updated weekly training club\",\n  \"city\": \"Da Nang\",\n  \"district\": \"Hai Chau\",\n  \"skillLevel\": \"Advanced\",\n  \"scheduleText\": \"Sat 07:00-10:00\",\n  \"contactInfo\": \"club-api-updated@example.com\",\n  \"clubRules\": \"Bring your own racket\",\n  \"imageUrl\": \"https://img.example.com/club-profile-updated.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Get filter options",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Filter options include arrays', function () {",
+                  "  pm.expect(jsonData.details.skillLevels).to.be.an('array');",
+                  "  pm.expect(jsonData.details.districts).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/clubs/filter-options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "filter-options"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Explore clubs by keyword + district + skill level",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "var data = (jsonData && jsonData.details && jsonData.details.data) ? jsonData.details.data : [];",
+                  "pm.test('Response includes created club', function () {",
+                  "  var found = data.some(function (item) {",
+                  "    return item.id === pm.collectionVariables.get('club_id');",
+                  "  });",
+                  "  pm.expect(found).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/clubs?keyword={{club_name_updated}}&skillLevel=Advanced&district=Hai%20Chau&page=0&size=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "{{club_name_updated}}"
+                },
+                {
+                  "key": "skillLevel",
+                  "value": "Advanced"
+                },
+                {
+                  "key": "district",
+                  "value": "Hai Chau"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Create club validation error (missing district and skill level)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Validation code is returned', function () {",
+                  "  pm.expect(jsonData.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Club Payload\",\n  \"description\": \"Invalid payload to test validation\",\n  \"city\": \"Ho Chi Minh\",\n  \"district\": \"\",\n  \"skillLevel\": \"\",\n  \"scheduleText\": \"Tue\",\n  \"contactInfo\": \"0909000888\",\n  \"clubRules\": \"Rules\",\n  \"imageUrl\": \"https://img.example.com/invalid.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete created club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

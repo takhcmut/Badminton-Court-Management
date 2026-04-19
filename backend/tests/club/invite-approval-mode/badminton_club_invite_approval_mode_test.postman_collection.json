@@ -1,0 +1,926 @@
+{
+  "info": {
+    "_postman_id": "ea8ef6e3-bd83-4c84-9f84-a8576a4a89d2",
+    "name": "Club Invite Approval Mode API Tests",
+    "description": "API tests for club join approval mode and invitation lifecycle.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "managerAccessToken",
+      "value": ""
+    },
+    {
+      "key": "inviteeAccessToken",
+      "value": ""
+    },
+    {
+      "key": "joinerAccessToken",
+      "value": ""
+    },
+    {
+      "key": "autoJoinerAccessToken",
+      "value": ""
+    },
+    {
+      "key": "managerUserId",
+      "value": ""
+    },
+    {
+      "key": "inviteeUserId",
+      "value": ""
+    },
+    {
+      "key": "joinerUserId",
+      "value": ""
+    },
+    {
+      "key": "autoJoinerUserId",
+      "value": ""
+    },
+    {
+      "key": "club_id",
+      "value": ""
+    },
+    {
+      "key": "invitation_id",
+      "value": ""
+    },
+    {
+      "key": "invitation_id_second",
+      "value": ""
+    },
+    {
+      "key": "manager_email",
+      "value": "club_commit_manager@example.com"
+    },
+    {
+      "key": "invitee_email",
+      "value": "club_commit_invitee@example.com"
+    },
+    {
+      "key": "joiner_email",
+      "value": "club_commit_joiner@example.com"
+    },
+    {
+      "key": "auto_joiner_email",
+      "value": "club_commit_auto_joiner@example.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth Setup",
+      "item": [
+        {
+          "name": "Register Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200, 201, or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{manager_email}}\",\n  \"password\": \"password123\",\n  \"fullName\": \"Club Commit Manager\",\n  \"accountType\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register Invitee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200, 201, or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{invitee_email}}\",\n  \"password\": \"password123\",\n  \"fullName\": \"Club Commit Invitee\",\n  \"accountType\": \"GUEST_PLAYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register Joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200, 201, or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{joiner_email}}\",\n  \"password\": \"password123\",\n  \"fullName\": \"Club Commit Joiner\",\n  \"accountType\": \"GUEST_PLAYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register Auto Joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200, 201, or 400', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{auto_joiner_email}}\",\n  \"password\": \"password123\",\n  \"fullName\": \"Club Commit Auto Joiner\",\n  \"accountType\": \"GUEST_PLAYER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('managerAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('managerUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{manager_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Invitee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('inviteeAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('inviteeUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{invitee_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('joinerAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('joinerUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{joiner_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login Auto Joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "function decodeJwtPayload(token) {",
+                  "  const parts = token.split('.');",
+                  "  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const padded = base64 + '==='.slice((base64.length + 3) % 4);",
+                  "  return JSON.parse(atob(padded));",
+                  "}",
+                  "const jsonData = pm.response.json();",
+                  "const token = jsonData?.details?.accessToken;",
+                  "pm.expect(token).to.be.a('string').and.not.empty;",
+                  "pm.collectionVariables.set('autoJoinerAccessToken', token);",
+                  "const payload = decodeJwtPayload(token);",
+                  "pm.collectionVariables.set('autoJoinerUserId', payload.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{auto_joiner_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Club Approval & Invitation APIs",
+      "item": [
+        {
+          "name": "TC01 - Create club with AUTO_APPROVE_ALL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Join approval mode is returned', function () {",
+                  "  pm.expect(jsonData.details.joinApprovalMode).to.eql('AUTO_APPROVE_ALL');",
+                  "});",
+                  "pm.collectionVariables.set('club_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Commit Club Auto Approve\",\n  \"description\": \"Club for commit verification\",\n  \"city\": \"Da Nang\",\n  \"district\": \"Hai Chau\",\n  \"skillLevel\": \"Intermediate\",\n  \"joinApprovalMode\": \"AUTO_APPROVE_ALL\",\n  \"scheduleText\": \"Sat 07:00-10:00\",\n  \"contactInfo\": \"club-commit@example.com\",\n  \"clubRules\": \"Be on time\",\n  \"imageUrl\": \"https://img.example.com/club-commit.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC02 - Invite member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Invitation status is INVITED', function () {",
+                  "  pm.expect(jsonData.details.status).to.eql('INVITED');",
+                  "});",
+                  "pm.collectionVariables.set('invitation_id', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{inviteeUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC03 - Accept invitation as invitee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Invitation status is ACCEPTED', function () {",
+                  "  pm.expect(jsonData.details.status).to.eql('ACCEPTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{inviteeAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clubs/invitations/{{invitation_id}}/accept",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "invitations",
+                "{{invitation_id}}",
+                "accept"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC04 - Invite joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Invitation status is INVITED', function () {",
+                  "  pm.expect(jsonData.details.status).to.eql('INVITED');",
+                  "});",
+                  "pm.collectionVariables.set('invitation_id_second', jsonData.details.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{joinerUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC05 - Decline invitation as joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Invitation status is DECLINED', function () {",
+                  "  pm.expect(jsonData.details.status).to.eql('DECLINED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{joinerAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clubs/invitations/{{invitation_id_second}}/decline",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "invitations",
+                "{{invitation_id_second}}",
+                "decline"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC06 - Join request auto approved for joiner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Join request belongs to joiner', function () {",
+                  "  pm.expect(jsonData.details.userId).to.eql(pm.collectionVariables.get('autoJoinerUserId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{autoJoinerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Please let me in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}/join-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}",
+                "join-requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC07 - Auto joiner detail shows member permission",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Join approval mode is AUTO_APPROVE_ALL', function () {",
+                  "  pm.expect(jsonData.details.joinApprovalMode).to.eql('AUTO_APPROVE_ALL');",
+                  "});",
+                  "pm.test('Viewer is now member and cannot join again', function () {",
+                  "  pm.expect(jsonData.details.permissions.member).to.eql(true);",
+                  "  pm.expect(jsonData.details.permissions.canJoin).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{autoJoinerAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC08 - Invalid join approval mode returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Commit Club Invalid Mode\",\n  \"description\": \"Invalid mode test\",\n  \"city\": \"Da Nang\",\n  \"district\": \"Hai Chau\",\n  \"skillLevel\": \"Intermediate\",\n  \"joinApprovalMode\": \"INVALID_MODE\",\n  \"scheduleText\": \"Sat 07:00-10:00\",\n  \"contactInfo\": \"invalid-mode@example.com\",\n  \"clubRules\": \"Rule\",\n  \"imageUrl\": \"https://img.example.com/invalid-mode.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clubs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete test club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clubs/{{club_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clubs",
+                "{{club_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

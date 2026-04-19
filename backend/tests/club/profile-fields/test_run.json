@@ -1,0 +1,349 @@
+{
+    "id": "cfbfcf42-968e-497b-8ecb-bdbd030c46de",
+    "name": "Club Profile Fields API Tests",
+    "timestamp": "2026-04-11T08:40:16.564663+00:00",
+    "collection_id": "a3d5ca99-b283-4eb0-8c16-8e4f98223dad",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 17,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-04-11T08:40:16.564157+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "0af1eb85-f2e6-4007-82d8-5913444487a7",
+            "name": "Register Club Admin",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 136,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200 or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200 or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                136
+            ],
+            "allTests": [
+                {
+                    "Status is 200 or 400": true
+                }
+            ]
+        },
+        {
+            "id": "6d22fd42-9cef-467a-b976-f28a688bda33",
+            "name": "Login Club Admin",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 389,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Has access token": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Has access token": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                389
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Has access token": true
+                }
+            ]
+        },
+        {
+            "id": "0e4316fb-ed38-4c5d-aa77-f00219fad64d",
+            "name": "TC01 - Create club with profile fields",
+            "url": "http://localhost:8080/api/clubs",
+            "time": 332,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true,
+                "Response envelope is valid": true,
+                "Profile fields are returned": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response envelope is valid": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Profile fields are returned": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                332
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true,
+                    "Response envelope is valid": true,
+                    "Profile fields are returned": true
+                }
+            ]
+        },
+        {
+            "id": "d8509c7d-1e28-455e-a255-b090cf1d5e1b",
+            "name": "TC02 - Get club detail returns profile fields",
+            "url": "http://localhost:8080/api/clubs/9e0b733d-ca39-43d5-81d6-121c07f405f4",
+            "time": 55,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Returns same club and profile fields": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Returns same club and profile fields": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                55
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Returns same club and profile fields": true
+                }
+            ]
+        },
+        {
+            "id": "e204f9f1-03a0-4e69-a69c-70899e851986",
+            "name": "TC03 - Update club profile fields",
+            "url": "http://localhost:8080/api/clubs/9e0b733d-ca39-43d5-81d6-121c07f405f4",
+            "time": 88,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Updated profile values are returned": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Updated profile values are returned": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                88
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Updated profile values are returned": true
+                }
+            ]
+        },
+        {
+            "id": "126b84c8-4b9b-44d6-84d5-49b417f49bff",
+            "name": "TC04 - Get filter options",
+            "url": "http://localhost:8080/api/clubs/filter-options",
+            "time": 24,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Filter options include arrays": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Filter options include arrays": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                24
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Filter options include arrays": true
+                }
+            ]
+        },
+        {
+            "id": "3295bc98-30f1-4066-a855-1589b854ee83",
+            "name": "TC05 - Explore clubs by keyword + district + skill level",
+            "url": "http://localhost:8080/api/clubs?keyword=Club%20API%20Updated%20814771&skillLevel=Advanced&district=Hai%20Chau&page=0&size=12",
+            "time": 34,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Response includes created club": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Response includes created club": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                34
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Response includes created club": true
+                }
+            ]
+        },
+        {
+            "id": "0b749c72-5fcb-4f76-87bb-1f83989a89e0",
+            "name": "TC06 - Create club validation error (missing district and skill level)",
+            "url": "http://localhost:8080/api/clubs",
+            "time": 26,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true,
+                "Validation code is returned": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Validation code is returned": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                26
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true,
+                    "Validation code is returned": true
+                }
+            ]
+        },
+        {
+            "id": "7e8d8d69-bf11-4d6b-9f87-20f34ace8851",
+            "name": "Cleanup - Delete created club",
+            "url": "http://localhost:8080/api/clubs/9e0b733d-ca39-43d5-81d6-121c07f405f4",
+            "time": 126,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                126
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 1210,
+    "collection": {
+        "requests": [
+            {
+                "id": "0af1eb85-f2e6-4007-82d8-5913444487a7",
+                "method": "POST"
+            },
+            {
+                "id": "6d22fd42-9cef-467a-b976-f28a688bda33",
+                "method": "POST"
+            },
+            {
+                "id": "0e4316fb-ed38-4c5d-aa77-f00219fad64d",
+                "method": "POST"
+            },
+            {
+                "id": "d8509c7d-1e28-455e-a255-b090cf1d5e1b",
+                "method": "GET"
+            },
+            {
+                "id": "e204f9f1-03a0-4e69-a69c-70899e851986",
+                "method": "PUT"
+            },
+            {
+                "id": "126b84c8-4b9b-44d6-84d5-49b417f49bff",
+                "method": "GET"
+            },
+            {
+                "id": "3295bc98-30f1-4066-a855-1589b854ee83",
+                "method": "GET"
+            },
+            {
+                "id": "0b749c72-5fcb-4f76-87bb-1f83989a89e0",
+                "method": "POST"
+            },
+            {
+                "id": "7e8d8d69-bf11-4d6b-9f87-20f34ace8851",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

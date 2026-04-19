@@ -30,13 +30,6 @@ import com.badmintonclub.modules.court.application.CourtScheduleService;
 
 @WebMvcTest(controllers = CourseScheduleController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    CourseScheduleController.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
-})
 @DisplayName("CourseScheduleController Tests")
 class CourseScheduleControllerTest {
 

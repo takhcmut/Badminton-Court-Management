@@ -15,25 +15,23 @@ import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
+import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.staff.application.GetAssignableStaffUsers;
 import com.badmintonclub.modules.staff.application.GetCourtStaffAssignments;
 import com.badmintonclub.modules.staff.domain.dto.AssignableStaffUserDto;
 import com.badmintonclub.modules.staff.domain.dto.CourtStaffAssignmentDto;
 
-@WebMvcTest(controllers = CourtStaffQueryController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    CourtStaffQueryController.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
+    "vnpay.hash-secret=test-secret",
+    "vnpay.tmn-code=test-tmn-code"
 })
+@AutoConfigureMockMvc(addFilters = false)
 class CourtStaffQueryControllerTest {
 
     @Autowired
@@ -44,6 +42,12 @@ class CourtStaffQueryControllerTest {
 
     @MockBean
     private GetCourtStaffAssignments getCourtStaffAssignments;
+
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private CustomUserDetailsService customUserDetailsService;
 
     // @Test
     // void getStaffUsers_ReturnsItems() throws Exception {

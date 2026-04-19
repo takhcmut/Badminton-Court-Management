@@ -15,35 +15,26 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.badmintonclub.common.request.payment.CreateDepositPaymentRequest;
 import com.badmintonclub.common.response.payment.CreateDepositPaymentResponse;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
 import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.payment.application.CreateDepositPaymentService;
 import com.badmintonclub.modules.payment.application.CreateParticipationSharePayment;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@WebMvcTest(PaymentController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    PaymentController.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
+    "vnpay.hash-secret=test-secret",
+    "vnpay.tmn-code=test-tmn-code"
 })
+@AutoConfigureMockMvc(addFilters = false)
 class PaymentControllerTest {
 
     @Autowired
@@ -62,10 +53,10 @@ class PaymentControllerTest {
     private CurrentUserFacade currentUserFacade;
 
     @MockBean
-    private JwtService jwtService;
+    private CustomUserDetailsService customUserDetailsService;
 
     @MockBean
-    private UserDetailsService userDetailsService;
+        private JwtService jwtService;
 
     @Test
     void createDepositPayment_UsesForwardedIpAndReturnsResponse() throws Exception {

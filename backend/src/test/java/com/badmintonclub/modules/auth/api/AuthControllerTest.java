@@ -36,14 +36,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    AuthController.class,
-    GlobalExceptionHandler.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
-})
 class AuthControllerTest {
 
     @Autowired

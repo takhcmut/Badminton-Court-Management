@@ -31,13 +31,6 @@ import com.badmintonclub.modules.booking.application.CreateBooking;
 import com.fasterxml.jackson.databind.ObjectMapper;
 @WebMvcTest(BookingController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    BookingController.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
-})
 class BookingControllerTest {
     @Autowired
     private MockMvc mockMvc;

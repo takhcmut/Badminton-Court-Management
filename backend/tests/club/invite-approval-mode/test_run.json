@@ -1,0 +1,597 @@
+{
+    "id": "2b897138-0b53-447e-a9d6-ba7c885097ba",
+    "name": "Club Invite Approval Mode API Tests",
+    "timestamp": "2026-04-16T03:42:33.040609+00:00",
+    "collection_id": "941929b3-d053-4aea-882c-299580d27e5e",
+    "folder_id": 0,
+    "environment_id": "0",
+    "totalPass": 25,
+    "delay": 0,
+    "persist": true,
+    "status": "finished",
+    "startedAt": "2026-04-16T03:42:33.040609+00:00",
+    "totalFail": 0,
+    "results": [
+        {
+            "id": "417c4061-f8eb-4c09-91fe-e6e957f59d63",
+            "name": "Register Manager",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 73,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200, 201, or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200, 201, or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                73
+            ],
+            "allTests": [
+                {
+                    "Status is 200, 201, or 400": true
+                }
+            ]
+        },
+        {
+            "id": "7b48c94f-438d-40b4-9be4-fc691c102668",
+            "name": "Register Invitee",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 17,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200, 201, or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200, 201, or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                17
+            ],
+            "allTests": [
+                {
+                    "Status is 200, 201, or 400": true
+                }
+            ]
+        },
+        {
+            "id": "bb65bae3-68d3-4514-aabe-9cb7d1633bcd",
+            "name": "Register Joiner",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 19,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200, 201, or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200, 201, or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                19
+            ],
+            "allTests": [
+                {
+                    "Status is 200, 201, or 400": true
+                }
+            ]
+        },
+        {
+            "id": "73f21b6a-e168-4cbb-b0cc-fc70b322310e",
+            "name": "Register Auto Joiner",
+            "url": "http://localhost:8080/api/auth/register",
+            "time": 24,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 200, 201, or 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 200, 201, or 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                24
+            ],
+            "allTests": [
+                {
+                    "Status is 200, 201, or 400": true
+                }
+            ]
+        },
+        {
+            "id": "99132112-a5bb-46d5-888f-24778a18d4d5",
+            "name": "Login Manager",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 137,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                137
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "d121258b-99a5-4f09-97f9-ed12ad4d4e24",
+            "name": "Login Invitee",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 122,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                122
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "a5bf89a4-d2d8-4155-b5d6-e0eb5a297c36",
+            "name": "Login Joiner",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 121,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                121
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "ab1b1075-58cc-40ac-bc73-680a76a84b69",
+            "name": "Login Auto Joiner",
+            "url": "http://localhost:8080/api/auth/login",
+            "time": 114,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                114
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        },
+        {
+            "id": "28f4c5ad-6434-4f8c-9393-52597fa48363",
+            "name": "TC01 - Create club with AUTO_APPROVE_ALL",
+            "url": "http://localhost:8080/api/clubs",
+            "time": 165,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true,
+                "Join approval mode is returned": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Join approval mode is returned": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                165
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true,
+                    "Join approval mode is returned": true
+                }
+            ]
+        },
+        {
+            "id": "beb13099-10a1-43c4-9cda-957e44367309",
+            "name": "TC02 - Invite member",
+            "url": "http://localhost:8080/api/clubs/764c7a04-e137-4250-a659-56bab7c8149f/members",
+            "time": 41,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true,
+                "Invitation status is INVITED": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Invitation status is INVITED": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                41
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true,
+                    "Invitation status is INVITED": true
+                }
+            ]
+        },
+        {
+            "id": "b6a68170-18d1-40d1-9e26-e5d06fbf0bbf",
+            "name": "TC03 - Accept invitation as invitee",
+            "url": "http://localhost:8080/api/clubs/invitations/f7cb932d-e452-448b-bc8e-91355bbe6717/accept",
+            "time": 35,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Invitation status is ACCEPTED": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Invitation status is ACCEPTED": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                35
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Invitation status is ACCEPTED": true
+                }
+            ]
+        },
+        {
+            "id": "b4494726-d874-437c-905d-698ae9290023",
+            "name": "TC04 - Invite joiner",
+            "url": "http://localhost:8080/api/clubs/764c7a04-e137-4250-a659-56bab7c8149f/members",
+            "time": 16,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true,
+                "Invitation status is INVITED": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Invitation status is INVITED": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                16
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true,
+                    "Invitation status is INVITED": true
+                }
+            ]
+        },
+        {
+            "id": "c0a8b127-19cf-40c8-a0fa-4f94818af374",
+            "name": "TC05 - Decline invitation as joiner",
+            "url": "http://localhost:8080/api/clubs/invitations/5cb27bd4-978d-400b-b1a0-3ebd3aeb7de2/decline",
+            "time": 10,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Invitation status is DECLINED": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Invitation status is DECLINED": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                10
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Invitation status is DECLINED": true
+                }
+            ]
+        },
+        {
+            "id": "7f2ed1c8-bfbf-42d1-ab4c-617e0fed2ba8",
+            "name": "TC06 - Join request auto approved for joiner",
+            "url": "http://localhost:8080/api/clubs/764c7a04-e137-4250-a659-56bab7c8149f/join-requests",
+            "time": 27,
+            "responseCode": {
+                "code": 201,
+                "name": "Created"
+            },
+            "tests": {
+                "Status is 201": true,
+                "Join request belongs to joiner": true
+            },
+            "testPassFailCounts": {
+                "Status is 201": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Join request belongs to joiner": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                27
+            ],
+            "allTests": [
+                {
+                    "Status is 201": true,
+                    "Join request belongs to joiner": true
+                }
+            ]
+        },
+        {
+            "id": "12a5b779-076d-466d-b936-27fb74033a30",
+            "name": "TC07 - Auto joiner detail shows member permission",
+            "url": "http://localhost:8080/api/clubs/764c7a04-e137-4250-a659-56bab7c8149f",
+            "time": 20,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true,
+                "Join approval mode is AUTO_APPROVE_ALL": true,
+                "Viewer is now member and cannot join again": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Join approval mode is AUTO_APPROVE_ALL": {
+                    "pass": 1,
+                    "fail": 0
+                },
+                "Viewer is now member and cannot join again": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                20
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true,
+                    "Join approval mode is AUTO_APPROVE_ALL": true,
+                    "Viewer is now member and cannot join again": true
+                }
+            ]
+        },
+        {
+            "id": "c1f77fb9-017d-46c8-8927-8459bc7615a5",
+            "name": "TC08 - Invalid join approval mode returns 400",
+            "url": "http://localhost:8080/api/clubs",
+            "time": 7,
+            "responseCode": {
+                "code": 400,
+                "name": "Bad Request"
+            },
+            "tests": {
+                "Status is 400": true
+            },
+            "testPassFailCounts": {
+                "Status is 400": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                7
+            ],
+            "allTests": [
+                {
+                    "Status is 400": true
+                }
+            ]
+        },
+        {
+            "id": "442c497d-182b-40dd-bc21-6dc253f7c457",
+            "name": "Cleanup - Delete test club",
+            "url": "http://localhost:8080/api/clubs/764c7a04-e137-4250-a659-56bab7c8149f",
+            "time": 37,
+            "responseCode": {
+                "code": 200,
+                "name": "OK"
+            },
+            "tests": {
+                "Status is 200": true
+            },
+            "testPassFailCounts": {
+                "Status is 200": {
+                    "pass": 1,
+                    "fail": 0
+                }
+            },
+            "times": [
+                37
+            ],
+            "allTests": [
+                {
+                    "Status is 200": true
+                }
+            ]
+        }
+    ],
+    "count": 1,
+    "totalTime": 985,
+    "collection": {
+        "requests": [
+            {
+                "id": "417c4061-f8eb-4c09-91fe-e6e957f59d63",
+                "method": "POST"
+            },
+            {
+                "id": "7b48c94f-438d-40b4-9be4-fc691c102668",
+                "method": "POST"
+            },
+            {
+                "id": "bb65bae3-68d3-4514-aabe-9cb7d1633bcd",
+                "method": "POST"
+            },
+            {
+                "id": "73f21b6a-e168-4cbb-b0cc-fc70b322310e",
+                "method": "POST"
+            },
+            {
+                "id": "99132112-a5bb-46d5-888f-24778a18d4d5",
+                "method": "POST"
+            },
+            {
+                "id": "d121258b-99a5-4f09-97f9-ed12ad4d4e24",
+                "method": "POST"
+            },
+            {
+                "id": "a5bf89a4-d2d8-4155-b5d6-e0eb5a297c36",
+                "method": "POST"
+            },
+            {
+                "id": "ab1b1075-58cc-40ac-bc73-680a76a84b69",
+                "method": "POST"
+            },
+            {
+                "id": "28f4c5ad-6434-4f8c-9393-52597fa48363",
+                "method": "POST"
+            },
+            {
+                "id": "beb13099-10a1-43c4-9cda-957e44367309",
+                "method": "POST"
+            },
+            {
+                "id": "b6a68170-18d1-40d1-9e26-e5d06fbf0bbf",
+                "method": "POST"
+            },
+            {
+                "id": "b4494726-d874-437c-905d-698ae9290023",
+                "method": "POST"
+            },
+            {
+                "id": "c0a8b127-19cf-40c8-a0fa-4f94818af374",
+                "method": "POST"
+            },
+            {
+                "id": "7f2ed1c8-bfbf-42d1-ab4c-617e0fed2ba8",
+                "method": "POST"
+            },
+            {
+                "id": "12a5b779-076d-466d-b936-27fb74033a30",
+                "method": "GET"
+            },
+            {
+                "id": "c1f77fb9-017d-46c8-8927-8459bc7615a5",
+                "method": "POST"
+            },
+            {
+                "id": "442c497d-182b-40dd-bc21-6dc253f7c457",
+                "method": "DELETE"
+            }
+        ]
+    }
+}

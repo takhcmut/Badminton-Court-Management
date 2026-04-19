@@ -20,12 +20,14 @@ import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
+import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.staff.application.AssignCourtStaff;
@@ -35,15 +37,11 @@ import com.badmintonclub.modules.staff.application.RemoveStaffTag;
 import com.badmintonclub.modules.staff.infrastructure.persistence.entity.CourtStaffAssignmentEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@WebMvcTest(controllers = CourtStaffOwnerController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {
-    CourtStaffOwnerController.class,
-    JacksonAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class,
-    WebMvcAutoConfiguration.class,
-    ValidationAutoConfiguration.class
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
+    "vnpay.hash-secret=test-secret",
+    "vnpay.tmn-code=test-tmn-code"
 })
+@AutoConfigureMockMvc(addFilters = false)
 class CourtStaffOwnerControllerTest {
 
     @Autowired
@@ -63,6 +61,12 @@ class CourtStaffOwnerControllerTest {
 
     @MockBean
     private RemoveStaffTag removeStaffTag;
+
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private CustomUserDetailsService customUserDetailsService;
 
     @Test
     void assignStaff_ReturnsCreated() throws Exception {
