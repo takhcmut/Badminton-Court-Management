@@ -1,0 +1,346 @@
+package com.badmintonclub.modules.event.application;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.badmintonclub.common.exception.BadRequestException;
+import com.badmintonclub.common.exception.ForbiddenException;
+import com.badmintonclub.common.exception.NotFoundException;
+import com.badmintonclub.common.request.event.EventUpsertRequest;
+import com.badmintonclub.common.response.event.EventParticipantResponse;
+import com.badmintonclub.common.response.event.EventResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
+import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
+import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
+import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
+import com.badmintonclub.modules.event.domain.model.EventRegistrationStatus;
+import com.badmintonclub.modules.event.domain.model.EventStatus;
+import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventEntity;
+import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventRegistrationEntity;
+import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRegistrationRepository;
+import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRepository;
+import com.badmintonclub.modules.staff.infrastructure.persistence.jpa.CourtStaffAssignmentRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class EventService {
+
+    private final EventRepository eventRepository;
+    private final EventRegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
+    private final CourtRepository courtRepository;
+    private final CourtStaffAssignmentRepository staffAssignmentRepository;
+    private final CurrentUserFacade currentUserFacade;
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> list(String tab, String keyword) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        String normalizedTab = normalize(tab, "discover");
+        String normalizedKeyword = normalizeKeyword(keyword);
+        boolean admin = hasRole("ROLE_ADMIN");
+
+        List<EventEntity> events = switch (normalizedTab) {
+            case "my" -> eventRepository.findMyRegistrations(userId, normalizedKeyword);
+            case "managed" -> eventRepository.findManagedEvents(userId, admin, normalizedKeyword);
+            default -> eventRepository.findDiscoverEvents(
+                    normalizedKeyword,
+                    EventStatus.OPEN_REGISTRATION,
+                    OffsetDateTime.now()
+            );
+        };
+
+        return events.stream().map(event -> toResponse(event, userId, false)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse getDetail(UUID eventId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        return toResponse(event, userId, true);
+    }
+
+    public EventResponse create(EventUpsertRequest request) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        UserEntity organizer = userRepository.findById(userId)
+                .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
+        Court court = resolveAllowedCourt(request.getCourtId(), userId, true);
+        validateRequest(request);
+
+        EventEntity event = EventEntity.builder()
+                .title(request.getTitle().trim())
+                .description(request.getDescription().trim())
+                .eventType(normalize(request.getEventType(), "TOURNAMENT").toUpperCase(Locale.ROOT))
+                .organizerType(normalize(request.getOrganizerType(), "COURT").toUpperCase(Locale.ROOT))
+                .organizer(organizer)
+                .createdBy(organizer)
+                .court(court)
+                .location(request.getLocation().trim())
+                .startDatetime(request.getStartDatetime())
+                .endDatetime(request.getEndDatetime())
+                .startTime(request.getStartDatetime())
+                .endTime(request.getEndDatetime())
+                .capacity(request.getCapacity())
+                .registrationDeadline(request.getRegistrationDeadline())
+                .visibility(normalize(request.getVisibility(), "PUBLIC").toUpperCase(Locale.ROOT))
+                .rulesNotes(blankToNull(request.getRulesNotes()))
+                .status(EventStatus.OPEN_REGISTRATION)
+                .build();
+
+        return toResponse(eventRepository.save(event), userId, true);
+    }
+
+    public EventResponse update(UUID eventId, EventUpsertRequest request) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        if (!canManage(event, userId)) {
+            throw new ForbiddenException("EVENT_FORBIDDEN", "You do not have permission to edit this event");
+        }
+        Court court = resolveAllowedCourt(request.getCourtId(), userId, false);
+        validateRequest(request);
+
+        event.setTitle(request.getTitle().trim());
+        event.setDescription(request.getDescription().trim());
+        event.setEventType(normalize(request.getEventType(), "TOURNAMENT").toUpperCase(Locale.ROOT));
+        event.setOrganizerType(normalize(request.getOrganizerType(), "COURT").toUpperCase(Locale.ROOT));
+        event.setCourt(court);
+        event.setLocation(request.getLocation().trim());
+        event.setStartDatetime(request.getStartDatetime());
+        event.setEndDatetime(request.getEndDatetime());
+        event.setStartTime(request.getStartDatetime());
+        event.setEndTime(request.getEndDatetime());
+        event.setCapacity(request.getCapacity());
+        event.setRegistrationDeadline(request.getRegistrationDeadline());
+        event.setVisibility(normalize(request.getVisibility(), "PUBLIC").toUpperCase(Locale.ROOT));
+        event.setRulesNotes(blankToNull(request.getRulesNotes()));
+
+        return toResponse(eventRepository.save(event), userId, true);
+    }
+
+    public EventResponse cancel(UUID eventId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        if (!canManage(event, userId)) {
+            throw new ForbiddenException("EVENT_FORBIDDEN", "You do not have permission to cancel this event");
+        }
+        event.setStatus(EventStatus.CANCELLED);
+        return toResponse(eventRepository.save(event), userId, true);
+    }
+
+    public EventResponse join(UUID eventId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        EventResponse state = toResponse(event, userId, false);
+        if (!Boolean.TRUE.equals(state.getCanJoin())) {
+            throw new BadRequestException("EVENT_JOIN_UNAVAILABLE", "This event cannot be joined");
+        }
+
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
+        EventRegistrationEntity registration = EventRegistrationEntity.builder()
+                .event(event)
+                .user(user)
+                .status(EventRegistrationStatus.REGISTERED)
+                .registeredAt(OffsetDateTime.now())
+                .build();
+        registrationRepository.save(registration);
+        return toResponse(event, userId, true);
+    }
+
+    public EventResponse cancelMyRegistration(UUID eventId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventRegistrationEntity registration = registrationRepository
+                .findByEvent_IdAndUser_IdAndStatus(eventId, userId, EventRegistrationStatus.REGISTERED)
+                .orElseThrow(() -> new NotFoundException("EVENT_REGISTRATION_NOT_FOUND", "Registration was not found"));
+        registration.setStatus(EventRegistrationStatus.CANCELLED);
+        registration.setCancelledAt(OffsetDateTime.now());
+        registrationRepository.save(registration);
+        return getDetail(eventId);
+    }
+
+    public EventResponse removeParticipant(UUID eventId, UUID registrationId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        if (!canManage(event, userId)) {
+            throw new ForbiddenException("EVENT_FORBIDDEN", "You do not have permission to manage participants");
+        }
+        EventRegistrationEntity registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new NotFoundException("EVENT_REGISTRATION_NOT_FOUND", "Registration was not found"));
+        if (!registration.getEvent().getId().equals(eventId)) {
+            throw new BadRequestException("EVENT_REGISTRATION_MISMATCH", "Registration does not belong to this event");
+        }
+        registration.setStatus(EventRegistrationStatus.CANCELLED);
+        registration.setCancelledAt(OffsetDateTime.now());
+        registrationRepository.save(registration);
+        return toResponse(event, userId, true);
+    }
+
+    private EventEntity getEvent(UUID eventId) {
+        return eventRepository.findDetailById(eventId)
+                .orElseThrow(() -> new NotFoundException("EVENT_NOT_FOUND", "Event was not found"));
+    }
+
+    private void validateRequest(EventUpsertRequest request) {
+        if (!request.getStartDatetime().isBefore(request.getEndDatetime())) {
+            throw new BadRequestException("EVENT_TIME_INVALID", "Start date must be before end date");
+        }
+        if (request.getRegistrationDeadline().isAfter(request.getStartDatetime())) {
+            throw new BadRequestException("EVENT_DEADLINE_INVALID", "Registration deadline must be before the event starts");
+        }
+    }
+
+    private Court resolveAllowedCourt(UUID courtId, UUID userId, boolean requireCreatePermission) {
+        boolean admin = hasRole("ROLE_ADMIN");
+        boolean staff = hasRole("ROLE_STAFF");
+
+        if (courtId == null) {
+            if (requireCreatePermission && !(admin || staff)) {
+                throw new ForbiddenException("EVENT_CREATE_FORBIDDEN", "You do not have permission to create events");
+            }
+            return null;
+        }
+
+        Court court = courtRepository.findById(courtId)
+                .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court was not found"));
+
+        boolean owner = userId.equals(court.getOwnerUserId());
+        boolean assignedStaff = staffAssignmentRepository.existsByCourt_IdAndUser_IdAndIsActiveTrue(courtId, userId);
+        if (!(admin || owner || assignedStaff)) {
+            throw new ForbiddenException("COURT_FORBIDDEN", "You do not have permission for this court");
+        }
+        return court;
+    }
+
+    private EventResponse toResponse(EventEntity event, UUID userId, boolean includeParticipants) {
+        long registered = registrationRepository.countByEvent_IdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        long cancelled = registrationRepository.countCancelledByEventId(event.getId());
+        boolean registeredByMe = registrationRepository
+                .findByEvent_IdAndUser_IdAndStatus(event.getId(), userId, EventRegistrationStatus.REGISTERED)
+                .isPresent();
+        boolean owner = event.getOrganizer() != null && userId.equals(event.getOrganizer().getId());
+        boolean manage = canManage(event, userId);
+        int spotsLeft = Math.max(0, event.getCapacity() - (int) registered);
+        boolean joinable = !registeredByMe
+                && spotsLeft > 0
+                && event.getStatus() == EventStatus.OPEN_REGISTRATION
+                && "PUBLIC".equalsIgnoreCase(event.getVisibility())
+                && OffsetDateTime.now().isBefore(event.getRegistrationDeadline());
+
+        return EventResponse.builder()
+                .id(event.getId())
+                .title(event.getTitle())
+                .description(event.getDescription())
+                .eventType(event.getEventType())
+                .organizerType(event.getOrganizerType())
+                .organizerUserId(event.getOrganizer() != null ? event.getOrganizer().getId() : null)
+                .organizerName(resolveOrganizerName(event))
+                .courtId(event.getCourt() != null ? event.getCourt().getId() : null)
+                .courtName(event.getCourt() != null ? event.getCourt().getName() : null)
+                .location(event.getLocation())
+                .startDatetime(event.getStartDatetime())
+                .endDatetime(event.getEndDatetime())
+                .capacity(event.getCapacity())
+                .registrationDeadline(event.getRegistrationDeadline())
+                .visibility(event.getVisibility())
+                .rulesNotes(event.getRulesNotes())
+                .status(event.getStatus().name())
+                .registeredCount((int) registered)
+                .cancelledCount((int) cancelled)
+                .spotsLeft(spotsLeft)
+                .isOwner(owner)
+                .canManage(manage)
+                .canEdit(manage)
+                .canCancel(manage && event.getStatus() != EventStatus.CANCELLED)
+                .canJoin(joinable)
+                .isRegistered(registeredByMe)
+                .participants(includeParticipants ? participants(event.getId()) : List.of())
+                .build();
+    }
+
+    private List<EventParticipantResponse> participants(UUID eventId) {
+        return registrationRepository.findAllByEvent_IdAndStatusOrderByRegisteredAtAsc(
+                eventId,
+                EventRegistrationStatus.REGISTERED
+        ).stream().map(registration -> {
+            UserEntity user = registration.getUser();
+            String name = user.getFullName() != null && !user.getFullName().isBlank()
+                    ? user.getFullName()
+                    : user.getEmail();
+            return EventParticipantResponse.builder()
+                    .registrationId(registration.getId())
+                    .userId(user.getId())
+                    .name(name)
+                    .email(user.getEmail())
+                    .initials(initials(name))
+                    .registeredAt(registration.getRegisteredAt())
+                    .build();
+        }).toList();
+    }
+
+    private boolean canManage(EventEntity event, UUID userId) {
+        if (hasRole("ROLE_ADMIN")) {
+            return true;
+        }
+        if (event.getOrganizer() != null && userId.equals(event.getOrganizer().getId())) {
+            return true;
+        }
+        return event.getCourt() != null
+                && hasRole("ROLE_STAFF")
+                && staffAssignmentRepository.existsByCourt_IdAndUser_IdAndIsActiveTrue(event.getCourt().getId(), userId);
+    }
+
+    private boolean hasRole(String role) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
+    }
+
+    private String resolveOrganizerName(EventEntity event) {
+        if (event.getCourt() != null && event.getCourt().getName() != null) {
+            return event.getCourt().getName();
+        }
+        if (event.getOrganizer() != null) {
+            UserEntity organizer = event.getOrganizer();
+            return organizer.getFullName() != null && !organizer.getFullName().isBlank()
+                    ? organizer.getFullName()
+                    : organizer.getEmail();
+        }
+        return "Court Booking";
+    }
+
+    private String initials(String name) {
+        String safe = name == null ? "" : name.trim();
+        if (safe.isBlank()) {
+            return "U";
+        }
+        String[] parts = safe.split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, 1).toUpperCase(Locale.ROOT);
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase(Locale.ROOT);
+    }
+
+    private String normalize(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    private String normalizeKeyword(String keyword) {
+        String value = keyword == null ? "" : keyword.trim();
+        return value.isBlank() ? "" : value;
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

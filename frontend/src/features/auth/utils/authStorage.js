@@ -96,20 +96,8 @@ export function isAuthenticated() {
   return !!getAccessToken();
 }
 
-export function getDefaultRouteByRoles(roles = []) {
-  const normalized = Array.isArray(roles)
-    ? roles.map((x) => String(x).toUpperCase())
-    : [];
-
-  if (normalized.includes("ADMIN") || normalized.includes("OWNER")) {
-    return "/owner/courts";
-  }
-
-  if (normalized.includes("STAFF")) {
-    return "/staff/today-bookings";
-  }
-
-  return "/courts";
+export function getDefaultRouteByRoles() {
+  return "/dashboard";
 }
 
 export function getAuthSnapshot() {

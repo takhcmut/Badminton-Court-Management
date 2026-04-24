@@ -1,0 +1,198 @@
+.page {
+  min-height: 100vh;
+  background: #f6f7f9;
+  color: #111827;
+}
+
+.main {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.panel,
+.metricCard {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+
+.label {
+  display: grid;
+  gap: 8px;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.input {
+  min-height: 42px;
+  border: 1px solid #d8e0eb;
+  border-radius: 7px;
+  padding: 0 12px;
+  background: #ffffff;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.metricCard {
+  padding: 22px;
+}
+
+.metricTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.metricIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metricValue {
+  margin-top: 12px;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.metricHint {
+  margin-top: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.panel {
+  padding: 22px;
+  margin-bottom: 24px;
+}
+
+.panelTitle {
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.trendRow {
+  display: grid;
+  grid-template-columns: 70px 1fr 100px;
+  gap: 16px;
+  align-items: center;
+  margin: 12px 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.trendTrack {
+  height: 20px;
+  border-radius: 8px;
+  background: #eef0f4;
+  overflow: hidden;
+}
+
+.trendFill {
+  display: block;
+  min-width: 20px;
+  height: 100%;
+  border-radius: 8px;
+  background: #2878f0;
+}
+
+.topCourt {
+  border-radius: 8px;
+  background: #dcfce7;
+  padding: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  text-align: left;
+  color: #64748b;
+  font-size: 11px;
+  text-transform: uppercase;
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.table td {
+  padding: 16px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.emptyState {
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  text-align: center;
+}
+
+.emptyIcon {
+  width: 42px;
+  height: 42px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.simpleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .filters,
+  .metricGrid,
+  .simpleGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .trendRow {
+    grid-template-columns: 54px 1fr;
+  }
+
+  .trendRow strong {
+    grid-column: 1 / -1;
+  }
+}

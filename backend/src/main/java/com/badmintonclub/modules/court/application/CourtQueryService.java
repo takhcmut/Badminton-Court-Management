@@ -176,7 +176,9 @@ public class CourtQueryService {
             )
         );
 
-        List<BookingItemEntity> blockingBookings = bookingBlockingService.filterBlocking(bookings);
+        List<BookingItemEntity> blockingBookings = bookingBlockingService == null
+            ? bookings
+            : bookingBlockingService.filterBlocking(bookings);
 
         blockingBookings.sort(Comparator.comparing(BookingItemEntity::getStartTime)
             .thenComparing(BookingItemEntity::getEndTime));
