@@ -17,7 +17,6 @@ import jakarta.persistence.PersistenceContext;
 public class CourtRepositoryImpl implements CourtRepositoryCustom {
 
     private static final String DEFAULT_INSERT_STATUS = "INACTIVE";
-    private static final String DEFAULT_UPDATE_STATUS = "ACTIVE";
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -86,7 +85,7 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
         String amenitiesJson = amenitiesSerializer.toJson(court.getAmenities());
         boolean isPublic = court.getIsPublic() != null ? court.getIsPublic() : true;
 
-        String status = DEFAULT_UPDATE_STATUS;
+        String status = court.getStatus() != null ? court.getStatus().name() : Court.CourtStatus.ACTIVE.name();
 
         String sql = """
             UPDATE app.courts

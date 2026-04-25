@@ -1,12 +1,17 @@
 import { http } from "../../../shared/api/http";
-import { extractErrorMessage, unwrapDetails } from "../../../shared/utils/courtApiHelper";
+import { extractErrorMessage, extractFieldErrors, unwrapDetails } from "../../../shared/utils/courtApiHelper";
 
 function ok(data) {
   return { success: true, data };
 }
 
 function fail(err, fallback) {
-  return { success: false, message: extractErrorMessage(err), data: fallback };
+  return {
+    success: false,
+    message: extractErrorMessage(err),
+    fieldErrors: extractFieldErrors(err),
+    data: fallback,
+  };
 }
 
 export async function getEvents(tab = "discover", keyword = "") {

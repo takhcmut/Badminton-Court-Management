@@ -80,6 +80,22 @@ function timeToMinutes(hhmm) {
   return h * 60 + m;
 }
 
+function normalizeLocationName(value) {
+  return String(value || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^(tinh|tp\.?|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/i, "")
+    .replace(/\s+/g, " ");
+}
+
+function isSameLocationName(left, right) {
+  const a = normalizeLocationName(left);
+  const b = normalizeLocationName(right);
+  return Boolean(a && b && a === b);
+}
+
 export default function CourtUpsertLayout({
   title = "Edit Court",
   subtitle = "Update court information and settings",
@@ -177,7 +193,9 @@ export default function CourtUpsertLayout({
           if (item?.previewUrl?.startsWith("blob:")) {
             URL.revokeObjectURL(item.previewUrl);
           }
-        } catch {}
+        } catch {
+          // Ignore cleanup failures for already-revoked blob URLs.
+        }
       });
       return [];
     });
@@ -198,11 +216,14 @@ export default function CourtUpsertLayout({
 
     const provinceCode = findProvinceCodeByName(initialValues?.city);
     const wardCode = findWardCodeByName(provinceCode, initialValues?.ward, initialValues?.district);
+    const initialDistrict = isSameLocationName(initialValues?.district, initialValues?.ward)
+      ? ""
+      : initialValues?.district ?? "";
 
     setForm((prev) => ({
       ...prev,
       provinceCode,
-      district: initialValues?.district ?? "",
+      district: initialDistrict,
       wardCode,
     }));
   }, [
@@ -247,7 +268,9 @@ export default function CourtUpsertLayout({
           if (item?.previewUrl?.startsWith("blob:")) {
             URL.revokeObjectURL(item.previewUrl);
           }
-        } catch {}
+        } catch {
+          // Ignore cleanup failures for already-revoked blob URLs.
+        }
       });
     };
   }, [newPhotos]);
@@ -263,10 +286,14 @@ export default function CourtUpsertLayout({
       }
       if (key === "wardCode") {
         const selectedWard = getWardByCode(prev.provinceCode, value);
+        const wardName = selectedWard?.name || "";
+        const districtName = selectedWard?.districtName || "";
         return {
           ...prev,
           wardCode: value,
-          district: value ? selectedWard?.districtName || prev.district : prev.district,
+          district: value && !isSameLocationName(districtName, wardName)
+            ? districtName || prev.district
+            : prev.district,
         };
       }
       return { ...prev, [key]: value };
@@ -349,7 +376,9 @@ export default function CourtUpsertLayout({
       if (target?.previewUrl?.startsWith("blob:")) {
         try {
           URL.revokeObjectURL(target.previewUrl);
-        } catch {}
+        } catch {
+          // Ignore cleanup failures for already-revoked blob URLs.
+        }
       }
       return prev.filter((_, i) => i !== newIdx);
     });
@@ -401,10 +430,13 @@ export default function CourtUpsertLayout({
       if (Object.keys(errors).length) return;
 
       const provinceName = resolveProvinceName(form.provinceCode);
-      const districtName =
+      const wardName = resolveWardName(form.provinceCode, form.wardCode);
+      const resolvedDistrictName =
         String(form.district || "").trim() ||
         resolveDistrictNameByWardCode(form.provinceCode, form.wardCode);
-      const wardName = resolveWardName(form.provinceCode, form.wardCode);
+      const districtName = isSameLocationName(resolvedDistrictName, wardName)
+        ? ""
+        : resolvedDistrictName;
 
       let uploadedUrls = [];
 
@@ -421,7 +453,7 @@ export default function CourtUpsertLayout({
             const url = await uploadImage(item.file);
             if (url) uploadedUrls.push(String(url).trim());
           }
-        } catch (err) {
+        } catch {
           alert("Photo upload failed. Please try again.");
           return;
         } finally {
@@ -465,7 +497,7 @@ export default function CourtUpsertLayout({
       }
 
       navigate(-1);
-    } catch (err) {
+    } catch {
       alert("Something went wrong.");
     } finally {
       submitLockRef.current = false;

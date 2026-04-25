@@ -5,8 +5,9 @@ import { eventTypeLabel, formatDateTime, statusLabel } from "./eventViewUtils";
 
 export function EventCard({ event }) {
   const type = eventTypeLabel(event.eventType);
-  const isTraining = type.includes("training");
+  const isTraining = type.toLowerCase().includes("training");
   const status = statusLabel(event.status);
+  const isCancelled = status.toLowerCase().includes("cancel");
 
   return (
     <Link className={styles.eventCard} to={`/events/${event.id}`}>
@@ -16,7 +17,7 @@ export function EventCard({ event }) {
           <span className={`${styles.badge} ${isTraining ? styles.badgeTraining : styles.badgeTournament}`}>
             {type}
           </span>
-          <span className={`${styles.badge} ${status.includes("cancel") ? styles.badgeCancelled : styles.badgeUpcoming}`}>
+          <span className={`${styles.badge} ${isCancelled ? styles.badgeCancelled : styles.badgeUpcoming}`}>
             {status}
           </span>
         </div>

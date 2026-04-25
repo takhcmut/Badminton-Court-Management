@@ -8,6 +8,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -40,11 +41,25 @@ public class DashboardService {
     private final CourtStaffAssignmentRepository staffAssignmentRepository;
     private final EntityManager entityManager;
 
-    public Map<String, Object> getDashboard(LocalDate startDate, LocalDate endDate, UUID courtId) {
+    public Map<String, Object> getDashboard(LocalDate startDate, LocalDate endDate, UUID courtId, String role) {
         UUID userId = currentUserFacade.getCurrentUserId();
         boolean admin = hasRole("ROLE_ADMIN");
         boolean staff = hasRole("ROLE_STAFF");
         long ownedCourts = courtRepository.countByOwnerUserIdAndDeletedAtIsNull(userId);
+        String requestedRole = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+
+        if ("OWNER".equals(requestedRole) && (admin || ownedCourts > 0)) {
+            return ownerDashboard(userId, startDate, endDate, courtId);
+        }
+        if ("ADMIN".equals(requestedRole) && admin) {
+            return adminDashboard();
+        }
+        if ("STAFF".equals(requestedRole) && (staff || admin)) {
+            return staffDashboard(userId);
+        }
+        if ("PLAYER".equals(requestedRole) || "USER".equals(requestedRole)) {
+            return userDashboard(userId);
+        }
 
         if (ownedCourts > 0) {
             return ownerDashboard(userId, startDate, endDate, courtId);
@@ -111,6 +126,7 @@ public class DashboardService {
 
         List<Map<String, Object>> trend = revenueTrend(userId, from, to, courtId);
         List<Map<String, Object>> recentBookings = recentBookings(userId, fromTime, toTime, courtId);
+        List<Map<String, Object>> courtOptions = ownerCourtOptions(userId);
         Map<String, Object> topCourt = courtPerformance.isEmpty()
                 ? Map.of("court", "No courts yet", "bookings", 0, "revenue", BigDecimal.ZERO)
                 : courtPerformance.get(0);
@@ -118,6 +134,8 @@ public class DashboardService {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("role", "OWNER");
         details.put("dateRange", Map.of("from", from.toString(), "to", to.toString()));
+        details.put("selectedCourtId", courtId);
+        details.put("courtOptions", courtOptions);
         details.put("summary", Map.of(
                 "totalRevenue", totalRevenue,
                 "totalBookings", totalBookings,
@@ -129,6 +147,22 @@ public class DashboardService {
         details.put("courtPerformance", courtPerformance);
         details.put("recentBookings", recentBookings);
         return details;
+    }
+
+    private List<Map<String, Object>> ownerCourtOptions(UUID userId) {
+        List<Object[]> rows = entityManager.createNativeQuery("""
+            select c.id, c.name
+            from app.courts c
+            where c.owner_user_id = :userId
+              and c.deleted_at is null
+            order by c.name asc
+        """)
+                .setParameter("userId", userId)
+                .getResultList();
+
+        return rows.stream()
+                .map(row -> Map.of("courtId", row[0], "court", row[1]))
+                .toList();
     }
 
     private Map<String, Object> adminDashboard() {

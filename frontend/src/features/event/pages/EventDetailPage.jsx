@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, Clock, Edit3, MapPin, Trophy, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, Edit3, MapPin, Trophy, Users } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
@@ -68,7 +68,8 @@ export function EventDetailPage() {
 
   const type = eventTypeLabel(event.eventType);
   const status = statusLabel(event.status);
-  const isTraining = type.includes("training");
+  const isTraining = type.toLowerCase().includes("training");
+  const isCancelled = status.toLowerCase().includes("cancel");
   const participants = Array.isArray(event.participants) ? event.participants : [];
 
   return (
@@ -76,6 +77,7 @@ export function EventDetailPage() {
       <CourtHeader navSection="events" />
       <main className={styles.main}>
         <button type="button" className={styles.backLink} onClick={() => navigate("/events")}>
+          <ArrowLeft size={16} />
           Back to events
         </button>
 
@@ -89,7 +91,7 @@ export function EventDetailPage() {
               <span className={`${styles.badge} ${isTraining ? styles.badgeTraining : styles.badgeTournament}`}>
                 {type}
               </span>
-              <span className={`${styles.badge} ${status.includes("cancel") ? styles.badgeCancelled : styles.badgeUpcoming}`}>
+              <span className={`${styles.badge} ${isCancelled ? styles.badgeCancelled : styles.badgeUpcoming}`}>
                 {status}
               </span>
             </div>
@@ -136,6 +138,13 @@ export function EventDetailPage() {
                   <span className={styles.smallMeta}>{formatEventTime(event.registrationDeadline)}</span>
                 </div>
               </div>
+              <div className={styles.metaItem}>
+                <Trophy className={styles.metaIcon} />
+                <div>
+                  <strong>Organizer Type</strong>
+                  <span className={styles.smallMeta}>{event.organizerType || "COURT"}</span>
+                </div>
+              </div>
             </div>
 
             <div className={styles.divider} />
@@ -179,7 +188,11 @@ export function EventDetailPage() {
         <section className={styles.panel} style={{ marginTop: 26 }}>
           <div className={styles.titleRow}>
             <h2 className={styles.sectionTitle}>Participants ({event.registeredCount})</h2>
-            {event.canManage ? <Link to={`/events/${event.id}/participants`}>Manage Participants</Link> : null}
+            {event.canManage ? (
+              <Link className={styles.inlinePrimaryLink} to={`/events/${event.id}/participants`}>
+                Manage Participants
+              </Link>
+            ) : null}
           </div>
           <div className={styles.participantList}>
             {participants.length === 0 ? (

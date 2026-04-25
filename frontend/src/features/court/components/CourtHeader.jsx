@@ -15,19 +15,22 @@ const NAV_ITEMS = [
   {
     key: "PLAYER",
     label: "Player",
-    path: "/dashboard",
+    dashboardPath: "/dashboard?role=player",
+    homePath: "/courts",
     allowRoles: ["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"],
   },
   {
     key: "OWNER",
     label: "Owner",
-    path: "/dashboard",
+    dashboardPath: "/dashboard?role=owner",
+    homePath: "/owner/courts",
     allowRoles: ["ADMIN"],
   },
   {
     key: "STAFF",
     label: "Staff",
-    path: "/dashboard",
+    dashboardPath: "/dashboard?role=staff",
+    homePath: "/staff/today-bookings",
     allowRoles: ["STAFF", "ADMIN"],
   },
 ];
@@ -65,9 +68,12 @@ function hasAnyRole(userRoles = [], allow = []) {
 }
 
 function inferActiveRole(pathname, items) {
+  if (pathname.startsWith("/owner")) return "OWNER";
+  if (pathname.startsWith("/staff")) return "STAFF";
+
   const match = items.find((r) => {
-    if (!r.path) return false;
-    return isPathActive(pathname, r.path);
+    if (!r.homePath) return false;
+    return isPathActive(pathname, r.homePath);
   });
 
   return match?.key ?? items[0]?.key ?? "PLAYER";
@@ -150,6 +156,24 @@ function inferNavSection(pathname) {
   return "courts";
 }
 
+function getRoleFromSearch(search) {
+  const role = new URLSearchParams(search || "").get("role");
+  const normalized = String(role || "").trim().toUpperCase();
+
+  if (normalized === "OWNER") return "OWNER";
+  if (normalized === "STAFF") return "STAFF";
+  if (normalized === "PLAYER" || normalized === "USER") return "PLAYER";
+
+  return null;
+}
+
+function getRoleTarget(item, pathname) {
+  if (!item) return "";
+  return pathname.startsWith("/dashboard")
+    ? item.dashboardPath || item.homePath || "/dashboard"
+    : item.homePath || item.dashboardPath || "/dashboard";
+}
+
 export function CourtHeader({
   value,
   showNavigation = true,
@@ -173,11 +197,8 @@ export function CourtHeader({
 
   const activeRole =
     value ??
-    (location.pathname.startsWith("/staff")
-      ? "STAFF"
-      : location.pathname.startsWith("/owner")
-        ? "OWNER"
-        : inferActiveRole(location.pathname, visibleItems));
+    getRoleFromSearch(location.search) ??
+    inferActiveRole(location.pathname, visibleItems);
 
   const profile = useMemo(() => {
     return {
@@ -368,9 +389,9 @@ export function CourtHeader({
                 key={r.key}
                 type="button"
                 className={`${styles.roleTab} ${activeRole === r.key ? styles.roleTabActive : ""}`}
-                onClick={() => go(r.path)}
-                disabled={!r.path || r.disabled}
-                title={!r.path ? "Route not available" : undefined}
+                onClick={() => go(getRoleTarget(r, location.pathname))}
+                disabled={!getRoleTarget(r, location.pathname) || r.disabled}
+                title={!getRoleTarget(r, location.pathname) ? "No route available" : undefined}
               >
                 {r.label}
               </button>

@@ -93,6 +93,17 @@ function getTimeTextFromIso(isoText) {
   }).format(d);
 }
 
+function getSlotStartMs(slot) {
+  if (!slot?.startIso) return null;
+  const start = new Date(slot.startIso);
+  return Number.isNaN(start.getTime()) ? null : start.getTime();
+}
+
+function hasSlotStarted(slot) {
+  const startMs = getSlotStartMs(slot);
+  return startMs != null && startMs <= Date.now();
+}
+
 function normalizeCourt(item) {
   return {
     id: item?.id || "",
@@ -261,9 +272,14 @@ export function ScheduleOverviewPage() {
     [days, selectedDayKey]
   );
 
-  const totalSlots = slots.length;
-  const totalAvailable = slots.filter((slot) => slot.status === "AVAILABLE").length;
-  const totalBooked = slots.filter((slot) => slot.status === "BOOKED").length;
+  const visibleSlots = useMemo(
+    () => slots.filter((slot) => !(slot.status === "AVAILABLE" && hasSlotStarted(slot))),
+    [slots]
+  );
+
+  const totalSlots = visibleSlots.length;
+  const totalAvailable = visibleSlots.filter((slot) => slot.status === "AVAILABLE").length;
+  const totalBooked = visibleSlots.filter((slot) => slot.status === "BOOKED").length;
 
   return (
     <div className={styles.page}>
@@ -336,12 +352,12 @@ export function ScheduleOverviewPage() {
 
           {loadingSlots ? <div className={styles.stateBox}>Loading schedule...</div> : null}
           {errorSlots ? <div className={styles.stateBox}>{errorSlots}</div> : null}
-          {!loadingSlots && !errorSlots && slots.length === 0 ? (
+          {!loadingSlots && !errorSlots && visibleSlots.length === 0 ? (
             <div className={styles.stateBox}>No slots available.</div>
           ) : null}
 
           <div className={styles.slotGrid}>
-            {slots.map((slot) => {
+            {visibleSlots.map((slot) => {
               const meta = SLOT_STATUS_META[slot.status] || SLOT_STATUS_META.BOOKED;
 
               return (

@@ -1,11 +1,13 @@
 export function eventTypeLabel(type) {
-  return String(type || "tournament").toLowerCase();
+  const raw = String(type || "tournament").toLowerCase().replace(/_/g, " ");
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 export function statusLabel(status) {
   const raw = String(status || "OPEN_REGISTRATION").toUpperCase();
-  if (raw === "OPEN_REGISTRATION") return "upcoming";
-  return raw.toLowerCase().replace(/_/g, " ");
+  if (raw === "OPEN_REGISTRATION") return "Upcoming";
+  const text = raw.toLowerCase().replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function formatEventDate(value) {

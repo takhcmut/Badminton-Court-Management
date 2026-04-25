@@ -317,6 +317,7 @@ export function StaffCourtBookingsPage() {
 
   const [loadingPage, setLoadingPage] = useState(true);
   const [error, setError] = useState("");
+  const [emptyMessage, setEmptyMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [toast, setToast] = useState(null);
   const [processingId, setProcessingId] = useState("");
@@ -519,6 +520,7 @@ export function StaffCourtBookingsPage() {
         }
 
         setError("");
+        setEmptyMessage("");
 
         const myCourtsRes = await getMyCourts({ page: 0, size: 100 });
         const ownedCourts = Array.isArray(myCourtsRes?.data?.items)
@@ -533,10 +535,8 @@ export function StaffCourtBookingsPage() {
         const managedCourtRes = await getMyManagedCourt();
 
         if (!managedCourtRes?.success || !managedCourtRes?.data?.courtId) {
-          const message =
-            managedCourtRes?.message || "Managed court could not be found.";
-          setError(message);
-          showToast("error", message);
+          const message = "You have not been assigned to any court yet.";
+          setEmptyMessage(message);
           setCourtSections([]);
           setItems([]);
           setStats({ total: 0, pending: 0, active: 0, completed: 0 });
@@ -547,6 +547,7 @@ export function StaffCourtBookingsPage() {
       } catch (err) {
         const message = err?.message || "Failed to load bookings.";
         setError(message);
+        setEmptyMessage("");
         showToast("error", message);
       } finally {
         if (keepLoading) {
@@ -838,7 +839,9 @@ export function StaffCourtBookingsPage() {
         ) : null}
 
         {!loadingPage && !error && !courtSections.length ? (
-          <div className={styles.stateBox}>No managed courts found.</div>
+          <div className={styles.stateBox}>
+            {emptyMessage || "No managed courts found."}
+          </div>
         ) : null}
 
         {!loadingPage && !error && courtSections.length ? (

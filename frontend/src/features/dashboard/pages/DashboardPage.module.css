@@ -42,7 +42,7 @@
   gap: 8px;
   color: #111827;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .input {
@@ -51,6 +51,19 @@
   border-radius: 7px;
   padding: 0 12px;
   background: #ffffff;
+}
+
+.dateRange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.dateSeparator {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .metricGrid {
@@ -186,6 +199,14 @@
   .metricGrid,
   .simpleGrid {
     grid-template-columns: 1fr;
+  }
+
+  .dateRange {
+    grid-template-columns: 1fr;
+  }
+
+  .dateSeparator {
+    display: none;
   }
 
   .trendRow {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
@@ -30,6 +30,8 @@ export function EventFormPage({ mode = "create" }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [courts, setCourts] = useState([]);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [currentParticipantCount, setCurrentParticipantCount] = useState(0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -46,10 +48,12 @@ export function EventFormPage({ mode = "create" }) {
         return;
       }
       const event = res.data;
+      const participantCount = Number(event.registeredCount || 0);
       if (!event.canEdit) {
         setError("You do not have permission to edit this event");
         return;
       }
+      setCurrentParticipantCount(participantCount);
       setForm({
         title: event.title || "",
         description: event.description || "",
@@ -83,20 +87,32 @@ export function EventFormPage({ mode = "create" }) {
 
   const setField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      return { ...current, [field]: "" };
+    });
   };
 
   const submit = async (event) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     if (requiredMissing) {
       setError("Please fill in all required fields.");
+      return;
+    }
+
+    const capacity = Number(form.capacity) || 0;
+    if (isEdit && capacity < currentParticipantCount) {
+      setFieldErrors({ capacity: "Capacity cannot be less than current participants." });
+      setError("Capacity cannot be less than current participants.");
       return;
     }
 
     const payload = {
       ...form,
       courtId: form.courtId || null,
-      capacity: Number(form.capacity) || 20,
+      capacity,
       startDatetime: fromDatetimeLocal(form.startDatetime),
       endDatetime: fromDatetimeLocal(form.endDatetime),
       registrationDeadline: fromDatetimeLocal(form.registrationDeadline),
@@ -110,6 +126,7 @@ export function EventFormPage({ mode = "create" }) {
       navigate(`/events/${res.data.id}`);
       return;
     }
+    setFieldErrors(res.fieldErrors || {});
     setError(res.message || "Could not save event");
   };
 
@@ -118,6 +135,7 @@ export function EventFormPage({ mode = "create" }) {
       <CourtHeader navSection="events" />
       <main className={`${styles.main} ${styles.narrowMain}`}>
         <button type="button" className={styles.backLink} onClick={() => navigate(isEdit ? `/events/${id}` : "/events")}>
+          <ArrowLeft size={16} />
           Back
         </button>
         <h1 className={styles.pageTitle}>{title}</h1>
@@ -129,11 +147,13 @@ export function EventFormPage({ mode = "create" }) {
           <label className={styles.field}>
             <span className={styles.label}>Event Title <span className={styles.required}>*</span></span>
             <input className={styles.input} value={form.title} onChange={(e) => setField("title", e.target.value)} placeholder="e.g. District 1 Badminton Tournament" />
+            {fieldErrors.title ? <span className={styles.fieldError}>{fieldErrors.title}</span> : null}
           </label>
 
           <label className={styles.field}>
             <span className={styles.label}>Description <span className={styles.required}>*</span></span>
             <textarea className={styles.textarea} value={form.description} onChange={(e) => setField("description", e.target.value)} placeholder="Describe your event..." />
+            {fieldErrors.description ? <span className={styles.fieldError}>{fieldErrors.description}</span> : null}
           </label>
 
           <div className={styles.formGrid}>
@@ -144,6 +164,7 @@ export function EventFormPage({ mode = "create" }) {
                 <option value="TRAINING">Training</option>
                 <option value="SOCIAL">Social</option>
               </select>
+              {fieldErrors.eventType ? <span className={styles.fieldError}>{fieldErrors.eventType}</span> : null}
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Organizer Type</span>
@@ -152,6 +173,7 @@ export function EventFormPage({ mode = "create" }) {
                 <option value="CLUB">Club</option>
                 <option value="USER">User</option>
               </select>
+              {fieldErrors.organizerType ? <span className={styles.fieldError}>{fieldErrors.organizerType}</span> : null}
             </label>
           </div>
 
@@ -159,36 +181,42 @@ export function EventFormPage({ mode = "create" }) {
             <span className={styles.label}>Court (Optional)</span>
             <select className={styles.select} value={form.courtId} onChange={(e) => setField("courtId", e.target.value)}>
               <option value="">No court selected</option>
-              {courts.map((court) => (
+            {courts.map((court) => (
                 <option key={court.id} value={court.id}>{court.name}</option>
               ))}
             </select>
+            {fieldErrors.courtId ? <span className={styles.fieldError}>{fieldErrors.courtId}</span> : null}
           </label>
 
           <label className={styles.field}>
             <span className={styles.label}>Location <span className={styles.required}>*</span></span>
             <input className={styles.input} value={form.location} onChange={(e) => setField("location", e.target.value)} placeholder="e.g. District 1, Ho Chi Minh City" />
+            {fieldErrors.location ? <span className={styles.fieldError}>{fieldErrors.location}</span> : null}
           </label>
 
           <div className={styles.formGrid}>
             <label className={styles.field}>
               <span className={styles.label}>Start Date & Time <span className={styles.required}>*</span></span>
               <input className={styles.input} type="datetime-local" value={form.startDatetime} onChange={(e) => setField("startDatetime", e.target.value)} />
+              {fieldErrors.startDatetime ? <span className={styles.fieldError}>{fieldErrors.startDatetime}</span> : null}
             </label>
             <label className={styles.field}>
               <span className={styles.label}>End Date & Time <span className={styles.required}>*</span></span>
               <input className={styles.input} type="datetime-local" value={form.endDatetime} onChange={(e) => setField("endDatetime", e.target.value)} />
+              {fieldErrors.endDatetime ? <span className={styles.fieldError}>{fieldErrors.endDatetime}</span> : null}
             </label>
           </div>
 
           <div className={styles.formGrid}>
             <label className={styles.field}>
               <span className={styles.label}>Capacity <span className={styles.required}>*</span></span>
-              <input className={styles.input} type="number" min="1" value={form.capacity} onChange={(e) => setField("capacity", e.target.value)} />
+              <input className={styles.input} type="number" min={isEdit ? Math.max(1, currentParticipantCount) : 1} value={form.capacity} onChange={(e) => setField("capacity", e.target.value)} />
+              {fieldErrors.capacity ? <span className={styles.fieldError}>{fieldErrors.capacity}</span> : null}
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Registration Deadline <span className={styles.required}>*</span></span>
               <input className={styles.input} type="datetime-local" value={form.registrationDeadline} onChange={(e) => setField("registrationDeadline", e.target.value)} />
+              {fieldErrors.registrationDeadline ? <span className={styles.fieldError}>{fieldErrors.registrationDeadline}</span> : null}
             </label>
           </div>
 
@@ -198,11 +226,13 @@ export function EventFormPage({ mode = "create" }) {
               <option value="PUBLIC">Public</option>
               <option value="PRIVATE">Private</option>
             </select>
+            {fieldErrors.visibility ? <span className={styles.fieldError}>{fieldErrors.visibility}</span> : null}
           </label>
 
           <label className={styles.field}>
             <span className={styles.label}>Rules & Notes (Optional)</span>
             <textarea className={styles.textarea} value={form.rulesNotes} onChange={(e) => setField("rulesNotes", e.target.value)} placeholder="Add any rules or important notes for participants..." />
+            {fieldErrors.rulesNotes ? <span className={styles.fieldError}>{fieldErrors.rulesNotes}</span> : null}
           </label>
 
           <div className={styles.formActions}>
