@@ -59,7 +59,38 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException ex, HttpServletRequest req) {
-        return build(req, ex, null);
+        return build(req, ex, extractFieldViolations(ex));
+    }
+
+    private List<FieldViolation> extractFieldViolations(ApiException ex) {
+        Map<String, Object> details = ex.getDetails();
+        if (details == null || details.isEmpty()) {
+            return List.of();
+        }
+
+        Object raw = details.get("fieldErrors");
+        if (!(raw instanceof List<?> items)) {
+            Object field = details.get("field");
+            Object message = details.get("fieldMessage");
+            if (field instanceof String f && message instanceof String m && !f.isBlank() && !m.isBlank()) {
+                return List.of(new FieldViolation(f, m));
+            }
+            return List.of();
+        }
+
+        List<FieldViolation> fields = new ArrayList<>();
+        for (Object item : items) {
+            if (item instanceof FieldViolation violation) {
+                fields.add(violation);
+            } else if (item instanceof Map<?, ?> map) {
+                Object field = map.get("field");
+                Object message = map.get("message");
+                if (field instanceof String f && message instanceof String m && !f.isBlank() && !m.isBlank()) {
+                    fields.add(new FieldViolation(f, m));
+                }
+            }
+        }
+        return fields;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

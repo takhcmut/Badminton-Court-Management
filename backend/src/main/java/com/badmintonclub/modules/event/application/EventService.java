@@ -3,6 +3,7 @@ package com.badmintonclub.modules.event.application;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -107,6 +108,7 @@ public class EventService {
         }
         Court court = resolveAllowedCourt(request.getCourtId(), userId, false);
         validateRequest(request);
+        validateCapacityAgainstParticipants(event.getId(), request.getCapacity());
 
         event.setTitle(request.getTitle().trim());
         event.setDescription(request.getDescription().trim());
@@ -191,10 +193,37 @@ public class EventService {
 
     private void validateRequest(EventUpsertRequest request) {
         if (!request.getStartDatetime().isBefore(request.getEndDatetime())) {
-            throw new BadRequestException("EVENT_TIME_INVALID", "Start date must be before end date");
+            String message = "End date must be after start date.";
+            throw new BadRequestException(
+                    "EVENT_TIME_INVALID",
+                    message,
+                    Map.of("fieldErrors", List.of(Map.of("field", "endDatetime", "message", message)))
+            );
         }
         if (request.getRegistrationDeadline().isAfter(request.getStartDatetime())) {
-            throw new BadRequestException("EVENT_DEADLINE_INVALID", "Registration deadline must be before the event starts");
+            String message = "Registration deadline must be before the event starts.";
+            throw new BadRequestException(
+                    "EVENT_DEADLINE_INVALID",
+                    message,
+                    Map.of("fieldErrors", List.of(Map.of("field", "registrationDeadline", "message", message)))
+            );
+        }
+    }
+
+    private void validateCapacityAgainstParticipants(UUID eventId, Integer capacity) {
+        long registered = registrationRepository.countByEvent_IdAndStatus(eventId, EventRegistrationStatus.REGISTERED);
+        int requestedCapacity = capacity == null ? 0 : capacity;
+
+        if (requestedCapacity < registered) {
+            String message = "Capacity cannot be less than current participants.";
+            throw new BadRequestException(
+                    "EVENT_CAPACITY_BELOW_PARTICIPANTS",
+                    message,
+                    Map.of(
+                            "fieldErrors", List.of(Map.of("field", "capacity", "message", message)),
+                            "currentParticipants", registered
+                    )
+            );
         }
     }
 

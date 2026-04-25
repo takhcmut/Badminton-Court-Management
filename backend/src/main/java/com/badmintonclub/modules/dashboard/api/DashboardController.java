@@ -27,8 +27,9 @@ public class DashboardController {
     public ApiResponse<Map<String, Object>> getDashboard(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            @RequestParam(required = false) UUID courtId
+            @RequestParam(required = false) UUID courtId,
+            @RequestParam(required = false) String role
     ) {
-        return ApiResponse.of("DASHBOARD_FETCHED", HttpStatus.OK, dashboardService.getDashboard(startDate, endDate, courtId));
+        return ApiResponse.of("DASHBOARD_FETCHED", HttpStatus.OK, dashboardService.getDashboard(startDate, endDate, courtId, role));
     }
 }

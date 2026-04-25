@@ -6,6 +6,13 @@ export function unwrapDetails(payload) {
 export function extractErrorMessage(err) {
   const data = err?.response?.data;
 
+  const fieldErrors = extractFieldErrors(err);
+  const firstFieldError = Object.values(fieldErrors)[0];
+
+  if (typeof firstFieldError === "string" && firstFieldError.trim()) {
+    return firstFieldError;
+  }
+
   if (typeof data?.message === "string" && data.message.trim()) {
     return data.message;
   }
@@ -44,7 +51,38 @@ export function extractError(err) {
     message: extractErrorMessage(err),
     code: data?.code ?? null,
     details: data?.details ?? null,
+    fieldErrors: extractFieldErrors(err),
     status: err?.response?.status ?? null,
+  };
+}
+
+function collectFieldErrors(items) {
+  if (!Array.isArray(items)) return {};
+
+  return items.reduce((acc, item) => {
+    if (typeof item === "string") {
+      if (!acc._error) acc._error = item;
+      return acc;
+    }
+
+    const field = item?.field || item?.name || item?.path;
+    const message = item?.message || item?.defaultMessage || item?.reason;
+
+    if (field && message) {
+      acc[field] = message;
+    }
+
+    return acc;
+  }, {});
+}
+
+export function extractFieldErrors(err) {
+  const data = err?.response?.data;
+
+  return {
+    ...collectFieldErrors(data?.fieldErrors),
+    ...collectFieldErrors(data?.errors),
+    ...collectFieldErrors(data?.details?.fieldErrors),
   };
 }
 

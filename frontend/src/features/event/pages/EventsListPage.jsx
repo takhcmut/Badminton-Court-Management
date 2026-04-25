@@ -23,6 +23,8 @@ export function EventsListPage() {
   const { roles } = useAuthSession();
   const [tab, setTab] = useState("discover");
   const [keyword, setKeyword] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({ eventType: "", status: "" });
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,11 +43,29 @@ export function EventsListPage() {
     };
   }, [tab, keyword]);
 
+  const visibleEvents = useMemo(() => {
+    return events.filter((event) => {
+      if (filters.eventType && String(event.eventType || "").toUpperCase() !== filters.eventType) {
+        return false;
+      }
+
+      if (filters.status && String(event.status || "").toUpperCase() !== filters.status) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [events, filters.eventType, filters.status]);
+
   const emptyCopy = useMemo(() => {
     if (tab === "my") return "You haven't registered for any events yet.";
     if (tab === "managed") return "You don't manage any events yet.";
     return "No public events match your search.";
   }, [tab]);
+
+  const updateFilter = (field, value) => {
+    setFilters((current) => ({ ...current, [field]: value }));
+  };
 
   return (
     <div className={styles.page}>
@@ -78,25 +98,75 @@ export function EventsListPage() {
         </div>
 
         <div className={styles.listToolbar}>
-          <div className={styles.searchWrap} style={{ flex: "1 1 auto", position: "relative" }}>
-            <Search size={17} style={{ position: "absolute", left: 14, top: 14, color: "#94a3b8" }} />
+          <div className={styles.searchWrap}>
+            <Search className={styles.searchIcon} size={17} />
             <input
               className={styles.search}
-              style={{ paddingLeft: 42 }}
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Search events..."
             />
           </div>
-          <button className={styles.secondaryButton} type="button">
+          <button
+            className={styles.secondaryButton}
+            type="button"
+            onClick={() => setShowFilters((value) => !value)}
+            aria-expanded={showFilters}
+          >
             <Filter size={17} />
             Filters
           </button>
         </div>
 
+        {showFilters ? (
+          <div className={styles.filterPanel}>
+            <div className={styles.filterGrid}>
+              <label className={styles.field}>
+                <span className={styles.label}>Event Type</span>
+                <select
+                  className={styles.select}
+                  value={filters.eventType}
+                  onChange={(event) => updateFilter("eventType", event.target.value)}
+                >
+                  <option value="">All event types</option>
+                  <option value="TOURNAMENT">Tournament</option>
+                  <option value="TRAINING">Training</option>
+                  <option value="SOCIAL">Social</option>
+                </select>
+              </label>
+
+              <label className={styles.field}>
+                <span className={styles.label}>Status</span>
+                <select
+                  className={styles.select}
+                  value={filters.status}
+                  onChange={(event) => updateFilter("status", event.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  <option value="OPEN_REGISTRATION">Upcoming</option>
+                  <option value="LOCKED">Locked</option>
+                  <option value="IN_PROGRESS">In progress</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </label>
+            </div>
+
+            <div className={styles.filterActions}>
+              <button
+                className={styles.secondaryButton}
+                type="button"
+                onClick={() => setFilters({ eventType: "", status: "" })}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {error ? <p className={styles.error}>{error}</p> : null}
 
-        {!loading && events.length === 0 ? (
+        {!loading && visibleEvents.length === 0 ? (
           <div className={styles.emptyState}>
             <CalendarDays className={styles.emptyIcon} />
             <div className={styles.emptyTitle}>No events found</div>
@@ -104,7 +174,7 @@ export function EventsListPage() {
           </div>
         ) : (
           <div className={styles.cardsGrid}>
-            {events.map((event) => (
+            {visibleEvents.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}
           </div>

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart3, CalendarDays, Clock, DollarSign, Trophy, Users } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { formatVnd, formatVndCompact } from "../../../shared/utils/formatters";
@@ -23,12 +24,17 @@ function MetricCard({ label, value, hint, icon, color = "#2563eb", bg = "#dbeafe
   );
 }
 
-function OwnerDashboard({ data, onFilter }) {
+function OwnerDashboard({ data, filters, onFilter }) {
   const summary = data.summary || {};
   const trend = Array.isArray(data.revenueTrend) ? data.revenueTrend : [];
   const maxRevenue = Math.max(1, ...trend.map((item) => Number(item.revenue || 0)));
   const performance = Array.isArray(data.courtPerformance) ? data.courtPerformance : [];
+  const courtOptions = Array.isArray(data.courtOptions) ? data.courtOptions : performance;
   const recentBookings = Array.isArray(data.recentBookings) ? data.recentBookings : [];
+  const dateRange = data.dateRange || {};
+  const startDate = filters.startDate ?? dateRange.from ?? "";
+  const endDate = filters.endDate ?? dateRange.to ?? "";
+  const selectedCourtId = filters.courtId ?? "";
 
   return (
     <>
@@ -38,13 +44,33 @@ function OwnerDashboard({ data, onFilter }) {
       <div className={`${styles.panel} ${styles.filters}`}>
         <label className={styles.label}>
           Date Range
-          <input className={styles.input} type="text" value={`${data.dateRange?.from || ""} - ${data.dateRange?.to || ""}`} readOnly />
+          <div className={styles.dateRange}>
+            <input
+              className={styles.input}
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => onFilter({ startDate: event.target.value || undefined })}
+            />
+            <span className={styles.dateSeparator}>to</span>
+            <input
+              className={styles.input}
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => onFilter({ endDate: event.target.value || undefined })}
+            />
+          </div>
         </label>
         <label className={styles.label}>
           Court
-          <select className={styles.input} onChange={(event) => onFilter({ courtId: event.target.value || undefined })}>
+          <select
+            className={styles.input}
+            value={selectedCourtId}
+            onChange={(event) => onFilter({ courtId: event.target.value || undefined })}
+          >
             <option value="">All courts</option>
-            {performance.map((court) => (
+            {courtOptions.map((court) => (
               <option key={String(court.courtId)} value={court.courtId}>{court.court}</option>
             ))}
           </select>
@@ -170,26 +196,50 @@ function SimpleDashboard({ data }) {
 }
 
 export function DashboardPage() {
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [params, setParams] = useState({});
   const [error, setError] = useState("");
+  const roleParam = searchParams.get("role") || undefined;
 
   useEffect(() => {
-    getDashboard(params).then((res) => {
+    getDashboard({ ...params, role: roleParam }).then((res) => {
       setData(res.data);
       setError(res.success ? "" : res.message || "Could not load dashboard");
     });
-  }, [params]);
+  }, [params, roleParam]);
+
+  const handleFilter = useCallback((nextFilters) => {
+    setParams((current) => {
+      const merged = { ...current, ...nextFilters };
+      Object.keys(merged).forEach((key) => {
+        if (merged[key] === undefined || merged[key] === "") {
+          delete merged[key];
+        }
+      });
+      return merged;
+    });
+  }, []);
 
   const content = useMemo(() => {
     if (!data) return "Loading...";
-    if (data.role === "OWNER") return <OwnerDashboard data={data} onFilter={setParams} />;
+    if (data.role === "OWNER") return <OwnerDashboard data={data} filters={params} onFilter={handleFilter} />;
     return <SimpleDashboard data={data} />;
-  }, [data]);
+  }, [data, handleFilter, params]);
+
+  const headerRole = data?.role === "OWNER"
+    ? "OWNER"
+    : data?.role === "ADMIN"
+      ? "OWNER"
+    : data?.role === "STAFF"
+      ? "STAFF"
+      : data?.role === "USER"
+        ? "PLAYER"
+        : undefined;
 
   return (
     <div className={styles.page}>
-      <CourtHeader navSection="dashboard" />
+      <CourtHeader value={headerRole} navSection="dashboard" />
       <main className={styles.main}>
         {error ? <p style={{ color: "#dc2626" }}>{error}</p> : null}
         {content}

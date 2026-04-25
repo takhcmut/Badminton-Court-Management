@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Mail, X } from "lucide-react";
+import { ArrowLeft, Clock, Mail, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
@@ -47,7 +47,10 @@ export function EventParticipantsPage() {
       <div className={styles.page}>
         <CourtHeader navSection="events" />
         <main className={styles.main}>
-          <button className={styles.backLink} type="button" onClick={() => navigate(`/events/${id}`)}>Back to event</button>
+          <button className={styles.backLink} type="button" onClick={() => navigate(`/events/${id}`)}>
+            <ArrowLeft size={16} />
+            Back to event
+          </button>
           <p className={styles.error}>You do not have permission to manage this event.</p>
         </main>
         <CourtFooter />
@@ -64,7 +67,10 @@ export function EventParticipantsPage() {
     <div className={styles.page}>
       <CourtHeader navSection="events" />
       <main className={styles.main}>
-        <button className={styles.backLink} type="button" onClick={() => navigate(`/events/${id}`)}>Back to event</button>
+        <button className={styles.backLink} type="button" onClick={() => navigate(`/events/${id}`)}>
+          <ArrowLeft size={16} />
+          Back to event
+        </button>
         <h1 className={styles.pageTitle}>Manage Participants</h1>
         <p className={styles.subtitle}>{event.title}</p>
         {error ? <p className={styles.error}>{error}</p> : null}
@@ -106,8 +112,13 @@ export function EventParticipantsPage() {
                 <span className={styles.avatar}>{participant.initials}</span>
                 <div className={styles.participantBody}>
                   <strong>{participant.name}</strong>
-                  <span className={styles.smallMeta}>
-                    <Mail size={13} /> {participant.email} &nbsp; <Clock size={13} /> Registered {formatDateTime(participant.registeredAt)}
+                  <span className={`${styles.smallMeta} ${styles.participantMetaLine}`}>
+                    <span className={styles.participantMetaItem}>
+                      <Mail size={13} /> {participant.email || "No email"}
+                    </span>
+                    <span className={styles.participantMetaItem}>
+                      <Clock size={13} /> Registered {formatDateTime(participant.registeredAt)}
+                    </span>
                   </span>
                 </div>
                 <button className={styles.removeButton} type="button" onClick={() => remove(participant.registrationId)} title="Remove participant">

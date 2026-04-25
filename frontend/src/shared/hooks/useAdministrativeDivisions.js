@@ -7,7 +7,10 @@ let administrativeDivisionPromise = null;
 function normalizeName(value) {
   return String(value || "")
     .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/^(tinh|tp\.?|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/i, "")
     .replace(/\s+/g, " ");
 }
 
@@ -166,7 +169,8 @@ export function useAdministrativeDivisions() {
       const wardName = districtOrName;
       const districtName = nameOrDistrictName;
 
-      return getWardsByProvinceCode(provinceCode).find((ward) => {
+      const wards = getWardsByProvinceCode(provinceCode);
+      const strictMatch = wards.find((ward) => {
         if (normalizeName(ward.name) !== normalizeName(wardName)) {
           return false;
         }
@@ -176,7 +180,13 @@ export function useAdministrativeDivisions() {
         }
 
         return normalizeName(ward.districtName) === normalizeName(districtName);
-      })?.code || "";
+      });
+
+      if (strictMatch?.code) {
+        return strictMatch.code;
+      }
+
+      return wards.find((ward) => normalizeName(ward.name) === normalizeName(wardName))?.code || "";
     };
 
     const resolveProvinceName = (provinceCode) => getProvinceByCode(provinceCode)?.name || "";
