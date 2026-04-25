@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManagerFactory;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
@@ -35,6 +37,7 @@ import com.badmintonclub.common.response.club.ClubDetailResponse;
 import com.badmintonclub.common.response.club.ClubFilterOptionsResponse;
 import com.badmintonclub.common.response.club.ClubInvitationResponse;
 import com.badmintonclub.common.response.club.ClubSummaryResponse;
+import com.badmintonclub.modules.auth.application.CustomUserDetailsService;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.auth.application.JwtService;
 import com.badmintonclub.modules.club.application.ClubService;
@@ -60,7 +63,10 @@ class ClubControllerTest {
     private JwtService jwtService;
 
     @MockBean
-    private UserDetailsService userDetailsService;
+    private CustomUserDetailsService userDetailsService;
+
+    @MockBean(name = "entityManagerFactory")
+    private EntityManagerFactory entityManagerFactory;
 
     @Test
     void createClub_ReturnsCreatedWithProfileFields() throws Exception {
