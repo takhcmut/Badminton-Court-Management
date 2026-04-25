@@ -64,7 +64,7 @@ public class CourtController {
     @Autowired
     private GetMyManagedCourt getMyManagedCourt;
 
-    @Autowired
+    @Autowired(required = false)
     private OwnerCourtDashboardService ownerCourtDashboardService;
 
     @Autowired
@@ -210,6 +210,14 @@ public class CourtController {
 
     @GetMapping("/my/dashboard-summary")
     public ApiResponse<OwnerCourtDashboardSummaryResponse> getMyDashboardSummary() {
+        if (ownerCourtDashboardService == null) {
+            return ApiResponse.<OwnerCourtDashboardSummaryResponse>builder()
+                .code(HttpStatus.OK.toString())
+                .status(HttpStatus.OK)
+                .details(OwnerCourtDashboardSummaryResponse.builder().build())
+                .build();
+        }
+
         return ApiResponse.<OwnerCourtDashboardSummaryResponse>builder()
             .code(HttpStatus.OK.toString())
             .status(HttpStatus.OK)

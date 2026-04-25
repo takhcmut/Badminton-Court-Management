@@ -35,7 +35,9 @@ export function CourtFooter() {
           <div className={styles.col}>
             <h4 className={styles.title}>For Players</h4>
             <ul className={styles.list}>
+              <li><Link className={styles.link} to="/dashboard">Dashboard</Link></li>
               <li><Link className={styles.link} to="/courts">Courts</Link></li>
+              <li><Link className={styles.link} to="/events">Events</Link></li>
               <li><Link className={styles.link} to="/my-bookings">My Bookings</Link></li>
               <li><Link className={styles.link} to="/clubs">Clubs</Link></li>
               <li><Link className={styles.link} to="/find-players">Find Players</Link></li>
@@ -45,6 +47,7 @@ export function CourtFooter() {
           <div className={styles.col}>
             <h4 className={styles.title}>For Business</h4>
             <ul className={styles.list}>
+              <li><Link className={styles.link} to="/dashboard">Dashboard</Link></li>
               <li><Link className={styles.link} to="/owner/courts">Admin Courts</Link></li>
               <li><Link className={styles.link} to="/owner/courts/schedule">Schedule</Link></li>
               <li><Link className={styles.link} to="/owner/reports">Issue Reports</Link></li>

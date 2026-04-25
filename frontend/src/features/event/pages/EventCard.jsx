@@ -1,0 +1,43 @@
+import { CalendarDays, MapPin, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import styles from "./EventPages.module.css";
+import { eventTypeLabel, formatDateTime, statusLabel } from "./eventViewUtils";
+
+export function EventCard({ event }) {
+  const type = eventTypeLabel(event.eventType);
+  const isTraining = type.includes("training");
+  const status = statusLabel(event.status);
+
+  return (
+    <Link className={styles.eventCard} to={`/events/${event.id}`}>
+      <div className={styles.eventBanner} />
+      <div className={styles.eventCardBody}>
+        <div className={styles.badges}>
+          <span className={`${styles.badge} ${isTraining ? styles.badgeTraining : styles.badgeTournament}`}>
+            {type}
+          </span>
+          <span className={`${styles.badge} ${status.includes("cancel") ? styles.badgeCancelled : styles.badgeUpcoming}`}>
+            {status}
+          </span>
+        </div>
+        <h3 className={styles.cardTitle}>{event.title}</h3>
+        <div className={styles.muted}>by {event.organizerName || "Court Booking"}</div>
+        <div className={styles.cardMeta}>
+          <CalendarDays size={15} />
+          <span>{formatDateTime(event.startDatetime)}</span>
+        </div>
+        <div className={styles.cardMeta}>
+          <MapPin size={15} />
+          <span>{event.location}</span>
+        </div>
+        <div className={styles.cardFooter}>
+          <span className={styles.cardMeta}>
+            <Users size={15} />
+            {event.spotsLeft ?? 0} spots left
+          </span>
+          <span>{event.registeredCount ?? 0}/{event.capacity ?? 0}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}

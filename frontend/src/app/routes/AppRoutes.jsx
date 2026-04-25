@@ -31,6 +31,11 @@ import { ReportCourtIssuePage } from "../../features/maintenance/pages/ReportCou
 import { CourtIssueReportSuccessPage } from "../../features/maintenance/pages/CourtIssueReportSuccessPage";
 import { OwnerCourtIssueReportsPage } from "../../features/maintenance/pages/OwnerCourtIssueReportsPage";
 import { ProfilePage } from "../../features/profile/pages/ProfilePage";
+import { DashboardPage } from "../../features/dashboard/pages/DashboardPage";
+import { EventsListPage } from "../../features/event/pages/EventsListPage";
+import { EventDetailPage } from "../../features/event/pages/EventDetailPage";
+import { EventFormPage } from "../../features/event/pages/EventFormPage";
+import { EventParticipantsPage } from "../../features/event/pages/EventParticipantsPage";
 
 export function AppRoutes() {
   const { loggedIn, roles } = useAuthSession();
@@ -41,6 +46,15 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+
+      <Route
+        path="/dashboard"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <DashboardPage />
+          </RoleRoute>
+        }
+      />
 
       <Route path="/courts" element={<CourtListPage roles={roles} />} />
       <Route path="/courts/:courtId" element={<CourtDetailPage />} />
@@ -119,6 +133,46 @@ export function AppRoutes() {
         }
       />
       <Route path="/find-players" element={<FindPlayersPage />} />
+      <Route
+        path="/events"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <EventsListPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/events/create"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF"]}>
+            <EventFormPage mode="create" />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/events/:id"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <EventDetailPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/events/:id/edit"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF"]}>
+            <EventFormPage mode="edit" />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/events/:id/participants"
+        element={
+          <RoleRoute allow={["ADMIN", "STAFF"]}>
+            <EventParticipantsPage />
+          </RoleRoute>
+        }
+      />
       <Route
         path="/profile"
         element={

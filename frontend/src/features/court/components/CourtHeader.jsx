@@ -15,19 +15,19 @@ const NAV_ITEMS = [
   {
     key: "PLAYER",
     label: "Player",
-    path: "/courts",
+    path: "/dashboard",
     allowRoles: ["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"],
   },
   {
     key: "OWNER",
     label: "Owner",
-    path: "/owner/courts",
+    path: "/dashboard",
     allowRoles: ["ADMIN"],
   },
   {
     key: "STAFF",
     label: "Staff",
-    path: "/staff/today-bookings",
+    path: "/dashboard",
     allowRoles: ["STAFF", "ADMIN"],
   },
 ];
@@ -45,7 +45,9 @@ const OWNER_MANAGE_ITEMS = [
 ];
 
 const MAIN_NAV_ITEMS = [
+  { key: "dashboard", label: "Dashboard", path: "/dashboard" },
   { key: "courts", label: "Courts", path: "/courts" },
+  { key: "events", label: "Event", path: "/events" },
   { key: "bookings", label: "My Bookings", path: "/my-bookings" },
   { key: "players", label: "Find Players", path: "/find-players" },
   { key: "clubs", label: "Clubs", path: "/clubs", children: CLUB_DROPDOWN_ITEMS },
@@ -137,6 +139,14 @@ function inferNavSection(pathname) {
     return "clubs";
   }
 
+  if (pathname.startsWith("/events")) {
+    return "events";
+  }
+
+  if (pathname.startsWith("/dashboard")) {
+    return "dashboard";
+  }
+
   return "courts";
 }
 
@@ -215,7 +225,7 @@ export function CourtHeader({
   return (
     <header className={styles.topbar}>
       <div className={styles.topbarInner}>
-        <Link className={styles.brand} to="/courts">
+        <Link className={styles.brand} to="/dashboard">
           <div className={styles.logo} aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
               <path
