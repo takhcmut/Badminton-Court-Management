@@ -230,9 +230,10 @@ public class EventService {
     private Court resolveAllowedCourt(UUID courtId, UUID userId, boolean requireCreatePermission) {
         boolean admin = hasRole("ROLE_ADMIN");
         boolean staff = hasRole("ROLE_STAFF");
+        boolean clubManager = hasRole("ROLE_CLUB_LEADER");
 
         if (courtId == null) {
-            if (requireCreatePermission && !(admin || staff)) {
+            if (requireCreatePermission && !(admin || staff || clubManager)) {
                 throw new ForbiddenException("EVENT_CREATE_FORBIDDEN", "You do not have permission to create events");
             }
             return null;

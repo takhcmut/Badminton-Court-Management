@@ -96,7 +96,21 @@ export function isAuthenticated() {
   return !!getAccessToken();
 }
 
-export function getDefaultRouteByRoles() {
+export function getDefaultRouteByRoles(roles = []) {
+  const normalized = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
+
+  if (normalized.includes("STAFF") && !normalized.includes("ADMIN")) {
+    return "/staff/today-bookings";
+  }
+
+  if (
+    normalized.includes("GUEST_PLAYER") ||
+    normalized.includes("CLUB_LEADER") ||
+    normalized.includes("CLUB_MEMBER")
+  ) {
+    return "/courts";
+  }
+
   return "/dashboard";
 }
 

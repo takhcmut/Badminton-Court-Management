@@ -75,6 +75,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/clubs/*/members").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/clubs/invitations/*/accept").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/clubs/invitations/*/decline").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/clubs/*/members/*/role").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/clubs/*/members/*").authenticated()
                 // Booking APIs
                 .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole(
@@ -134,12 +135,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/dashboard").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events/*").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("ADMIN", "STAFF")
-                .requestMatchers(HttpMethod.PUT, "/api/events/*").hasAnyRole("ADMIN", "STAFF")
-                .requestMatchers(HttpMethod.PATCH, "/api/events/*/cancel").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("ADMIN", "STAFF", "CLUB_LEADER")
+                .requestMatchers(HttpMethod.PUT, "/api/events/*").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/events/*/cancel").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/events/*/join").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/events/*/registrations/cancel").authenticated()
-                .requestMatchers(HttpMethod.DELETE, "/api/events/*/participants/*").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.DELETE, "/api/events/*/participants/*").authenticated()
                 .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

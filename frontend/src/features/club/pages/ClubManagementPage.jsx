@@ -12,10 +12,11 @@ import {
   rejectClubJoinRequest,
   removeClubMember,
   searchInvitableUsers,
+  updateClubMemberRole,
 } from "../api/clubApi";
 import styles from "./ClubManagementPage.module.css";
 
-function MemberRow({ member, onRemove }) {
+function MemberRow({ member, canChangeRole, onRoleChange, onRemove }) {
   return (
     <div className={styles.memberRow}>
       <div className={styles.memberSummary}>
@@ -23,8 +24,8 @@ function MemberRow({ member, onRemove }) {
         <div>
           <div className={styles.memberNameRow}>
             <span className={styles.memberName}>{member?.fullName || member?.email || "Member"}</span>
-            {member?.roleLabel === "Manager" ? (
-              <span className={styles.managerBadge}>Manager</span>
+            {member?.roleLabel === "Manager" || member?.roleLabel === "Admin" ? (
+              <span className={styles.managerBadge}>{member.roleLabel}</span>
             ) : null}
           </div>
           <div className={styles.memberEmail}>{member?.email || "No email"}</div>
@@ -32,17 +33,32 @@ function MemberRow({ member, onRemove }) {
         </div>
       </div>
 
-      {member?.removable ? (
-        <button
-          type="button"
-          className={styles.removeButton}
-          onClick={() => onRemove?.(member)}
-          aria-label="Remove member"
-          title="Remove member"
-        >
-          <X className={styles.removeIcon} />
-        </button>
-      ) : null}
+      <div className={styles.memberActions}>
+        {canChangeRole ? (
+          <select
+            className={styles.roleSelect}
+            value={member?.role || "MEMBER"}
+            onChange={(event) => onRoleChange?.(member, event.target.value)}
+            aria-label="Club role"
+          >
+            <option value="ADMIN">Admin</option>
+            <option value="MANAGER">Manager</option>
+            <option value="MEMBER">Member</option>
+          </select>
+        ) : null}
+
+        {member?.removable ? (
+          <button
+            type="button"
+            className={styles.removeButton}
+            onClick={() => onRemove?.(member)}
+            aria-label="Remove member"
+            title="Remove member"
+          >
+            <X className={styles.removeIcon} />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -202,6 +218,18 @@ export function ClubManagementPage() {
     await loadManagement();
   };
 
+  const handleRoleChange = async (member, role) => {
+    if (!member?.userId || role === member.role) return;
+
+    setActionError("");
+    const result = await updateClubMemberRole(clubId, member.userId, role);
+    if (!result?.success) {
+      setActionError(result?.message || "Unable to update the member role.");
+      return;
+    }
+    await loadManagement();
+  };
+
   const handleInviteMember = async (userId) => {
     setActionError("");
     const result = await inviteClubMember(clubId, userId);
@@ -283,23 +311,27 @@ export function ClubManagementPage() {
               </div>
 
               <div className={styles.topActions}>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => navigate(`/clubs/${clubId}/edit`)}
-                >
-                  <Pencil className={styles.buttonIcon} />
-                  <span>Edit Club</span>
-                </button>
+                {data.club.permissions?.canEdit ? (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => navigate(`/clubs/${clubId}/edit`)}
+                  >
+                    <Pencil className={styles.buttonIcon} />
+                    <span>Edit Club</span>
+                  </button>
+                ) : null}
 
-                <button
-                  type="button"
-                className={styles.primaryButton}
-                onClick={() => setShowInviteModal(true)}
-              >
-                <UserPlus className={styles.buttonIcon} />
-                  <span>Invite Member</span>
-                </button>
+                {data.club.permissions?.canInviteMember ? (
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => setShowInviteModal(true)}
+                  >
+                    <UserPlus className={styles.buttonIcon} />
+                    <span>Invite Member</span>
+                  </button>
+                ) : null}
               </div>
             </div>
 
@@ -329,7 +361,13 @@ export function ClubManagementPage() {
                 <h2 className={styles.sectionTitle}>Club Members</h2>
                 <div className={styles.rows}>
                   {(data.club.members || []).map((member) => (
-                    <MemberRow key={member.userId} member={member} onRemove={handleRemoveMember} />
+                    <MemberRow
+                      key={member.userId}
+                      member={member}
+                      canChangeRole={Boolean(data.club.permissions?.canChangeMemberRoles)}
+                      onRoleChange={handleRoleChange}
+                      onRemove={handleRemoveMember}
+                    />
                   ))}
                 </div>
               </section>
@@ -354,15 +392,17 @@ export function ClubManagementPage() {
               </section>
             )}
 
-            <section className={styles.dangerCard}>
-              <h2 className={styles.sectionTitle}>Danger Zone</h2>
-              <p className={styles.dangerText}>Once you delete a club, there is no going back.</p>
+            {data.club.permissions?.canDelete ? (
+              <section className={styles.dangerCard}>
+                <h2 className={styles.sectionTitle}>Danger Zone</h2>
+                <p className={styles.dangerText}>Once you delete a club, there is no going back.</p>
 
-              <button type="button" className={styles.deleteButton} onClick={handleDeleteClub}>
-                <Trash2 className={styles.buttonIcon} />
-                <span>Delete Club</span>
-              </button>
-            </section>
+                <button type="button" className={styles.deleteButton} onClick={handleDeleteClub}>
+                  <Trash2 className={styles.buttonIcon} />
+                  <span>Delete Club</span>
+                </button>
+              </section>
+            ) : null}
           </>
         ) : null}
       </Container>

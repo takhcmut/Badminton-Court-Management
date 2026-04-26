@@ -50,19 +50,46 @@ public class ClubAccessService {
         return club;
     }
 
-    public boolean canManageClub(UUID userId, UUID clubId) {
+    public ClubMemberRole getClubRole(UUID userId, UUID clubId) {
+        if (userId == null || clubId == null) {
+            return null;
+        }
         ClubEntity club = clubRepository.findByIdAndDeletedAtIsNull(clubId).orElse(null);
         if (club == null || !Boolean.TRUE.equals(club.getIsActive())) {
-            return false;
+            return null;
         }
-        if (userId.equals(club.getLeaderUserId())) {
+        return clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, userId)
+            .map(member -> normalizeRole(member.getRole(), userId.equals(club.getLeaderUserId())))
+            .orElse(userId.equals(club.getLeaderUserId()) ? ClubMemberRole.ADMIN : null);
+    }
+
+    public boolean canManageClub(UUID userId, UUID clubId) {
+        ClubMemberRole role = getClubRole(userId, clubId);
+        return role == ClubMemberRole.ADMIN || role == ClubMemberRole.MANAGER;
+    }
+
+    public boolean canAdminClub(UUID userId, UUID clubId) {
+        return getClubRole(userId, clubId) == ClubMemberRole.ADMIN;
+    }
+
+    public void assertCanAdminClub(UUID userId, UUID clubId) {
+        if (!canAdminClub(userId, clubId)) {
+            throw new ForbiddenException("403", "Only club admins can perform this action");
+        }
+    }
+
+    public ClubMemberRole normalizeRole(ClubMemberRole role, boolean creator) {
+        if (role == ClubMemberRole.LEADER) {
+            return creator ? ClubMemberRole.ADMIN : ClubMemberRole.MANAGER;
+        }
+        return role;
+    }
+
+    public boolean canRemoveRole(ClubMemberRole actorRole, ClubMemberRole targetRole) {
+        if (actorRole == ClubMemberRole.ADMIN) {
             return true;
         }
-        return clubMemberRepository.existsByClubIdAndUserIdAndRoleAndIsActiveTrue(
-            clubId,
-            userId,
-            ClubMemberRole.LEADER
-        );
+        return actorRole == ClubMemberRole.MANAGER && targetRole == ClubMemberRole.MEMBER;
     }
 
     public void assertCanManageClub(UUID userId, UUID clubId) {

@@ -96,6 +96,18 @@ function isSameLocationName(left, right) {
   return Boolean(a && b && a === b);
 }
 
+function splitWardDistrict(value) {
+  const raw = String(value || "").trim();
+  const match = raw.match(/^(.*?)\s*\((.*?)\)\s*$/);
+  if (!match) {
+    return { ward: raw, district: "" };
+  }
+  return {
+    ward: match[1].trim(),
+    district: match[2].trim(),
+  };
+}
+
 export default function CourtUpsertLayout({
   title = "Edit Court",
   subtitle = "Update court information and settings",
@@ -214,11 +226,17 @@ export default function CourtUpsertLayout({
     if (!provinces.length) return;
     if (form.provinceCode || form.wardCode) return;
 
+    const wardParts = splitWardDistrict(initialValues?.ward);
+    const initialWardName = wardParts.ward || initialValues?.ward;
+    const initialDistrictName = initialValues?.district || wardParts.district;
     const provinceCode = findProvinceCodeByName(initialValues?.city);
-    const wardCode = findWardCodeByName(provinceCode, initialValues?.ward, initialValues?.district);
-    const initialDistrict = isSameLocationName(initialValues?.district, initialValues?.ward)
+    const wardCode = findWardCodeByName(provinceCode, initialWardName, initialDistrictName);
+    const matchedWard = wardCode ? getWardByCode(provinceCode, wardCode) : null;
+    const initialDistrict = matchedWard?.districtName || (
+      isSameLocationName(initialDistrictName, initialWardName)
       ? ""
-      : initialValues?.district ?? "";
+      : initialDistrictName ?? ""
+    );
 
     setForm((prev) => ({
       ...prev,
@@ -233,6 +251,7 @@ export default function CourtUpsertLayout({
     form.wardCode,
     findProvinceCodeByName,
     findWardCodeByName,
+    getWardByCode,
   ]);
 
   useEffect(() => {

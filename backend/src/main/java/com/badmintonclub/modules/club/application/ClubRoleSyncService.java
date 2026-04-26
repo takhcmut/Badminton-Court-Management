@@ -29,7 +29,9 @@ public class ClubRoleSyncService {
         }
 
         Set<GlobalRole> roles = user.getGlobalRoles();
-        boolean isLeader = clubMemberRepository.existsActiveClubRoleByUserId(userId, ClubMemberRole.LEADER);
+        boolean isLeader = clubMemberRepository.existsActiveClubRoleByUserId(userId, ClubMemberRole.ADMIN)
+            || clubMemberRepository.existsActiveClubRoleByUserId(userId, ClubMemberRole.MANAGER)
+            || clubMemberRepository.existsActiveClubRoleByUserId(userId, ClubMemberRole.LEADER);
         boolean isMember = clubMemberRepository.existsActiveClubRoleByUserId(userId, ClubMemberRole.MEMBER);
 
         if (isLeader) {

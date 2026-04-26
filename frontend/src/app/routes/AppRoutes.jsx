@@ -144,7 +144,7 @@ export function AppRoutes() {
       <Route
         path="/events/create"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF"]}>
+          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER"]}>
             <EventFormPage mode="create" />
           </RoleRoute>
         }
@@ -160,7 +160,7 @@ export function AppRoutes() {
       <Route
         path="/events/:id/edit"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF"]}>
+          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
             <EventFormPage mode="edit" />
           </RoleRoute>
         }
@@ -168,7 +168,7 @@ export function AppRoutes() {
       <Route
         path="/events/:id/participants"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF"]}>
+          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
             <EventParticipantsPage />
           </RoleRoute>
         }

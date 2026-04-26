@@ -28,8 +28,9 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) UUID courtId,
-            @RequestParam(required = false) String role
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) String aggregation
     ) {
-        return ApiResponse.of("DASHBOARD_FETCHED", HttpStatus.OK, dashboardService.getDashboard(startDate, endDate, courtId, role));
+        return ApiResponse.of("DASHBOARD_FETCHED", HttpStatus.OK, dashboardService.getDashboard(startDate, endDate, courtId, role, aggregation));
     }
 }

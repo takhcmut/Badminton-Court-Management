@@ -172,6 +172,23 @@
   gap: 12px;
 }
 
+.memberActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roleSelect {
+  min-height: 36px;
+  border: 1px solid #d8e0eb;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .avatar {
   width: 36px;
   height: 36px;
@@ -408,6 +425,11 @@
   .searchForm {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .memberActions,
+  .roleSelect {
+    width: 100%;
   }
 
   .title {

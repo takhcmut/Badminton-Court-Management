@@ -4,6 +4,7 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getMyBookings } from "../../booking/api/bookingApi";
 import { getMyClubs } from "../../club/api/clubApi";
+import { getEvents } from "../../event/api/eventApi";
 import {
   getCurrentProfile,
   getDefaultProfilePreferences,
@@ -111,6 +112,7 @@ export function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [clubs, setClubs] = useState({ managedClubs: [], joinedClubs: [] });
+  const [myEvents, setMyEvents] = useState([]);
   const [preferences, setPreferences] = useState(getDefaultProfilePreferences());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -124,11 +126,12 @@ export function ProfilePage() {
       setLoading(true);
       setError("");
 
-      const [profileResult, bookingsResult, clubsResult, preferenceResult] = await Promise.all([
+      const [profileResult, bookingsResult, clubsResult, preferenceResult, eventsResult] = await Promise.all([
         getCurrentProfile(),
         getMyBookings("ALL"),
         getMyClubs(),
         getProfilePreferences(),
+        getEvents("my"),
       ]);
 
       if (cancelled) return;
@@ -144,6 +147,7 @@ export function ProfilePage() {
       setProfile(profileResult?.data || null);
       setBookings(Array.isArray(bookingsResult?.data) ? bookingsResult.data : []);
       setClubs(clubsResult?.data || { managedClubs: [], joinedClubs: [] });
+      setMyEvents(Array.isArray(eventsResult?.data) ? eventsResult.data : []);
       setLoading(false);
     }
 
@@ -286,6 +290,27 @@ export function ProfilePage() {
                 </div>
               ) : (
                 <div className={styles.emptyState}>No recent bookings yet.</div>
+              )}
+            </section>
+
+            <section className={styles.sectionCard}>
+              <h2 className={styles.sectionTitle}>My Events</h2>
+              {myEvents.length > 0 ? (
+                <div className={styles.activityList}>
+                  {myEvents.slice(0, 4).map((event) => (
+                    <ActivityRow
+                      key={event.id}
+                      item={{
+                        id: event.id,
+                        title: event.title || "Event",
+                        meta: formatDateTime(event.startDatetime),
+                        status: String(event.status || "OPEN").replaceAll("_", " "),
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className={styles.emptyState}>No event registrations yet.</div>
               )}
             </section>
 

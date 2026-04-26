@@ -16,7 +16,7 @@ const TABS = [
 
 function canCreate(roles) {
   const normalized = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
-  return normalized.includes("ADMIN") || normalized.includes("STAFF") || normalized.includes("OWNER");
+  return normalized.includes("ADMIN") || normalized.includes("STAFF") || normalized.includes("OWNER") || normalized.includes("CLUB_LEADER");
 }
 
 export function EventsListPage() {

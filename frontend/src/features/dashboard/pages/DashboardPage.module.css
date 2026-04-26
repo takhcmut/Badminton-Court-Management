@@ -117,29 +117,87 @@
   font-weight: 800;
 }
 
-.trendRow {
-  display: grid;
-  grid-template-columns: 70px 1fr 100px;
-  gap: 16px;
+.panelHeader {
+  display: flex;
   align-items: center;
-  margin: 12px 0;
-  color: #475569;
-  font-size: 13px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
 }
 
-.trendTrack {
-  height: 20px;
+.panelHeader .panelTitle {
+  margin-bottom: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #d8e0eb;
   border-radius: 8px;
-  background: #eef0f4;
+  background: #f8fafc;
+}
+
+.segmentButton {
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.segmentButtonActive {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.chartWrap {
+  width: 100%;
   overflow: hidden;
 }
 
-.trendFill {
+.chart {
   display: block;
-  min-width: 20px;
-  height: 100%;
-  border-radius: 8px;
-  background: #2878f0;
+  width: 100%;
+  min-height: 260px;
+}
+
+.axisLine {
+  stroke: #cbd5e1;
+  stroke-width: 1.2;
+}
+
+.gridLine {
+  stroke: #edf2f7;
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: #64748b;
+  font-size: 11px;
+}
+
+.areaPath {
+  fill: rgba(37, 99, 235, 0.12);
+}
+
+.linePath {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  fill: #ffffff;
+  stroke: #2563eb;
+  stroke-width: 2.5;
 }
 
 .topCourt {
@@ -209,11 +267,16 @@
     display: none;
   }
 
-  .trendRow {
-    grid-template-columns: 54px 1fr;
+  .panelHeader {
+    align-items: stretch;
+    flex-direction: column;
   }
 
-  .trendRow strong {
-    grid-column: 1 / -1;
+  .segmented {
+    width: 100%;
+  }
+
+  .segmentButton {
+    flex: 1;
   }
 }

@@ -239,6 +239,22 @@ export async function removeClubMember(clubId, memberUserId) {
   }
 }
 
+export async function updateClubMemberRole(clubId, memberUserId, role) {
+  try {
+    const res = await http.put(`/api/clubs/${clubId}/members/${memberUserId}/role`, { role });
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+      error: extractError(err),
+    };
+  }
+}
+
 export async function searchInvitableUsers(keyword) {
   const normalizedKeyword = String(keyword || "").trim();
   if (normalizedKeyword.length < 2) {
