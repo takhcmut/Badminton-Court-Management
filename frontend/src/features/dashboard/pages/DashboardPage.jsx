@@ -7,8 +7,19 @@ import { formatVnd, formatVndCompact } from "../../../shared/utils/formatters";
 import { getDashboard } from "../api/dashboardApi";
 import styles from "./DashboardPage.module.css";
 
-function shortDate(date) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(date));
+const AGGREGATIONS = [
+  { key: "WEEK", label: "Week" },
+  { key: "MONTH", label: "Month" },
+  { key: "YEAR", label: "Year" },
+];
+
+function shortDate(date, aggregation = "WEEK") {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  if (aggregation === "YEAR") {
+    return new Intl.DateTimeFormat("en-US", { month: "short" }).format(parsed);
+  }
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(parsed);
 }
 
 function MetricCard({ label, value, hint, icon, color = "#2563eb", bg = "#dbeafe" }) {
@@ -24,10 +35,72 @@ function MetricCard({ label, value, hint, icon, color = "#2563eb", bg = "#dbeafe
   );
 }
 
+function RevenueChart({ items, aggregation }) {
+  const trend = Array.isArray(items) ? items : [];
+  const width = 720;
+  const height = 260;
+  const padding = { top: 18, right: 18, bottom: 42, left: 58 };
+  const chartWidth = width - padding.left - padding.right;
+  const chartHeight = height - padding.top - padding.bottom;
+  const maxRevenue = Math.max(1, ...trend.map((item) => Number(item.revenue || 0)));
+  const points = trend.map((item, index) => {
+    const x = padding.left + (trend.length <= 1 ? chartWidth / 2 : (index / (trend.length - 1)) * chartWidth);
+    const y = padding.top + chartHeight - (Number(item.revenue || 0) / maxRevenue) * chartHeight;
+    return { ...item, x, y };
+  });
+  const linePath = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+  const areaPath = points.length
+    ? `${linePath} L ${points[points.length - 1].x} ${padding.top + chartHeight} L ${points[0].x} ${padding.top + chartHeight} Z`
+    : "";
+
+  if (!trend.length) {
+    return (
+      <div className={styles.emptyState}>
+        <CalendarDays className={styles.emptyIcon} />
+        <span>No revenue data for this period</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.chartWrap}>
+      <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue over time">
+        <line className={styles.axisLine} x1={padding.left} y1={padding.top + chartHeight} x2={width - padding.right} y2={padding.top + chartHeight} />
+        <line className={styles.axisLine} x1={padding.left} y1={padding.top} x2={padding.left} y2={padding.top + chartHeight} />
+        {[0, 0.5, 1].map((ratio) => {
+          const y = padding.top + chartHeight - ratio * chartHeight;
+          return (
+            <g key={ratio}>
+              <line className={styles.gridLine} x1={padding.left} y1={y} x2={width - padding.right} y2={y} />
+              <text className={styles.axisText} x={padding.left - 10} y={y + 4} textAnchor="end">
+                {formatVndCompact(maxRevenue * ratio)}
+              </text>
+            </g>
+          );
+        })}
+        {areaPath ? <path className={styles.areaPath} d={areaPath} /> : null}
+        {linePath ? <path className={styles.linePath} d={linePath} /> : null}
+        {points.map((point, index) => {
+          const showLabel = trend.length <= 12 || index === 0 || index === trend.length - 1 || index % Math.ceil(trend.length / 6) === 0;
+          return (
+            <g key={`${point.date}-${index}`}>
+              <circle className={styles.point} cx={point.x} cy={point.y} r="4" />
+              {showLabel ? (
+                <text className={styles.axisText} x={point.x} y={height - 16} textAnchor="middle">
+                  {aggregation === "YEAR" ? point.label || shortDate(point.date, aggregation) : shortDate(point.date, aggregation)}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function OwnerDashboard({ data, filters, onFilter }) {
   const summary = data.summary || {};
   const trend = Array.isArray(data.revenueTrend) ? data.revenueTrend : [];
-  const maxRevenue = Math.max(1, ...trend.map((item) => Number(item.revenue || 0)));
   const performance = Array.isArray(data.courtPerformance) ? data.courtPerformance : [];
   const courtOptions = Array.isArray(data.courtOptions) ? data.courtOptions : performance;
   const recentBookings = Array.isArray(data.recentBookings) ? data.recentBookings : [];
@@ -35,6 +108,7 @@ function OwnerDashboard({ data, filters, onFilter }) {
   const startDate = filters.startDate ?? dateRange.from ?? "";
   const endDate = filters.endDate ?? dateRange.to ?? "";
   const selectedCourtId = filters.courtId ?? "";
+  const selectedAggregation = filters.aggregation ?? data.aggregation ?? "WEEK";
 
   return (
     <>
@@ -85,16 +159,22 @@ function OwnerDashboard({ data, filters, onFilter }) {
       </div>
 
       <section className={styles.panel}>
-        <h2 className={styles.panelTitle}>Revenue Trend (Last 7 Days)</h2>
-        {trend.map((item) => (
-          <div className={styles.trendRow} key={item.date}>
-            <span>{shortDate(item.date)}</span>
-            <span className={styles.trendTrack}>
-              <span className={styles.trendFill} style={{ width: `${Math.max(5, (Number(item.revenue || 0) / maxRevenue) * 100)}%` }} />
-            </span>
-            <strong>{formatVnd(item.revenue)}</strong>
+        <div className={styles.panelHeader}>
+          <h2 className={styles.panelTitle}>Revenue Trend</h2>
+          <div className={styles.segmented} aria-label="Revenue aggregation">
+            {AGGREGATIONS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`${styles.segmentButton} ${selectedAggregation === item.key ? styles.segmentButtonActive : ""}`}
+                onClick={() => onFilter({ aggregation: item.key, startDate: undefined, endDate: undefined })}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
-        ))}
+        </div>
+        <RevenueChart items={trend} aggregation={selectedAggregation} />
       </section>
 
       <section className={styles.panel}>

@@ -147,6 +147,40 @@
   flex-wrap: wrap;
 }
 
+.eventList {
+  display: grid;
+  gap: 10px;
+}
+
+.eventItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #eef2f7;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.eventTitle {
+  color: #111827;
+  font-weight: 700;
+}
+
+.eventMeta {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.eventStatus {
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  text-transform: capitalize;
+}
+
 .listSection {
   display: flex;
   flex-direction: column;

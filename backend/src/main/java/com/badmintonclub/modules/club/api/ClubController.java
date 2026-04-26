@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.badmintonclub.common.request.club.ClubInviteMemberRequest;
 import com.badmintonclub.common.request.club.ClubJoinRequestCreateRequest;
+import com.badmintonclub.common.request.club.ClubMemberRoleUpdateRequest;
 import com.badmintonclub.common.request.club.ClubSearchRequest;
 import com.badmintonclub.common.request.club.ClubUpsertRequest;
 import com.badmintonclub.common.response.ApiResponse;
@@ -220,6 +221,19 @@ public class ClubController {
             .code(HttpStatus.OK.toString())
             .status(HttpStatus.OK)
             .details("Club member removed successfully")
+            .build();
+    }
+
+    @PutMapping("/{clubId}/members/{memberUserId}/role")
+    public ApiResponse<ClubMemberResponse> updateMemberRole(
+        @PathVariable UUID clubId,
+        @PathVariable UUID memberUserId,
+        @Valid @RequestBody ClubMemberRoleUpdateRequest request
+    ) {
+        return ApiResponse.<ClubMemberResponse>builder()
+            .code(HttpStatus.OK.toString())
+            .status(HttpStatus.OK)
+            .details(clubService.updateMemberRole(clubId, memberUserId, currentUserFacade.getCurrentUserId(), request))
             .build();
     }
 }

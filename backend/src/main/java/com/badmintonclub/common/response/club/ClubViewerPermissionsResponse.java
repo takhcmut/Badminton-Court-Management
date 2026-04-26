@@ -14,6 +14,7 @@ public class ClubViewerPermissionsResponse {
     private boolean canInviteMember;
     private boolean canReviewJoinRequests;
     private boolean canRemoveMembers;
+    private boolean canChangeMemberRoles;
     private boolean canJoin;
     private boolean member;
     private boolean leader;

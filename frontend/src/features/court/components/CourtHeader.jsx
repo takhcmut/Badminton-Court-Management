@@ -169,9 +169,7 @@ function getRoleFromSearch(search) {
 
 function getRoleTarget(item, pathname) {
   if (!item) return "";
-  return pathname.startsWith("/dashboard")
-    ? item.dashboardPath || item.homePath || "/dashboard"
-    : item.homePath || item.dashboardPath || "/dashboard";
+  return item.homePath || item.dashboardPath || "/dashboard";
 }
 
 export function CourtHeader({

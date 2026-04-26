@@ -41,15 +41,16 @@ public class DashboardService {
     private final CourtStaffAssignmentRepository staffAssignmentRepository;
     private final EntityManager entityManager;
 
-    public Map<String, Object> getDashboard(LocalDate startDate, LocalDate endDate, UUID courtId, String role) {
+    public Map<String, Object> getDashboard(LocalDate startDate, LocalDate endDate, UUID courtId, String role, String aggregation) {
         UUID userId = currentUserFacade.getCurrentUserId();
         boolean admin = hasRole("ROLE_ADMIN");
         boolean staff = hasRole("ROLE_STAFF");
         long ownedCourts = courtRepository.countByOwnerUserIdAndDeletedAtIsNull(userId);
         String requestedRole = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        String trendAggregation = normalizeAggregation(aggregation);
 
         if ("OWNER".equals(requestedRole) && (admin || ownedCourts > 0)) {
-            return ownerDashboard(userId, startDate, endDate, courtId);
+            return ownerDashboard(userId, startDate, endDate, courtId, trendAggregation);
         }
         if ("ADMIN".equals(requestedRole) && admin) {
             return adminDashboard();
@@ -62,7 +63,7 @@ public class DashboardService {
         }
 
         if (ownedCourts > 0) {
-            return ownerDashboard(userId, startDate, endDate, courtId);
+            return ownerDashboard(userId, startDate, endDate, courtId, trendAggregation);
         }
         if (admin) {
             return adminDashboard();
@@ -73,9 +74,10 @@ public class DashboardService {
         return userDashboard(userId);
     }
 
-    private Map<String, Object> ownerDashboard(UUID userId, LocalDate startDate, LocalDate endDate, UUID courtId) {
-        LocalDate to = endDate != null ? endDate : LocalDate.now();
-        LocalDate from = startDate != null ? startDate : to.minusDays(6);
+    private Map<String, Object> ownerDashboard(UUID userId, LocalDate startDate, LocalDate endDate, UUID courtId, String aggregation) {
+        LocalDate today = LocalDate.now();
+        LocalDate to = endDate != null ? endDate : defaultEndDate(today, aggregation);
+        LocalDate from = startDate != null ? startDate : defaultStartDate(to, aggregation);
         OffsetDateTime fromTime = from.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime toTime = to.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
 
@@ -124,7 +126,7 @@ public class DashboardService {
             ));
         }
 
-        List<Map<String, Object>> trend = revenueTrend(userId, from, to, courtId);
+        List<Map<String, Object>> trend = revenueTrend(userId, from, to, courtId, aggregation);
         List<Map<String, Object>> recentBookings = recentBookings(userId, fromTime, toTime, courtId);
         List<Map<String, Object>> courtOptions = ownerCourtOptions(userId);
         Map<String, Object> topCourt = courtPerformance.isEmpty()
@@ -133,6 +135,7 @@ public class DashboardService {
 
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("role", "OWNER");
+        details.put("aggregation", aggregation);
         details.put("dateRange", Map.of("from", from.toString(), "to", to.toString()));
         details.put("selectedCourtId", courtId);
         details.put("courtOptions", courtOptions);
@@ -230,9 +233,11 @@ public class DashboardService {
         );
     }
 
-    private List<Map<String, Object>> revenueTrend(UUID userId, LocalDate from, LocalDate to, UUID courtId) {
+    private List<Map<String, Object>> revenueTrend(UUID userId, LocalDate from, LocalDate to, UUID courtId, String aggregation) {
+        boolean yearly = "YEAR".equals(aggregation);
+        String bucketSql = yearly ? "date_trunc('month', bi.start_time)::date" : "date(bi.start_time)";
         List<Object[]> rows = entityManager.createNativeQuery("""
-            select date(bi.start_time) as day, coalesce(sum(bi.price), 0) as revenue
+            select %s as bucket, coalesce(sum(bi.price), 0) as revenue
             from app.booking_items bi
             join app.courts c on c.id = bi.court_id
             where c.owner_user_id = :userId
@@ -242,8 +247,8 @@ public class DashboardService {
               and bi.start_time >= :fromTime
               and bi.start_time < :toTime
               and (cast(:courtId as uuid) is null or c.id = cast(:courtId as uuid))
-            group by date(bi.start_time)
-        """)
+            group by bucket
+        """.formatted(bucketSql))
                 .setParameter("userId", userId)
                 .setParameter("courtId", courtId)
                 .setParameter("fromTime", from.atStartOfDay().atOffset(ZoneOffset.UTC))
@@ -256,10 +261,52 @@ public class DashboardService {
         }
 
         List<Map<String, Object>> trend = new ArrayList<>();
+        if (yearly) {
+            LocalDate cursor = from.withDayOfMonth(1);
+            LocalDate endMonth = to.withDayOfMonth(1);
+            while (!cursor.isAfter(endMonth)) {
+                trend.add(Map.of(
+                        "date", cursor.toString(),
+                        "label", cursor.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH),
+                        "revenue", revenueByDate.getOrDefault(cursor, BigDecimal.ZERO)
+                ));
+                cursor = cursor.plusMonths(1);
+            }
+            return trend;
+        }
+
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            trend.add(Map.of("date", day.toString(), "revenue", revenueByDate.getOrDefault(day, BigDecimal.ZERO)));
+            trend.add(Map.of("date", day.toString(), "label", day.toString(), "revenue", revenueByDate.getOrDefault(day, BigDecimal.ZERO)));
         }
         return trend;
+    }
+
+    private String normalizeAggregation(String aggregation) {
+        String value = aggregation == null ? "" : aggregation.trim().toUpperCase(Locale.ROOT);
+        return switch (value) {
+            case "MONTH", "YEAR" -> value;
+            default -> "WEEK";
+        };
+    }
+
+    private LocalDate defaultEndDate(LocalDate today, String aggregation) {
+        if ("YEAR".equals(aggregation)) {
+            return today.withMonth(12).withDayOfMonth(31);
+        }
+        if ("MONTH".equals(aggregation)) {
+            return today.withDayOfMonth(today.lengthOfMonth());
+        }
+        return today;
+    }
+
+    private LocalDate defaultStartDate(LocalDate to, String aggregation) {
+        if ("YEAR".equals(aggregation)) {
+            return to.withMonth(1).withDayOfMonth(1);
+        }
+        if ("MONTH".equals(aggregation)) {
+            return to.withDayOfMonth(1);
+        }
+        return to.minusDays(6);
     }
 
     private List<Map<String, Object>> recentBookings(UUID userId, OffsetDateTime fromTime, OffsetDateTime toTime, UUID courtId) {

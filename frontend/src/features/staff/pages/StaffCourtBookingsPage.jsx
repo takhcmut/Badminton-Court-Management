@@ -16,6 +16,7 @@ import {
   getMyCourts,
   getMyManagedCourt,
 } from "../api/staffApi";
+import { getEvents } from "../../event/api/eventApi";
 import styles from "./StaffCourtBookingsPage.module.css";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 
@@ -314,6 +315,7 @@ export function StaffCourtBookingsPage() {
     active: 0,
     completed: 0,
   });
+  const [managedEvents, setManagedEvents] = useState([]);
 
   const [loadingPage, setLoadingPage] = useState(true);
   const [error, setError] = useState("");
@@ -561,6 +563,17 @@ export function StaffCourtBookingsPage() {
   useEffect(() => {
     reloadBookings({ keepLoading: true });
   }, [reloadBookings]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getEvents("managed").then((res) => {
+      if (cancelled) return;
+      setManagedEvents(res?.success && Array.isArray(res.data) ? res.data.slice(0, 4) : []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleAction(bookingItemId, action) {
     try {
@@ -827,6 +840,28 @@ export function StaffCourtBookingsPage() {
         </section>
 
         <BookingsStats stats={items.length ? derivedStatsMemo : stats} />
+
+        <section className={styles.toolCard}>
+          <div className={styles.toolCardHeader}>
+            <h2 className={styles.toolCardTitle}>Managed Events</h2>
+            <p className={styles.toolCardDesc}>Events you can organize or update.</p>
+          </div>
+          {managedEvents.length ? (
+            <div className={styles.eventList}>
+              {managedEvents.map((event) => (
+                <div key={event.id} className={styles.eventItem}>
+                  <div>
+                    <div className={styles.eventTitle}>{event.title || "Event"}</div>
+                    <div className={styles.eventMeta}>{normalizeDisplayDate(event.startDatetime) || event.location || ""}</div>
+                  </div>
+                  <div className={styles.eventStatus}>{String(event.status || "").replaceAll("_", " ")}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.stateBox}>No managed events found.</div>
+          )}
+        </section>
 
         {loadingPage ? (
           <div className={styles.stateBox}>Loading bookings...</div>

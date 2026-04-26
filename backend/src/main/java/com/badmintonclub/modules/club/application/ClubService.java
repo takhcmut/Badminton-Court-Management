@@ -23,6 +23,7 @@ import com.badmintonclub.common.exception.ConflictException;
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.request.club.ClubInviteMemberRequest;
 import com.badmintonclub.common.request.club.ClubJoinRequestCreateRequest;
+import com.badmintonclub.common.request.club.ClubMemberRoleUpdateRequest;
 import com.badmintonclub.common.request.club.ClubUpsertRequest;
 import com.badmintonclub.common.response.PagedResponse;
 import com.badmintonclub.common.response.club.ClubDetailResponse;
@@ -196,7 +197,7 @@ public class ClubService {
             .build();
 
         ClubEntity saved = clubRepository.save(club);
-        ensureLeaderMembership(saved.getId(), currentUserId);
+        ensureAdminMembership(saved.getId(), currentUserId);
         clubRoleSyncService.syncClubRoles(currentUserId);
 
         return buildClubDetail(saved, currentUserId);
@@ -204,7 +205,7 @@ public class ClubService {
 
     @Transactional
     public ClubDetailResponse updateClub(UUID clubId, UUID currentUserId, ClubUpsertRequest request) {
-        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        clubAccessService.assertCanAdminClub(currentUserId, clubId);
 
         String skillLevel = canonicalSkillLevel(request.getSkillLevel());
         if (skillLevel == null) {
@@ -246,7 +247,7 @@ public class ClubService {
 
     @Transactional
     public void deleteClub(UUID clubId, UUID currentUserId) {
-        clubAccessService.assertCanManageClub(currentUserId, clubId);
+        clubAccessService.assertCanAdminClub(currentUserId, clubId);
 
         ClubEntity club = clubRepository.findByIdForUpdate(clubId)
             .orElseThrow(() -> new NotFoundException("404", "Club not found with id: " + clubId));
@@ -350,6 +351,7 @@ public class ClubService {
 
         ClubJoinRequestEntity saved = clubJoinRequestRepository.save(joinRequest);
         clubRoleSyncService.syncClubRoles(joinRequest.getUserId());
+        sendJoinRequestReviewedNotification(saved, club, true);
         domainEventBus.publish(new ClubJoinRequestApprovedEvent(
             saved.getId(),
             club.getId(),
@@ -365,12 +367,15 @@ public class ClubService {
     public ClubJoinRequestResponse rejectJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
         joinRequest.setStatus(ClubJoinRequestStatus.REJECTED);
         joinRequest.setReviewedBy(currentUserId);
         joinRequest.setReviewedAt(OffsetDateTime.now());
 
-        return toJoinRequestResponse(clubJoinRequestRepository.save(joinRequest));
+        ClubJoinRequestEntity saved = clubJoinRequestRepository.save(joinRequest);
+        sendJoinRequestReviewedNotification(saved, club, false);
+        return toJoinRequestResponse(saved);
     }
 
     @Transactional
@@ -443,21 +448,45 @@ public class ClubService {
     @Transactional
     public void removeMember(UUID clubId, UUID memberUserId, UUID currentUserId) {
         clubAccessService.assertCanManageClub(currentUserId, clubId);
-        clubAccessService.getActiveClubOrThrow(clubId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
         ClubMemberEntity existingMember = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, memberUserId)
             .orElseThrow(() -> new NotFoundException("404", "Club member not found"));
 
-        if (existingMember.getRole() == ClubMemberRole.LEADER) {
-            throw new BadRequestException("400", "Club leader cannot be removed from the club");
+        ClubMemberRole actorRole = clubAccessService.getClubRole(currentUserId, clubId);
+        ClubMemberRole targetRole = clubAccessService.normalizeRole(existingMember.getRole(), memberUserId.equals(club.getLeaderUserId()));
+        if (targetRole == ClubMemberRole.ADMIN) {
+            throw new BadRequestException("400", "Club admins cannot be removed from the club");
+        }
+        if (!clubAccessService.canRemoveRole(actorRole, targetRole)) {
+            throw new BadRequestException("400", "You cannot remove this club member");
         }
 
-        int updated = clubMemberRepository.deactivateMember(clubId, memberUserId, ClubMemberRole.LEADER);
+        int updated = clubMemberRepository.deactivateMember(clubId, memberUserId, ClubMemberRole.ADMIN);
         if (updated == 0) {
             throw new NotFoundException("404", "Club member not found");
         }
 
         clubRoleSyncService.syncClubRoles(memberUserId);
+    }
+
+    @Transactional
+    public ClubMemberResponse updateMemberRole(UUID clubId, UUID memberUserId, UUID currentUserId, ClubMemberRoleUpdateRequest request) {
+        clubAccessService.assertCanAdminClub(currentUserId, clubId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+        ClubMemberEntity member = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, memberUserId)
+            .orElseThrow(() -> new NotFoundException("404", "Club member not found"));
+        ClubMemberRole currentRole = clubAccessService.normalizeRole(member.getRole(), memberUserId.equals(club.getLeaderUserId()));
+        ClubMemberRole nextRole = parseClubRole(request == null ? null : request.getRole());
+
+        if (currentRole == ClubMemberRole.ADMIN && nextRole != ClubMemberRole.ADMIN && activeAdminCount(clubId) <= 1) {
+            throw new BadRequestException("400", "Club must always have at least one admin");
+        }
+
+        member.setRole(nextRole);
+        ClubMemberEntity saved = clubMemberRepository.save(member);
+        clubRoleSyncService.syncClubRoles(memberUserId);
+        return buildMemberResponse(saved, true);
     }
 
     private ClubInvitationEntity getPendingInvitation(UUID invitationId, UUID invitedUserId) {
@@ -502,11 +531,11 @@ public class ClubService {
         return clubMemberRepository.save(member);
     }
 
-    private void ensureLeaderMembership(UUID clubId, UUID leaderUserId) {
+    private void ensureAdminMembership(UUID clubId, UUID leaderUserId) {
         if (clubMemberRepository.existsByClubIdAndUserIdAndRoleAndIsActiveTrue(
             clubId,
             leaderUserId,
-            ClubMemberRole.LEADER
+            ClubMemberRole.ADMIN
         )) {
             return;
         }
@@ -517,7 +546,7 @@ public class ClubService {
                 .userId(leaderUserId)
                 .build());
 
-        member.setRole(ClubMemberRole.LEADER);
+        member.setRole(ClubMemberRole.ADMIN);
         member.setIsActive(true);
         if (member.getJoinedAt() == null) {
             member.setJoinedAt(OffsetDateTime.now());
@@ -529,8 +558,9 @@ public class ClubService {
         List<ClubMemberViewProjection> memberViews = clubMemberRepository.findActiveMemberViews(club.getId());
         ClubViewerPermissionsResponse permissions = buildPermissions(club, viewerUserId);
 
+        ClubMemberRole viewerRole = viewerUserId == null ? null : clubAccessService.getClubRole(viewerUserId, club.getId());
         List<ClubMemberResponse> members = memberViews.stream()
-            .map(view -> toMemberResponse(view, permissions.isCanRemoveMembers()))
+            .map(view -> toMemberResponse(view, club.getId(), viewerRole))
             .toList();
 
         return ClubDetailResponse.builder()
@@ -572,21 +602,24 @@ public class ClubService {
             ClubInvitationStatus.DECLINED
         ).orElse(null);
 
-        boolean isLeader = viewerUserId.equals(club.getLeaderUserId())
-            || (membership != null && membership.getRole() == ClubMemberRole.LEADER);
+        ClubMemberRole clubRole = clubAccessService.getClubRole(viewerUserId, club.getId());
+        boolean isAdmin = clubRole == ClubMemberRole.ADMIN;
+        boolean isManager = clubRole == ClubMemberRole.MANAGER;
+        boolean isLeader = isAdmin || isManager;
         boolean isMember = membership != null || isLeader;
         boolean hasPendingJoinRequest = joinRequest != null && joinRequest.getStatus() == ClubJoinRequestStatus.PENDING;
         boolean hasPendingInvitation = invitation != null;
         boolean hasDeclinedInvitation = declinedInvitation != null;
-        boolean canManage = clubAccessService.canManageClub(viewerUserId, club.getId());
+        boolean canManage = isAdmin || isManager;
 
         return ClubViewerPermissionsResponse.builder()
             .canManage(canManage)
-            .canEdit(canManage)
-            .canDelete(canManage)
+            .canEdit(isAdmin)
+            .canDelete(isAdmin)
             .canInviteMember(canManage)
             .canReviewJoinRequests(canManage)
             .canRemoveMembers(canManage)
+            .canChangeMemberRoles(isAdmin)
             .canJoin(!canManage && !isMember && !hasPendingJoinRequest && !hasPendingInvitation && !hasDeclinedInvitation)
             .member(isMember)
             .leader(isLeader)
@@ -604,6 +637,7 @@ public class ClubService {
             .canInviteMember(false)
             .canReviewJoinRequests(false)
             .canRemoveMembers(false)
+            .canChangeMemberRoles(false)
             .canJoin(false)
             .member(false)
             .leader(false)
@@ -630,9 +664,11 @@ public class ClubService {
             .build();
     }
 
-    private ClubMemberResponse toMemberResponse(ClubMemberViewProjection view, boolean canRemoveMembers) {
+    private ClubMemberResponse toMemberResponse(ClubMemberViewProjection view, UUID clubId, ClubMemberRole actorRole) {
         String role = trimToNull(view.getRole());
-        boolean removable = canRemoveMembers && !"LEADER".equalsIgnoreCase(role);
+        ClubMemberRole targetRole = normalizeStoredRole(role);
+        boolean removable = clubAccessService.canRemoveRole(actorRole, targetRole)
+            && targetRole != ClubMemberRole.ADMIN;
         String email = trimToNull(view.getEmail());
         String fullName = trimToNull(view.getFullName());
 
@@ -640,8 +676,8 @@ public class ClubService {
             .userId(view.getUserId())
             .fullName(fullName != null ? fullName : email)
             .email(email)
-            .role(role)
-            .roleLabel("LEADER".equalsIgnoreCase(role) ? "Manager" : "Member")
+            .role(targetRole.name())
+            .roleLabel(roleLabel(targetRole))
             .initials(initialsOf(fullName, email))
             .joinedAtLabel(formatDate(view.getJoinedAt()))
             .removable(removable)
@@ -664,17 +700,17 @@ public class ClubService {
 
         String fullName = trimToNull(user.getFullName());
         String email = trimToNull(user.getEmail());
-        String role = member.getRole() == null ? ClubMemberRole.MEMBER.name() : member.getRole().name();
+        ClubMemberRole normalizedRole = normalizeStoredRole(member.getRole() == null ? null : member.getRole().name());
 
         return ClubMemberResponse.builder()
             .userId(member.getUserId())
             .fullName(fullName != null ? fullName : email)
             .email(email)
-            .role(role)
-            .roleLabel("LEADER".equalsIgnoreCase(role) ? "Manager" : "Member")
+            .role(normalizedRole.name())
+            .roleLabel(roleLabel(normalizedRole))
             .initials(initialsOf(fullName, email))
             .joinedAtLabel(formatDate(member.getJoinedAt()))
-            .removable(canRemove && member.getRole() != ClubMemberRole.LEADER)
+            .removable(canRemove && normalizedRole != ClubMemberRole.ADMIN)
             .build();
     }
 
@@ -821,6 +857,23 @@ public class ClubService {
             .build());
     }
 
+    private void sendJoinRequestReviewedNotification(ClubJoinRequestEntity joinRequest, ClubEntity club, boolean approved) {
+        if (joinRequest == null || club == null || joinRequest.getUserId() == null) {
+            return;
+        }
+
+        notificationSender.send(NotificationMessage.builder()
+            .channel("IN_APP")
+            .recipient(joinRequest.getUserId().toString())
+            .type("club")
+            .subject(approved ? "Club join request approved" : "Club join request rejected")
+            .content("Your request to join " + club.getName() + " was " + (approved ? "approved." : "rejected."))
+            .actionUrl(approved ? "/my-clubs" : "/clubs/" + club.getId())
+            .sourceEventType(approved ? "CLUB_JOIN_REQUEST_APPROVED" : "CLUB_JOIN_REQUEST_REJECTED")
+            .sourceAggregateId(joinRequest.getId())
+            .build());
+    }
+
     private String canonicalSkillLevel(String raw) {
         String trimmed = trimToNull(raw);
         if (trimmed == null) {
@@ -921,6 +974,43 @@ public class ClubService {
             case "Advanced" -> 4;
             default -> -1;
         };
+    }
+
+    private ClubMemberRole parseClubRole(String raw) {
+        String normalized = trimToNull(raw);
+        if (normalized == null) {
+            throw new BadRequestException("400", "Club role is required");
+        }
+
+        return switch (normalized.toUpperCase(Locale.ENGLISH)) {
+            case "ADMIN" -> ClubMemberRole.ADMIN;
+            case "MANAGER", "LEADER" -> ClubMemberRole.MANAGER;
+            case "MEMBER" -> ClubMemberRole.MEMBER;
+            default -> throw new BadRequestException("400", "Invalid club role");
+        };
+    }
+
+    private ClubMemberRole normalizeStoredRole(String raw) {
+        if ("ADMIN".equalsIgnoreCase(raw)) {
+            return ClubMemberRole.ADMIN;
+        }
+        if ("MANAGER".equalsIgnoreCase(raw) || "LEADER".equalsIgnoreCase(raw)) {
+            return ClubMemberRole.MANAGER;
+        }
+        return ClubMemberRole.MEMBER;
+    }
+
+    private String roleLabel(ClubMemberRole role) {
+        return switch (role) {
+            case ADMIN -> "Admin";
+            case MANAGER, LEADER -> "Manager";
+            case MEMBER -> "Member";
+        };
+    }
+
+    private long activeAdminCount(UUID clubId) {
+        return clubMemberRepository.countByClubIdAndRoleAndIsActiveTrue(clubId, ClubMemberRole.ADMIN)
+            + clubMemberRepository.countByClubIdAndRoleAndIsActiveTrue(clubId, ClubMemberRole.LEADER);
     }
 
     private String trimToNull(String value) {

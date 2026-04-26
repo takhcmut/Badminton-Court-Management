@@ -124,7 +124,14 @@ public interface ClubRepository extends JpaRepository<ClubEntity, UUID> {
         ) mc on true
         where c.deleted_at is null
           and c.is_active = true
-          and c.leader_user_id = :userId
+          and exists (
+              select 1
+              from app.club_members cm
+              where cm.club_id = c.id
+                and cm.user_id = :userId
+                and cm.is_active = true
+                and (cm.role = 'ADMIN' or cm.role = 'MANAGER' or cm.role = 'LEADER')
+          )
         order by c.created_at desc, c.id desc
         """, nativeQuery = true)
     List<ClubSummaryProjection> findManagedClubSummaries(@Param("userId") UUID userId);

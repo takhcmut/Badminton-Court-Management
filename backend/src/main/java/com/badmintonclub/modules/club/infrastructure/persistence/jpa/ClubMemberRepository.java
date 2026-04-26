@@ -27,6 +27,8 @@ public interface ClubMemberRepository extends JpaRepository<ClubMemberEntity, UU
 
     long countByClubIdAndIsActiveTrue(UUID clubId);
 
+    long countByClubIdAndRoleAndIsActiveTrue(UUID clubId, ClubMemberRole role);
+
     @Query(value = """
         select
             cm.user_id as userId,
@@ -43,7 +45,11 @@ public interface ClubMemberRepository extends JpaRepository<ClubMemberEntity, UU
           and cm.is_active = true
           and u.deleted_at is null
         order by
-            case when cm.role = 'LEADER' then 0 else 1 end,
+            case
+                when cm.role = 'ADMIN' then 0
+                when cm.role = 'MANAGER' or cm.role = 'LEADER' then 1
+                else 2
+            end,
             lower(coalesce(cast(u.full_name as text), cast(u.email as text))),
             cm.joined_at
         """, nativeQuery = true)
@@ -67,12 +73,12 @@ public interface ClubMemberRepository extends JpaRepository<ClubMemberEntity, UU
         set cm.isActive = false
         where cm.clubId = :clubId
         and cm.userId = :userId
-        and cm.role <> :leaderRole
+        and cm.role <> :adminRole
         and cm.isActive = true
     """)
     int deactivateMember(
         @Param("clubId") UUID clubId,
         @Param("userId") UUID userId,
-        @Param("leaderRole") ClubMemberRole leaderRole
+        @Param("adminRole") ClubMemberRole adminRole
     );
 }
