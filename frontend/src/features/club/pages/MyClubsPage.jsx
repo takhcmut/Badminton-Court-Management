@@ -199,15 +199,17 @@ export function MyClubsPage() {
                     club={club}
                     actions={
                       <>
-                        <button
-                          type="button"
-                          className={`${styles.iconButton} ${styles.iconButtonPrimary}`}
-                          onClick={() => navigate(`/clubs/${club.id}/settings`)}
-                          aria-label="Club settings"
-                          title="Club settings"
-                        >
-                          <Settings className={styles.icon} />
-                        </button>
+                        {club.canEdit ? (
+                          <button
+                            type="button"
+                            className={`${styles.iconButton} ${styles.iconButtonPrimary}`}
+                            onClick={() => navigate(`/clubs/${club.id}/settings`)}
+                            aria-label="Club settings"
+                            title="Club settings"
+                          >
+                            <Settings className={styles.icon} />
+                          </button>
+                        ) : null}
 
                         <button
                           type="button"
@@ -219,14 +221,16 @@ export function MyClubsPage() {
                           <Eye className={styles.icon} />
                         </button>
 
-                        <button
-                          type="button"
-                          className={styles.textButton}
-                          onClick={() => navigate(`/clubs/${club.id}/edit`)}
-                        >
-                          <Pencil className={styles.iconSmall} />
-                          <span>Edit Club</span>
-                        </button>
+                        {club.canEdit ? (
+                          <button
+                            type="button"
+                            className={styles.textButton}
+                            onClick={() => navigate(`/clubs/${club.id}/edit`)}
+                          >
+                            <Pencil className={styles.iconSmall} />
+                            <span>Edit Club</span>
+                          </button>
+                        ) : null}
                       </>
                     }
                   />

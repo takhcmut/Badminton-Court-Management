@@ -1,9 +1,15 @@
 import { Link } from "react-router-dom";
 import { IconMail } from "./icons/IconMail";
 import { IconPhone } from "./icons/IconPhone";
+import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import styles from "./CourtFooter.module.css";
 
 export function CourtFooter() {
+  const { roles } = useAuthSession();
+  const isStaff = Array.isArray(roles)
+    ? roles.map((role) => String(role).toUpperCase()).includes("STAFF")
+    : false;
+
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
@@ -39,7 +45,7 @@ export function CourtFooter() {
               <li><Link className={styles.link} to="/courts">Courts</Link></li>
               <li><Link className={styles.link} to="/events">Events</Link></li>
               <li><Link className={styles.link} to="/my-bookings">My Bookings</Link></li>
-              <li><Link className={styles.link} to="/clubs">Clubs</Link></li>
+              {!isStaff ? <li><Link className={styles.link} to="/clubs">Clubs</Link></li> : null}
               <li><Link className={styles.link} to="/find-players">Find Players</Link></li>
             </ul>
           </div>
@@ -51,7 +57,7 @@ export function CourtFooter() {
               <li><Link className={styles.link} to="/owner/courts">Admin Courts</Link></li>
               <li><Link className={styles.link} to="/owner/courts/schedule">Schedule</Link></li>
               <li><Link className={styles.link} to="/owner/reports">Issue Reports</Link></li>
-              <li><Link className={styles.link} to="/my-clubs">My Clubs</Link></li>
+              {!isStaff ? <li><Link className={styles.link} to="/my-clubs">My Clubs</Link></li> : null}
             </ul>
           </div>
 

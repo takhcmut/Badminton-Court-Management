@@ -79,8 +79,8 @@ export function ClubSettingsPage() {
         return;
       }
 
-      if (!result?.data?.permissions?.canManage) {
-        setPageError("You do not have permission to manage this club.");
+      if (!result?.data?.permissions?.canEdit) {
+        setPageError("Only club admins can edit club settings.");
         setLoading(false);
         return;
       }

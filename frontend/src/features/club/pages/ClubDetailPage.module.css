@@ -63,6 +63,13 @@
   font-size: 12px;
 }
 
+.headerActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .ctaButton {
   min-width: 112px;
   height: 40px;
@@ -74,6 +81,10 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.leaveButton {
+  background: #b42318;
 }
 
 .ctaButtonDisabled {
@@ -282,6 +293,7 @@
   }
 
   .headerRow,
+  .headerActions,
   .modalActions {
     flex-direction: column;
   }

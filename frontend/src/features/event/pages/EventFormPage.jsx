@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getMyOwnerCourts } from "../../court/api/ownerCourtApi";
+import { getMyClubs } from "../../club/api/clubApi";
 import { createEvent, getEventDetail, updateEvent } from "../api/eventApi";
 import styles from "./EventPages.module.css";
 import { fromDatetimeLocal, toDatetimeLocal } from "./eventViewUtils";
@@ -33,6 +34,26 @@ export function EventFormPage({ mode = "create" }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [currentParticipantCount, setCurrentParticipantCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [createAllowed, setCreateAllowed] = useState(isEdit ? true : null);
+
+  useEffect(() => {
+    if (isEdit) return;
+
+    let ignore = false;
+
+    getMyClubs().then((res) => {
+      if (ignore) return;
+      const allowed = Boolean(res.success && (res.data?.managedClubs || []).length);
+      setCreateAllowed(allowed);
+      if (!allowed) {
+        setError("You do not have permission to create events");
+      }
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, [isEdit]);
 
   useEffect(() => {
     getMyOwnerCourts({ size: 50 }).then((res) => {
@@ -97,6 +118,10 @@ export function EventFormPage({ mode = "create" }) {
     event.preventDefault();
     setError("");
     setFieldErrors({});
+    if (!isEdit && !createAllowed) {
+      setError("You do not have permission to create events");
+      return;
+    }
     if (requiredMissing) {
       setError("Please fill in all required fields.");
       return;
@@ -239,7 +264,7 @@ export function EventFormPage({ mode = "create" }) {
             <button className={styles.secondaryButton} type="button" onClick={() => navigate(isEdit ? `/events/${id}` : "/events")}>
               Cancel
             </button>
-            <button className={styles.primaryButton} type="submit" disabled={busy}>
+            <button className={styles.primaryButton} type="submit" disabled={busy || (!isEdit && !createAllowed)}>
               <Save size={16} />
               {buttonText}
             </button>

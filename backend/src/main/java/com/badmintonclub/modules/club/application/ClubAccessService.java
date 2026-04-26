@@ -39,6 +39,21 @@ public class ClubAccessService {
         return roles != null && roles.contains(GlobalRole.ADMIN);
     }
 
+    public boolean isStaff(UUID userId) {
+        return isStaff(getUserOrThrow(userId));
+    }
+
+    public boolean isStaff(UserEntity user) {
+        Set<GlobalRole> roles = user.getGlobalRoles();
+        return roles != null && roles.contains(GlobalRole.STAFF);
+    }
+
+    public void assertNotStaff(UUID userId) {
+        if (userId != null && isStaff(userId)) {
+            throw new ForbiddenException("403", "Staff cannot access club features");
+        }
+    }
+
     public ClubEntity getActiveClubOrThrow(UUID clubId) {
         ClubEntity club = clubRepository.findByIdAndDeletedAtIsNull(clubId)
             .orElseThrow(() -> new NotFoundException("404", "Club not found with id: " + clubId));
@@ -60,7 +75,7 @@ public class ClubAccessService {
         }
         return clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, userId)
             .map(member -> normalizeRole(member.getRole(), userId.equals(club.getLeaderUserId())))
-            .orElse(userId.equals(club.getLeaderUserId()) ? ClubMemberRole.ADMIN : null);
+            .orElse(null);
     }
 
     public boolean canManageClub(UUID userId, UUID clubId) {

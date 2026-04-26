@@ -135,7 +135,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/dashboard").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/events/*").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("ADMIN", "STAFF", "CLUB_LEADER")
+                .requestMatchers(HttpMethod.POST, "/api/events").hasRole("CLUB_LEADER")
                 .requestMatchers(HttpMethod.PUT, "/api/events/*").authenticated()
                 .requestMatchers(HttpMethod.PATCH, "/api/events/*/cancel").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/events/*/join").authenticated()

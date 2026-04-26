@@ -55,6 +55,7 @@ public class ClubController {
                 request.getKeyword(),
                 request.getSkillLevel(),
                 request.getDistrict(),
+                currentUserFacade.getCurrentUserIdOrNull(),
                 PageRequest.of(request.getPage(), request.getSize())
             ))
             .build();
@@ -65,7 +66,7 @@ public class ClubController {
         return ApiResponse.<ClubFilterOptionsResponse>builder()
             .code(HttpStatus.OK.toString())
             .status(HttpStatus.OK)
-            .details(clubService.getFilterOptions())
+            .details(clubService.getFilterOptions(currentUserFacade.getCurrentUserIdOrNull()))
             .build();
     }
 
@@ -221,6 +222,17 @@ public class ClubController {
             .code(HttpStatus.OK.toString())
             .status(HttpStatus.OK)
             .details("Club member removed successfully")
+            .build();
+    }
+
+    @DeleteMapping("/{clubId}/members/me")
+    public ApiResponse<String> leaveClub(@PathVariable UUID clubId) {
+        clubService.leaveClub(clubId, currentUserFacade.getCurrentUserId());
+
+        return ApiResponse.<String>builder()
+            .code(HttpStatus.OK.toString())
+            .status(HttpStatus.OK)
+            .details("Left club successfully")
             .build();
     }
 

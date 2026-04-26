@@ -239,6 +239,19 @@ export async function removeClubMember(clubId, memberUserId) {
   }
 }
 
+export async function leaveClub(clubId) {
+  try {
+    await http.delete(`/api/clubs/${clubId}/members/me`);
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+      error: extractError(err),
+    };
+  }
+}
+
 export async function updateClubMemberRole(clubId, memberUserId, role) {
   try {
     const res = await http.put(`/api/clubs/${clubId}/members/${memberUserId}/role`, { role });

@@ -450,9 +450,12 @@ export default function CourtUpsertLayout({
 
       const provinceName = resolveProvinceName(form.provinceCode);
       const wardName = resolveWardName(form.provinceCode, form.wardCode);
+      const rawDistrictName = String(form.district || "").trim();
+      const wardDistrictName = resolveDistrictNameByWardCode(form.provinceCode, form.wardCode);
       const resolvedDistrictName =
-        String(form.district || "").trim() ||
-        resolveDistrictNameByWardCode(form.provinceCode, form.wardCode);
+        !rawDistrictName || isSameLocationName(rawDistrictName, wardName)
+          ? wardDistrictName
+          : rawDistrictName;
       const districtName = isSameLocationName(resolvedDistrictName, wardName)
         ? ""
         : resolvedDistrictName;
