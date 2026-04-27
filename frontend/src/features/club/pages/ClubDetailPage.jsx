@@ -6,7 +6,7 @@ import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { getClubImageUrl } from "../../../shared/utils/media";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
-import { getClubDetail, submitClubJoinRequest } from "../api/clubApi";
+import { getClubDetail, leaveClub, submitClubJoinRequest } from "../api/clubApi";
 import { ClubSkillBadge } from "../components/ClubSkillBadge";
 import styles from "./ClubDetailPage.module.css";
 
@@ -34,6 +34,7 @@ export function ClubDetailPage() {
   const [joinMessage, setJoinMessage] = useState("");
   const [joinSubmitting, setJoinSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [leaveSubmitting, setLeaveSubmitting] = useState(false);
 
   const loadClub = async () => {
     setLoading(true);
@@ -114,6 +115,24 @@ export function ClubDetailPage() {
     await loadClub();
   };
 
+  const handleLeaveClub = async () => {
+    const confirmed = window.confirm(`Leave ${club?.name || "this club"}?`);
+    if (!confirmed) return;
+
+    setLeaveSubmitting(true);
+    setActionError("");
+
+    const result = await leaveClub(clubId);
+    setLeaveSubmitting(false);
+
+    if (!result?.success) {
+      setActionError(result?.message || "Unable to leave this club.");
+      return;
+    }
+
+    await loadClub();
+  };
+
   const joinActionLabel =
     club?.joinApprovalMode === "AUTO_APPROVE_ALL" ? "Join Club" : "Send Request";
   const joinModalSubtitle =
@@ -151,15 +170,30 @@ export function ClubDetailPage() {
                   <ClubSkillBadge skillLevel={club.skillLevel} className={styles.badge} />
                 </div>
 
-                <button
-                  type="button"
-                  className={`${styles.ctaButton} ${ctaEnabled ? "" : styles.ctaButtonDisabled}`}
-                  onClick={handleCtaClick}
-                  disabled={!ctaEnabled}
-                >
-                  {ctaLabel}
-                </button>
+                <div className={styles.headerActions}>
+                  {permissions.member ? (
+                    <button
+                      type="button"
+                      className={`${styles.ctaButton} ${styles.leaveButton}`}
+                      onClick={handleLeaveClub}
+                      disabled={leaveSubmitting}
+                    >
+                      {leaveSubmitting ? "Leaving..." : "Leave Club"}
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    className={`${styles.ctaButton} ${ctaEnabled ? "" : styles.ctaButtonDisabled}`}
+                    onClick={handleCtaClick}
+                    disabled={!ctaEnabled}
+                  >
+                    {ctaLabel}
+                  </button>
+                </div>
               </div>
+
+              {actionError ? <div className={styles.modalError}>{actionError}</div> : null}
 
               <p className={styles.description}>
                 {club.description || "No club description has been added yet."}

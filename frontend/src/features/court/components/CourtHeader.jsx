@@ -67,6 +67,10 @@ function hasAnyRole(userRoles = [], allow = []) {
   return normalizedAllow.some((role) => normalizedUserRoles.includes(role));
 }
 
+function isStaffUser(userRoles = []) {
+  return normalizeRoles(userRoles).includes("STAFF");
+}
+
 function inferActiveRole(pathname, items) {
   if (pathname.startsWith("/owner")) return "OWNER";
   if (pathname.startsWith("/staff")) return "STAFF";
@@ -210,6 +214,9 @@ export function CourtHeader({
   const inferredNavSection = navSection ?? inferNavSection(location.pathname);
   const activeNavSection = manageActive ? null : inferredNavSection;
   const showManageMenu = userRoles.includes("ADMIN");
+  const mainNavItems = isStaffUser(userRoles)
+    ? MAIN_NAV_ITEMS.filter((item) => item.key !== "clubs")
+    : MAIN_NAV_ITEMS;
 
   useEffect(() => {
     setActiveOverlay(null);
@@ -266,7 +273,7 @@ export function CourtHeader({
 
         {showNavigation ? (
           <nav className={styles.mainNav} aria-label="Main navigation">
-            {MAIN_NAV_ITEMS.map((item) => {
+            {mainNavItems.map((item) => {
               const active = activeNavSection === item.key;
 
               if (item.children?.length) {

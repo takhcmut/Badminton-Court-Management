@@ -37,7 +37,10 @@ function FilterGroup({ label, options, selected, onSelect }) {
 
 export function ExploreClubsPage() {
   const navigate = useNavigate();
-  const { loggedIn } = useAuthSession();
+  const { loggedIn, roles } = useAuthSession();
+  const isStaff = Array.isArray(roles)
+    ? roles.map((role) => String(role).toUpperCase()).includes("STAFF")
+    : false;
 
   const [keyword, setKeyword] = useState("");
   const debouncedKeyword = useDebounce(keyword, 250);
@@ -124,7 +127,7 @@ export function ExploreClubsPage() {
               <p className={styles.subtitle}>Find and join badminton clubs in your area</p>
             </div>
 
-            {loggedIn ? (
+            {loggedIn && !isStaff ? (
               <button
                 type="button"
                 className={styles.createButton}

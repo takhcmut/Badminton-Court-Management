@@ -37,6 +37,47 @@ import { EventDetailPage } from "../../features/event/pages/EventDetailPage";
 import { EventFormPage } from "../../features/event/pages/EventFormPage";
 import { EventParticipantsPage } from "../../features/event/pages/EventParticipantsPage";
 
+const CLUB_ROUTE_ROLES = ["ADMIN", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"];
+
+function StaffBlockedRoute({ children, requireLogin = false }) {
+  const { loggedIn, roles } = useAuthSession();
+  const normalizedRoles = Array.isArray(roles)
+    ? roles.map((role) => String(role).toUpperCase())
+    : [];
+
+  if (requireLogin && !loggedIn) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (normalizedRoles.includes("STAFF")) {
+    return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
+  }
+
+  return children;
+}
+
+function ClubRoleRoute({ children }) {
+  const { loggedIn, roles } = useAuthSession();
+  const normalizedRoles = Array.isArray(roles)
+    ? roles.map((role) => String(role).toUpperCase())
+    : [];
+
+  if (!loggedIn) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (normalizedRoles.includes("STAFF")) {
+    return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
+  }
+
+  const allowed = CLUB_ROUTE_ROLES.some((role) => normalizedRoles.includes(role));
+  if (!allowed) {
+    return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
+  }
+
+  return children;
+}
+
 export function AppRoutes() {
   const { loggedIn, roles } = useAuthSession();
 
@@ -144,9 +185,9 @@ export function AppRoutes() {
       <Route
         path="/events/create"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER"]}>
+          <StaffBlockedRoute requireLogin>
             <EventFormPage mode="create" />
-          </RoleRoute>
+          </StaffBlockedRoute>
         }
       />
       <Route
@@ -182,46 +223,60 @@ export function AppRoutes() {
         }
       />
       <Route path="/booking-session/:bookingItemId" element={<SessionDetailsPage />} />
-      <Route path="/clubs" element={<ExploreClubsPage />} />
-      <Route path="/clubs/:clubId" element={<ClubDetailPage />} />
+      <Route
+        path="/clubs"
+        element={
+          <StaffBlockedRoute>
+            <ExploreClubsPage />
+          </StaffBlockedRoute>
+        }
+      />
+      <Route
+        path="/clubs/:clubId"
+        element={
+          <StaffBlockedRoute>
+            <ClubDetailPage />
+          </StaffBlockedRoute>
+        }
+      />
       <Route
         path="/my-clubs"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <ClubRoleRoute>
             <MyClubsPage />
-          </RoleRoute>
+          </ClubRoleRoute>
         }
       />
       <Route
         path="/clubs/new"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <ClubRoleRoute>
             <ClubAddPage />
-          </RoleRoute>
+          </ClubRoleRoute>
         }
       />
       <Route
         path="/clubs/:clubId/edit"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <ClubRoleRoute>
             <ClubEditPage />
-          </RoleRoute>
+          </ClubRoleRoute>
         }
       />
       <Route
         path="/clubs/:clubId/manage"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <ClubRoleRoute>
             <ClubManagementPage />
-          </RoleRoute>
+          </ClubRoleRoute>
         }
       />
       <Route
         path="/clubs/:clubId/settings"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <ClubRoleRoute>
             <ClubSettingsPage />
-          </RoleRoute>
+          </ClubRoleRoute>
         }
       />
       <Route

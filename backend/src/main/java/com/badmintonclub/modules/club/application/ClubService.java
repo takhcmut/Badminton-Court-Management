@@ -89,8 +89,11 @@ public class ClubService {
         String keyword,
         String skillLevel,
         String district,
+        UUID viewerUserId,
         Pageable pageable
     ) {
+        clubAccessService.assertNotStaff(viewerUserId);
+
         Page<ClubSummaryProjection> page = clubRepository.searchExploreClubs(
             trimToNull(keyword),
             trimToNull(skillLevel),
@@ -102,7 +105,9 @@ public class ClubService {
     }
 
     @Transactional(readOnly = true)
-    public ClubFilterOptionsResponse getFilterOptions() {
+    public ClubFilterOptionsResponse getFilterOptions(UUID viewerUserId) {
+        clubAccessService.assertNotStaff(viewerUserId);
+
         return ClubFilterOptionsResponse.builder()
             .skillLevels(clubRepository.findSkillLevelOptions())
             .districts(clubRepository.findDistrictOptions())
@@ -111,18 +116,21 @@ public class ClubService {
 
     @Transactional(readOnly = true)
     public ClubDetailResponse getClubDetail(UUID clubId, UUID viewerUserId) {
+        clubAccessService.assertNotStaff(viewerUserId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
         return buildClubDetail(club, viewerUserId);
     }
 
     @Transactional(readOnly = true)
     public MyClubsResponse getMyClubs(UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
+
         List<ClubSummaryResponse> managedClubs = clubRepository.findManagedClubSummaries(currentUserId)
             .stream()
             .map(summary -> {
                 ClubSummaryResponse response = toSummaryResponse(summary);
                 response.setCanManage(true);
-                response.setCanEdit(true);
+                response.setCanEdit(clubAccessService.canAdminClub(currentUserId, summary.getId()));
                 return response;
             })
             .toList();
@@ -150,6 +158,7 @@ public class ClubService {
 
     @Transactional(readOnly = true)
     public ClubManagementResponse getClubManagement(UUID clubId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
@@ -174,6 +183,8 @@ public class ClubService {
 
     @Transactional
     public ClubDetailResponse createClub(UUID currentUserId, ClubUpsertRequest request) {
+        clubAccessService.assertNotStaff(currentUserId);
+
         String skillLevel = canonicalSkillLevel(request.getSkillLevel());
         if (skillLevel == null) {
             throw new BadRequestException("400", "Invalid skill level");
@@ -205,6 +216,7 @@ public class ClubService {
 
     @Transactional
     public ClubDetailResponse updateClub(UUID clubId, UUID currentUserId, ClubUpsertRequest request) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanAdminClub(currentUserId, clubId);
 
         String skillLevel = canonicalSkillLevel(request.getSkillLevel());
@@ -247,6 +259,7 @@ public class ClubService {
 
     @Transactional
     public void deleteClub(UUID clubId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanAdminClub(currentUserId, clubId);
 
         ClubEntity club = clubRepository.findByIdForUpdate(clubId)
@@ -281,6 +294,7 @@ public class ClubService {
         UUID currentUserId,
         ClubJoinRequestCreateRequest request
     ) {
+        clubAccessService.assertNotStaff(currentUserId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
         ClubViewerPermissionsResponse permissions = buildPermissions(club, currentUserId);
 
@@ -340,6 +354,7 @@ public class ClubService {
 
     @Transactional
     public ClubJoinRequestResponse approveJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
@@ -365,6 +380,7 @@ public class ClubService {
 
     @Transactional
     public ClubJoinRequestResponse rejectJoinRequest(UUID clubId, UUID requestId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubJoinRequestEntity joinRequest = getPendingJoinRequest(clubId, requestId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
@@ -380,12 +396,14 @@ public class ClubService {
 
     @Transactional
     public ClubInvitationResponse inviteMember(UUID clubId, UUID currentUserId, ClubInviteMemberRequest request) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
         UUID targetUserId = request.getUserId();
         userRepository.findById(targetUserId)
             .orElseThrow(() -> new NotFoundException("404", "User not found with id: " + targetUserId));
+        clubAccessService.assertNotStaff(targetUserId);
 
         if (clubMemberRepository.existsByClubIdAndUserIdAndIsActiveTrue(clubId, targetUserId)) {
             throw new ConflictException("409", "User is already a member of this club");
@@ -422,6 +440,7 @@ public class ClubService {
 
     @Transactional
     public ClubInvitationResponse acceptInvitation(UUID invitationId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         ClubInvitationEntity invitation = getPendingInvitation(invitationId, currentUserId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(invitation.getClubId());
 
@@ -436,6 +455,7 @@ public class ClubService {
 
     @Transactional
     public ClubInvitationResponse declineInvitation(UUID invitationId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         ClubInvitationEntity invitation = getPendingInvitation(invitationId, currentUserId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(invitation.getClubId());
 
@@ -447,6 +467,7 @@ public class ClubService {
 
     @Transactional
     public void removeMember(UUID clubId, UUID memberUserId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanManageClub(currentUserId, clubId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
 
@@ -471,7 +492,29 @@ public class ClubService {
     }
 
     @Transactional
+    public void leaveClub(UUID clubId, UUID currentUserId) {
+        clubAccessService.assertNotStaff(currentUserId);
+        ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
+
+        ClubMemberEntity existingMember = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, currentUserId)
+            .orElseThrow(() -> new NotFoundException("404", "Club member not found"));
+
+        ClubMemberRole currentRole = clubAccessService.normalizeRole(
+            existingMember.getRole(),
+            currentUserId.equals(club.getLeaderUserId())
+        );
+        if (currentRole == ClubMemberRole.ADMIN && activeAdminCount(clubId) <= 1) {
+            throw new BadRequestException("400", "Club must always have at least one admin");
+        }
+
+        existingMember.setIsActive(false);
+        clubMemberRepository.save(existingMember);
+        clubRoleSyncService.syncClubRoles(currentUserId);
+    }
+
+    @Transactional
     public ClubMemberResponse updateMemberRole(UUID clubId, UUID memberUserId, UUID currentUserId, ClubMemberRoleUpdateRequest request) {
+        clubAccessService.assertNotStaff(currentUserId);
         clubAccessService.assertCanAdminClub(currentUserId, clubId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
         ClubMemberEntity member = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, memberUserId)

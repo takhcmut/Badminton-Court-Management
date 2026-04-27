@@ -235,7 +235,7 @@ function OwnerDashboard({ data, filters, onFilter }) {
 function SimpleDashboard({ data }) {
   const summary = data.summary || {};
   const role = data.role || "USER";
-  const title = role === "ADMIN" ? "System Dashboard" : role === "STAFF" ? "Staff Dashboard" : "Dashboard";
+  const title = role === "ADMIN" ? "System Dashboard" : role === "STAFF" ? "Staff Dashboard" : "Player Dashboard";
   const subtitle = role === "ADMIN"
     ? "Overview of users, bookings, revenue, courts, and events"
     : role === "STAFF"
@@ -268,7 +268,7 @@ function SimpleDashboard({ data }) {
       <p className={styles.subtitle}>{subtitle}</p>
       <div className={styles.simpleGrid}>
         {cards.map(([label, value, icon]) => (
-          <MetricCard key={label} label={label} value={value} hint={role.toLowerCase()} icon={icon} />
+          <MetricCard key={label} label={label} value={value} hint="" icon={icon} />
         ))}
       </div>
     </>

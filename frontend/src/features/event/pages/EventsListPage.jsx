@@ -5,6 +5,7 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { getEvents } from "../api/eventApi";
+import { getMyClubs } from "../../club/api/clubApi";
 import { EventCard } from "./EventCard";
 import styles from "./EventPages.module.css";
 
@@ -14,21 +15,19 @@ const TABS = [
   { key: "managed", label: "Managed Events" },
 ];
 
-function canCreate(roles) {
-  const normalized = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
-  return normalized.includes("ADMIN") || normalized.includes("STAFF") || normalized.includes("OWNER") || normalized.includes("CLUB_LEADER");
-}
-
 export function EventsListPage() {
-  const { roles } = useAuthSession();
+  const { loggedIn, roles } = useAuthSession();
   const [tab, setTab] = useState("discover");
   const [keyword, setKeyword] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ eventType: "", status: "" });
   const [events, setEvents] = useState([]);
+  const [canCreateEvent, setCanCreateEvent] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const showCreate = canCreate(roles);
+  const normalizedRoles = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
+  const isStaff = normalizedRoles.includes("STAFF");
+  const showCreate = loggedIn && !isStaff && canCreateEvent;
 
   useEffect(() => {
     let ignore = false;
@@ -42,6 +41,29 @@ export function EventsListPage() {
       ignore = true;
     };
   }, [tab, keyword]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadCreatePermission = async () => {
+      if (!loggedIn || isStaff) {
+        setCanCreateEvent(false);
+        return;
+      }
+
+      const res = await getMyClubs();
+      if (ignore) return;
+      setCanCreateEvent(Boolean(res.success && (res.data?.managedClubs || []).length > 0));
+    };
+
+    loadCreatePermission();
+    window.addEventListener("focus", loadCreatePermission);
+
+    return () => {
+      ignore = true;
+      window.removeEventListener("focus", loadCreatePermission);
+    };
+  }, [loggedIn, isStaff]);
 
   const visibleEvents = useMemo(() => {
     return events.filter((event) => {
