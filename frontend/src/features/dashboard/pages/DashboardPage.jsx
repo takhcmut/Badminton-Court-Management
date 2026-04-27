@@ -310,7 +310,7 @@ export function DashboardPage() {
   const headerRole = data?.role === "OWNER"
     ? "OWNER"
     : data?.role === "ADMIN"
-      ? "OWNER"
+      ? "ADMIN"
     : data?.role === "STAFF"
       ? "STAFF"
       : data?.role === "USER"

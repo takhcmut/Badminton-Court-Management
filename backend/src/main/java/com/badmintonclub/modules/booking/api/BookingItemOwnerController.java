@@ -36,6 +36,7 @@ public class BookingItemOwnerController {
     ) {
         GetCourtBookingItemsResponse details = getCourtBookingItems.execute(
                 courtId,
+                currentUserFacade.getCurrentUserId(),
                 request.getStatus(),
                 request.getFrom(),
                 request.getTo()

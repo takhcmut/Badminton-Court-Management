@@ -5,12 +5,16 @@ import {
   canAccessClubWorkspace,
   canCreateClub,
   getPrimaryRoleLabel,
+  hasAnyRole,
   normalizeRoles,
 } from "../src/features/auth/utils/rolePermissions.js";
+import { getDefaultRouteByRoles } from "../src/features/auth/utils/authStorage.js";
 
-test("owner role displays as court owner, not owner admin", () => {
-  assert.equal(getPrimaryRoleLabel(["OWNER"]), "Owner / Chủ sân");
-  assert.equal(getPrimaryRoleLabel(["OWNER_ADMIN"]), "Owner / Chủ sân");
+test("role labels are displayed in English", () => {
+  assert.equal(getPrimaryRoleLabel(["OWNER"]), "Owner");
+  assert.equal(getPrimaryRoleLabel(["OWNER_ADMIN"]), "Owner");
+  assert.equal(getPrimaryRoleLabel(["STAFF"]), "Staff");
+  assert.equal(getPrimaryRoleLabel(["ADMIN"]), "Admin");
 });
 
 test("owner-only users cannot create or access club workspace actions", () => {
@@ -23,4 +27,13 @@ test("club-scoped and player roles can create clubs", () => {
   assert.equal(canCreateClub(["GUEST_PLAYER"]), true);
   assert.equal(canCreateClub(["CLUB_MEMBER"]), true);
   assert.equal(canCreateClub(["OWNER", "CLUB_MEMBER"]), true);
+});
+
+test("owner is allowed by normal authenticated user route guards when included", () => {
+  assert.equal(hasAnyRole(["OWNER"], ["ADMIN", "OWNER", "GUEST_PLAYER"]), true);
+});
+
+test("owner and admin default routes stay role appropriate", () => {
+  assert.equal(getDefaultRouteByRoles(["OWNER"]), "/owner/courts");
+  assert.equal(getDefaultRouteByRoles(["ADMIN"]), "/dashboard");
 });

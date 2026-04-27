@@ -228,10 +228,11 @@ public class EventService {
     }
 
     private Court resolveAllowedCourt(UUID courtId, UUID userId, boolean requireCreatePermission) {
+        boolean admin = hasRole("ROLE_ADMIN");
         boolean clubManager = hasRole("ROLE_CLUB_LEADER");
 
         if (courtId == null) {
-            if (requireCreatePermission && !clubManager) {
+            if (requireCreatePermission && !(admin || clubManager)) {
                 throw new ForbiddenException("EVENT_CREATE_FORBIDDEN", "You do not have permission to create events");
             }
             return null;
@@ -240,7 +241,6 @@ public class EventService {
         Court court = courtRepository.findById(courtId)
                 .orElseThrow(() -> new NotFoundException("COURT_NOT_FOUND", "Court was not found"));
 
-        boolean admin = hasRole("ROLE_ADMIN");
         boolean owner = userId.equals(court.getOwnerUserId());
         boolean staff = hasRole("ROLE_STAFF");
         boolean assignedStaff = staffAssignmentRepository.existsByCourt_IdAndUser_IdAndIsActiveTrue(courtId, userId);

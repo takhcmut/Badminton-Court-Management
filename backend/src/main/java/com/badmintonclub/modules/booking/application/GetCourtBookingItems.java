@@ -9,6 +9,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.badmintonclub.common.response.booking.BookingItemOwnerView;
 import com.badmintonclub.common.response.booking.BookingItemsStatsResponse;
@@ -16,6 +18,7 @@ import com.badmintonclub.common.response.booking.GetCourtBookingItemsResponse;
 import com.badmintonclub.modules.booking.domain.model.BookingStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.projection.BookingItemOwnerProjection;
+import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -30,13 +33,15 @@ public class GetCourtBookingItems {
     @Transactional(readOnly = true)
     public GetCourtBookingItemsResponse execute(
             UUID courtId,
+            UUID currentUserId,
             BookingStatus status,
             OffsetDateTime from,
             OffsetDateTime to
     ) {
-        String courtName = courtRepository.findById(courtId)
-                .map(c -> c.getName())
+        Court court = courtRepository.findById(courtId)
                 .orElseThrow(() -> new IllegalArgumentException("Court not found: " + courtId));
+        assertCanViewCourtBookings(court, currentUserId);
+        String courtName = court.getName();
 
         List<BookingItemOwnerProjection> rows = bookingItemRepository.findOwnerItemsByCourtId(
                 courtId,
@@ -100,5 +105,23 @@ public class GetCourtBookingItems {
                         .build())
                 .items(items)
                 .build();
+    }
+
+    private void assertCanViewCourtBookings(Court court, UUID currentUserId) {
+        if (hasRole("ROLE_ADMIN") || hasRole("ROLE_STAFF")) {
+            return;
+        }
+        if (court.getOwnerUserId() != null && court.getOwnerUserId().equals(currentUserId)) {
+            return;
+        }
+        throw new AccessDeniedException("You do not have permission to view bookings for this court");
+    }
+
+    private boolean hasRole(String role) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
     }
 }
