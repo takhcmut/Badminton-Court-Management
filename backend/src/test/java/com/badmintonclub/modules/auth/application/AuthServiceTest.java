@@ -88,6 +88,29 @@ class AuthServiceTest {
     }
 
     @Test
+    @DisplayName("register should create owner accounts with OWNER role only")
+    void register_WithOwnerAccountType_ReturnsOwnerRoleOnly() {
+        RegisterRequest request = new RegisterRequest();
+        request.setEmail("owner@example.com");
+        request.setFullName("Court Owner");
+        request.setPassword("password123");
+        request.setAccountType("OWNER");
+
+        when(userRepository.existsByEmail("owner@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(jwtService.generateAccessToken(any(UserEntity.class))).thenReturn("owner-token");
+
+        AuthResponse response = authService.register(request);
+
+        assertThat(response.getUser().getRoles()).containsExactlyInAnyOrder("OWNER");
+
+        ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getGlobalRoles()).containsExactlyInAnyOrder(GlobalRole.OWNER);
+    }
+
+    @Test
     @DisplayName("register should reject duplicate email")
     void register_WithDuplicateEmail_ThrowsBadRequestException() {
         RegisterRequest request = new RegisterRequest();

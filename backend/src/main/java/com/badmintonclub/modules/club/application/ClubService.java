@@ -183,7 +183,7 @@ public class ClubService {
 
     @Transactional
     public ClubDetailResponse createClub(UUID currentUserId, ClubUpsertRequest request) {
-        clubAccessService.assertNotStaff(currentUserId);
+        clubAccessService.assertCanCreateClub(currentUserId);
 
         String skillLevel = canonicalSkillLevel(request.getSkillLevel());
         if (skillLevel == null) {
@@ -294,7 +294,7 @@ public class ClubService {
         UUID currentUserId,
         ClubJoinRequestCreateRequest request
     ) {
-        clubAccessService.assertNotStaff(currentUserId);
+        clubAccessService.assertCanRequestToJoinClub(currentUserId);
         ClubEntity club = clubAccessService.getActiveClubOrThrow(clubId);
         ClubViewerPermissionsResponse permissions = buildPermissions(club, currentUserId);
 
@@ -474,7 +474,9 @@ public class ClubService {
         ClubMemberEntity existingMember = clubMemberRepository.findByClubIdAndUserIdAndIsActiveTrue(clubId, memberUserId)
             .orElseThrow(() -> new NotFoundException("404", "Club member not found"));
 
-        ClubMemberRole actorRole = clubAccessService.getClubRole(currentUserId, clubId);
+        ClubMemberRole actorRole = clubAccessService.isAdmin(currentUserId)
+            ? ClubMemberRole.ADMIN
+            : clubAccessService.getClubRole(currentUserId, clubId);
         ClubMemberRole targetRole = clubAccessService.normalizeRole(existingMember.getRole(), memberUserId.equals(club.getLeaderUserId()));
         if (targetRole == ClubMemberRole.ADMIN) {
             throw new BadRequestException("400", "Club admins cannot be removed from the club");
@@ -601,7 +603,11 @@ public class ClubService {
         List<ClubMemberViewProjection> memberViews = clubMemberRepository.findActiveMemberViews(club.getId());
         ClubViewerPermissionsResponse permissions = buildPermissions(club, viewerUserId);
 
-        ClubMemberRole viewerRole = viewerUserId == null ? null : clubAccessService.getClubRole(viewerUserId, club.getId());
+        ClubMemberRole viewerRole = viewerUserId == null
+            ? null
+            : clubAccessService.isAdmin(viewerUserId)
+                ? ClubMemberRole.ADMIN
+                : clubAccessService.getClubRole(viewerUserId, club.getId());
         List<ClubMemberResponse> members = memberViews.stream()
             .map(view -> toMemberResponse(view, club.getId(), viewerRole))
             .toList();
@@ -646,14 +652,17 @@ public class ClubService {
         ).orElse(null);
 
         ClubMemberRole clubRole = clubAccessService.getClubRole(viewerUserId, club.getId());
-        boolean isAdmin = clubRole == ClubMemberRole.ADMIN;
+        boolean isSystemAdmin = clubAccessService.isAdmin(viewerUserId);
+        boolean isClubAdmin = clubRole == ClubMemberRole.ADMIN;
+        boolean isAdmin = isSystemAdmin || isClubAdmin;
         boolean isManager = clubRole == ClubMemberRole.MANAGER;
-        boolean isLeader = isAdmin || isManager;
+        boolean isLeader = isClubAdmin || isManager;
         boolean isMember = membership != null || isLeader;
         boolean hasPendingJoinRequest = joinRequest != null && joinRequest.getStatus() == ClubJoinRequestStatus.PENDING;
         boolean hasPendingInvitation = invitation != null;
         boolean hasDeclinedInvitation = declinedInvitation != null;
         boolean canManage = isAdmin || isManager;
+        boolean canRequestToJoin = clubAccessService.canRequestToJoinClub(viewerUserId);
 
         return ClubViewerPermissionsResponse.builder()
             .canManage(canManage)
@@ -663,7 +672,7 @@ public class ClubService {
             .canReviewJoinRequests(canManage)
             .canRemoveMembers(canManage)
             .canChangeMemberRoles(isAdmin)
-            .canJoin(!canManage && !isMember && !hasPendingJoinRequest && !hasPendingInvitation && !hasDeclinedInvitation)
+            .canJoin(canRequestToJoin && !canManage && !isMember && !hasPendingJoinRequest && !hasPendingInvitation && !hasDeclinedInvitation)
             .member(isMember)
             .leader(isLeader)
             .pendingJoinRequest(hasPendingJoinRequest)

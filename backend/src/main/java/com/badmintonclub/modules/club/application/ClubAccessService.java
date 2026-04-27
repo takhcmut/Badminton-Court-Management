@@ -48,10 +48,53 @@ public class ClubAccessService {
         return roles != null && roles.contains(GlobalRole.STAFF);
     }
 
+    public boolean isOwner(UserEntity user) {
+        Set<GlobalRole> roles = user.getGlobalRoles();
+        return roles != null && roles.contains(GlobalRole.OWNER);
+    }
+
+    public boolean hasAnyGlobalRole(UserEntity user, GlobalRole... allowedRoles) {
+        Set<GlobalRole> roles = user.getGlobalRoles();
+        if (roles == null || roles.isEmpty()) {
+            return false;
+        }
+        for (GlobalRole allowedRole : allowedRoles) {
+            if (roles.contains(allowedRole)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void assertNotStaff(UUID userId) {
         if (userId != null && isStaff(userId)) {
             throw new ForbiddenException("403", "Staff cannot access club features");
         }
+    }
+
+    public void assertCanCreateClub(UUID userId) {
+        UserEntity user = getUserOrThrow(userId);
+        if (isStaff(user)) {
+            throw new ForbiddenException("403", "Staff cannot create clubs");
+        }
+        if (isOwner(user) && !hasAnyGlobalRole(user, GlobalRole.ADMIN, GlobalRole.GUEST_PLAYER, GlobalRole.CLUB_LEADER, GlobalRole.CLUB_MEMBER)) {
+            throw new ForbiddenException("403", "Owners cannot create clubs");
+        }
+    }
+
+    public void assertCanRequestToJoinClub(UUID userId) {
+        UserEntity user = getUserOrThrow(userId);
+        if (!canRequestToJoinClub(user)) {
+            throw new ForbiddenException("403", "You do not have permission to request joining this club");
+        }
+    }
+
+    public boolean canRequestToJoinClub(UUID userId) {
+        return canRequestToJoinClub(getUserOrThrow(userId));
+    }
+
+    public boolean canRequestToJoinClub(UserEntity user) {
+        return hasAnyGlobalRole(user, GlobalRole.ADMIN, GlobalRole.GUEST_PLAYER);
     }
 
     public ClubEntity getActiveClubOrThrow(UUID clubId) {
@@ -79,11 +122,17 @@ public class ClubAccessService {
     }
 
     public boolean canManageClub(UUID userId, UUID clubId) {
+        if (isAdmin(userId)) {
+            return true;
+        }
         ClubMemberRole role = getClubRole(userId, clubId);
         return role == ClubMemberRole.ADMIN || role == ClubMemberRole.MANAGER;
     }
 
     public boolean canAdminClub(UUID userId, UUID clubId) {
+        if (isAdmin(userId)) {
+            return true;
+        }
         return getClubRole(userId, clubId) == ClubMemberRole.ADMIN;
     }
 

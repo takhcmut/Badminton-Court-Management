@@ -97,10 +97,17 @@ export function isAuthenticated() {
 }
 
 export function getDefaultRouteByRoles(roles = []) {
-  const normalized = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
+  const normalized = Array.isArray(roles) ? roles.map((role) => {
+    const value = String(role).toUpperCase();
+    return value === "OWNER_ADMIN" ? "OWNER" : value;
+  }) : [];
 
   if (normalized.includes("STAFF") && !normalized.includes("ADMIN")) {
     return "/staff/today-bookings";
+  }
+
+  if (normalized.includes("OWNER") && !normalized.includes("ADMIN")) {
+    return "/owner/courts";
   }
 
   if (
@@ -130,7 +137,10 @@ export function getAuthSnapshot() {
   }
 
   const roles = Array.isArray(user?.roles)
-    ? user.roles.map((x) => String(x).toUpperCase())
+    ? user.roles.map((x) => {
+        const value = String(x).toUpperCase();
+        return value === "OWNER_ADMIN" ? "OWNER" : value;
+      })
     : [];
 
   cachedToken = token;

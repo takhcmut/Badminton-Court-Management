@@ -40,11 +40,20 @@ public class Court {
     @Column(length = 120)
     private String ward;
 
+    @Column(name = "ward_code", length = 40)
+    private String wardCode;
+
     @Column(length = 120)
     private String district;
 
+    @Column(name = "district_code", length = 40)
+    private String districtCode;
+
     @Column(length = 120)
     private String city;
+
+    @Column(name = "province_code", length = 40)
+    private String provinceCode;
 
     @Column(precision = 10, scale = 7)
     private BigDecimal latitude;

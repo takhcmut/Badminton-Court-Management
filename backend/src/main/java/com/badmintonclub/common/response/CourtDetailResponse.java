@@ -21,8 +21,11 @@ public class CourtDetailResponse {
 
     private String addressLine;
     private String ward;
+    private String wardCode;
     private String district;
+    private String districtCode;
     private String city;
+    private String provinceCode;
     private String fullAddress;
 
     private BigDecimal latitude;

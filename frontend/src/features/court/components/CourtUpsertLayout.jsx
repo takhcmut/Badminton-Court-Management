@@ -5,6 +5,7 @@ import { CourtHeader } from "./CourtHeader";
 import { CourtFooter } from "./CourtFooter";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { ProvinceSelect } from "../../../shared/components/ProvinceSelect";
+import { DistrictSelect } from "../../../shared/components/DistrictSelect";
 import { WardSelect } from "../../../shared/components/WardSelect";
 import { useAdministrativeDivisions } from "../../../shared/hooks/useAdministrativeDivisions";
 
@@ -80,22 +81,6 @@ function timeToMinutes(hhmm) {
   return h * 60 + m;
 }
 
-function normalizeLocationName(value) {
-  return String(value || "")
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/^(tinh|tp\.?|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/i, "")
-    .replace(/\s+/g, " ");
-}
-
-function isSameLocationName(left, right) {
-  const a = normalizeLocationName(left);
-  const b = normalizeLocationName(right);
-  return Boolean(a && b && a === b);
-}
-
 function splitWardDistrict(value) {
   const raw = String(value || "").trim();
   const match = raw.match(/^(.*?)\s*\((.*?)\)\s*$/);
@@ -132,19 +117,21 @@ export default function CourtUpsertLayout({
     loading: vnLoading,
     error: vnError,
     getWardByCode,
-    getWardsByProvinceCode,
+    getDistrictsByProvinceCode,
+    getWardsByProvinceAndDistrict,
     findProvinceCodeByName,
+    findDistrictCodeByName,
     findWardCodeByName,
     resolveProvinceName,
-    resolveDistrictNameByWardCode,
+    resolveDistrictName,
     resolveWardName,
   } = useAdministrativeDivisions();
 
   const [form, setForm] = useState(() => ({
     courtName: initialValues?.name ?? "",
-    provinceCode: "",
-    district: initialValues?.district ?? "",
-    wardCode: "",
+    provinceCode: initialValues?.provinceCode ?? "",
+    districtCode: initialValues?.districtCode ?? "",
+    wardCode: initialValues?.wardCode ?? "",
     addressLine: initialValues?.addressLine ?? "",
     basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
     openTime: initialValues?.openTime ?? "06:00",
@@ -186,9 +173,9 @@ export default function CourtUpsertLayout({
       ...prev,
       courtName: initialValues?.name ?? "",
       addressLine: initialValues?.addressLine ?? "",
-      provinceCode: "",
-      district: initialValues?.district ?? "",
-      wardCode: "",
+      provinceCode: initialValues?.provinceCode ?? "",
+      districtCode: initialValues?.districtCode ?? "",
+      wardCode: initialValues?.wardCode ?? "",
       basePrice: initialValues?.hourlyRate != null ? String(initialValues.hourlyRate) : "0",
       openTime: initialValues?.openTime ?? prev.openTime ?? "06:00",
       closeTime: initialValues?.closeTime ?? prev.closeTime ?? "22:00",
@@ -224,32 +211,33 @@ export default function CourtUpsertLayout({
   useEffect(() => {
     if (!initialValues) return;
     if (!provinces.length) return;
-    if (form.provinceCode || form.wardCode) return;
 
     const wardParts = splitWardDistrict(initialValues?.ward);
     const initialWardName = wardParts.ward || initialValues?.ward;
     const initialDistrictName = initialValues?.district || wardParts.district;
-    const provinceCode = findProvinceCodeByName(initialValues?.city);
-    const wardCode = findWardCodeByName(provinceCode, initialWardName, initialDistrictName);
-    const matchedWard = wardCode ? getWardByCode(provinceCode, wardCode) : null;
-    const initialDistrict = matchedWard?.districtName || (
-      isSameLocationName(initialDistrictName, initialWardName)
-      ? ""
-      : initialDistrictName ?? ""
+    const provinceCode = initialValues?.provinceCode || findProvinceCodeByName(initialValues?.city);
+    const resolvedDistrictCode =
+      initialValues?.districtCode ||
+      findDistrictCodeByName(provinceCode, initialDistrictName);
+    const wardCode = initialValues?.wardCode || (
+      resolvedDistrictCode
+        ? findWardCodeByName(provinceCode, resolvedDistrictCode, initialWardName)
+        : findWardCodeByName(provinceCode, initialWardName, initialDistrictName)
     );
+    const matchedWard = wardCode ? getWardByCode(provinceCode, wardCode) : null;
+    const districtCode = resolvedDistrictCode || matchedWard?.districtCode || "";
 
     setForm((prev) => ({
       ...prev,
       provinceCode,
-      district: initialDistrict,
+      districtCode,
       wardCode,
     }));
   }, [
     initialValues,
     provinces,
-    form.provinceCode,
-    form.wardCode,
     findProvinceCodeByName,
+    findDistrictCodeByName,
     findWardCodeByName,
     getWardByCode,
   ]);
@@ -260,25 +248,41 @@ export default function CourtUpsertLayout({
     }
 
     if (!form.provinceCode) {
-      if (form.district || form.wardCode) {
+      if (form.districtCode || form.wardCode) {
         setForm((prev) => ({
           ...prev,
-          district: "",
+          districtCode: "",
           wardCode: "",
         }));
       }
       return;
     }
 
-    const wards = getWardsByProvinceCode(form.provinceCode);
+    const districts = getDistrictsByProvinceCode(form.provinceCode);
+    if (form.districtCode && !districts.some((district) => district.code === String(form.districtCode))) {
+      setForm((prev) => ({
+        ...prev,
+        districtCode: "",
+        wardCode: "",
+      }));
+      return;
+    }
+
+    const wards = getWardsByProvinceAndDistrict(form.provinceCode, form.districtCode);
     if (form.wardCode && !wards.some((ward) => ward.code === String(form.wardCode))) {
       setForm((prev) => ({
         ...prev,
-        district: "",
         wardCode: "",
       }));
     }
-  }, [provinces.length, form.provinceCode, form.district, form.wardCode, getWardsByProvinceCode]);
+  }, [
+    provinces.length,
+    form.provinceCode,
+    form.districtCode,
+    form.wardCode,
+    getDistrictsByProvinceCode,
+    getWardsByProvinceAndDistrict,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -298,32 +302,23 @@ export default function CourtUpsertLayout({
     const value = e.target.value;
     setForm((prev) => {
       if (key === "provinceCode") {
-        return { ...prev, provinceCode: value, district: "", wardCode: "" };
+        return { ...prev, provinceCode: value, districtCode: "", wardCode: "" };
       }
-      if (key === "district") {
-        return { ...prev, district: value, wardCode: "" };
+      if (key === "districtCode") {
+        return { ...prev, districtCode: value, wardCode: "" };
       }
       if (key === "wardCode") {
-        const selectedWard = getWardByCode(prev.provinceCode, value);
-        const wardName = selectedWard?.name || "";
-        const districtName = selectedWard?.districtName || "";
-        return {
-          ...prev,
-          wardCode: value,
-          district: value && !isSameLocationName(districtName, wardName)
-            ? districtName || prev.district
-            : prev.district,
-        };
+        return { ...prev, wardCode: value };
       }
       return { ...prev, [key]: value };
     });
 
     setFieldErr((prev) => {
       if (key === "provinceCode") {
-        return { ...prev, provinceCode: "", district: "", wardCode: "" };
+        return { ...prev, provinceCode: "", districtCode: "", wardCode: "" };
       }
-      if (key === "district") {
-        return { ...prev, district: "", wardCode: "" };
+      if (key === "districtCode") {
+        return { ...prev, districtCode: "", wardCode: "" };
       }
       if (key === "wardCode") {
         return { ...prev, wardCode: "" };
@@ -333,9 +328,14 @@ export default function CourtUpsertLayout({
     });
   };
 
+  const districtOptions = useMemo(
+    () => getDistrictsByProvinceCode(form.provinceCode),
+    [form.provinceCode, getDistrictsByProvinceCode]
+  );
+
   const wardOptions = useMemo(
-    () => getWardsByProvinceCode(form.provinceCode),
-    [form.provinceCode, getWardsByProvinceCode]
+    () => getWardsByProvinceAndDistrict(form.provinceCode, form.districtCode),
+    [form.provinceCode, form.districtCode, getWardsByProvinceAndDistrict]
   );
 
   const isSelected = (label) => selectedAmenities.includes(label);
@@ -408,6 +408,7 @@ export default function CourtUpsertLayout({
 
     if (!String(form.courtName || "").trim()) e.courtName = "Please enter a court name.";
     if (!String(form.provinceCode || "").trim()) e.provinceCode = "Please select a province.";
+    if (!String(form.districtCode || "").trim()) e.districtCode = "Please select a district.";
     if (!String(form.wardCode || "").trim()) e.wardCode = "Please select a ward.";
     if (!String(form.addressLine || "").trim()) e.addressLine = "Please enter an address.";
 
@@ -449,16 +450,8 @@ export default function CourtUpsertLayout({
       if (Object.keys(errors).length) return;
 
       const provinceName = resolveProvinceName(form.provinceCode);
-      const wardName = resolveWardName(form.provinceCode, form.wardCode);
-      const rawDistrictName = String(form.district || "").trim();
-      const wardDistrictName = resolveDistrictNameByWardCode(form.provinceCode, form.wardCode);
-      const resolvedDistrictName =
-        !rawDistrictName || isSameLocationName(rawDistrictName, wardName)
-          ? wardDistrictName
-          : rawDistrictName;
-      const districtName = isSameLocationName(resolvedDistrictName, wardName)
-        ? ""
-        : resolvedDistrictName;
+      const districtName = resolveDistrictName(form.provinceCode, form.districtCode);
+      const wardName = resolveWardName(form.provinceCode, form.districtCode, form.wardCode);
 
       let uploadedUrls = [];
 
@@ -492,8 +485,11 @@ export default function CourtUpsertLayout({
         name: String(form.courtName || "").trim(),
         addressLine: String(form.addressLine || "").trim(),
         ward: wardName,
+        wardCode: form.wardCode,
         city: provinceName,
+        provinceCode: form.provinceCode,
         district: districtName,
+        districtCode: form.districtCode,
         latitude: initialValues?.latitude ?? null,
         longitude: initialValues?.longitude ?? null,
         hourlyRate: toNumberMoney(form.basePrice) ?? 0,
@@ -590,19 +586,23 @@ export default function CourtUpsertLayout({
                   }}
                 />
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="district">
-                    District
-                  </label>
-                  <input
-                    id="district"
-                    className={styles.control}
-                    placeholder="Optional"
-                    value={form.district}
-                    onChange={setField("district")}
-                  />
-                  {!!fieldErr.district && <div className={styles.fieldErr}>{fieldErr.district}</div>}
-                </div>
+                <DistrictSelect
+                  id="district"
+                  required
+                  value={form.districtCode}
+                  onChange={setField("districtCode")}
+                  options={districtOptions}
+                  loading={vnLoading}
+                  disabled={!form.provinceCode}
+                  error={fieldErr.districtCode || vnError}
+                  classNames={{
+                    field: styles.field,
+                    label: styles.label,
+                    control: styles.control,
+                    error: styles.fieldErr,
+                    required: styles.req,
+                  }}
+                />
               </div>
 
               <WardSelect
@@ -612,8 +612,8 @@ export default function CourtUpsertLayout({
                 onChange={setField("wardCode")}
                 options={wardOptions}
                 loading={vnLoading}
-                disabled={!form.provinceCode}
-                disabledLabel="Select a province first"
+                disabled={!form.districtCode}
+                disabledLabel={form.provinceCode ? "Select a district first" : "Select a province first"}
                 error={fieldErr.wardCode || vnError}
                 classNames={{
                   field: styles.field,

@@ -28,11 +28,20 @@ public class CourtRequest {
     @Size(max = 120, message = "Ward must be <= 120 characters")
     private String ward;
 
+    @Size(max = 40, message = "Ward code must be <= 40 characters")
+    private String wardCode;
+
     @Size(max = 120, message = "District must be <= 120 characters")
     private String district;
 
+    @Size(max = 40, message = "District code must be <= 40 characters")
+    private String districtCode;
+
     @Size(max = 120, message = "City must be <= 120 characters")
     private String city;
+
+    @Size(max = 40, message = "Province code must be <= 40 characters")
+    private String provinceCode;
 
     @Digits(integer = 3, fraction = 7, message = "Latitude format invalid")
     @DecimalMin(value = "-90.0", message = "Latitude must be >= -90")

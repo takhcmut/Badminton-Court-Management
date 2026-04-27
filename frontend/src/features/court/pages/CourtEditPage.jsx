@@ -40,8 +40,11 @@ export default function CourtEditPage() {
       addressLine: v?.addressLine ?? "",
 
       city: v?.city ?? "",
+      provinceCode: v?.provinceCode ?? v?.province_code ?? "",
       district: v?.district ?? "",
+      districtCode: v?.districtCode ?? v?.district_code ?? "",
       ward: v?.ward ?? "",
+      wardCode: v?.wardCode ?? v?.ward_code ?? "",
 
       latitude: v?.latitude ?? null,
       longitude: v?.longitude ?? null,
@@ -64,14 +67,15 @@ export default function CourtEditPage() {
     let mounted = true;
 
     (async () => {
+      const fromState = location.state?.initialValues;
+      const fallbackValues = fromState ? toEditInitialValues(fromState) : null;
+
       try {
         setLoading(true);
 
-        const fromState = location.state?.initialValues;
-        if (fromState) {
+        if (fallbackValues) {
           if (!mounted) return;
-          setInitialValues(toEditInitialValues(fromState));
-          return;
+          setInitialValues(fallbackValues);
         }
 
         if (!id) {
@@ -81,13 +85,16 @@ export default function CourtEditPage() {
         }
 
         const res = await getCourtDetail(id);
+        if (!res?.success) {
+          throw new Error(res?.message || "Unable to load court detail.");
+        }
         const payload = res?.details ?? res?.data ?? res?.result ?? res?.raw ?? res;
 
         if (!mounted) return;
         setInitialValues(toEditInitialValues(payload));
       } catch (e) {
         if (!mounted) return;
-        setInitialValues(null);
+        setInitialValues(fallbackValues);
       } finally {
         if (mounted) setLoading(false);
       }
