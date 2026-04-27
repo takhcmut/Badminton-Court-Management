@@ -10,6 +10,7 @@ import { OwnerBookingsPage } from "../../features/court/pages/OwnerBookingsPage"
 import { LoginPage } from "../../features/auth/pages/LoginPage";
 import { RegisterPage } from "../../features/auth/pages/RegisterPage";
 import { getDefaultRouteByRoles } from "../../features/auth/utils/authStorage";
+import { canAccessClubWorkspace, normalizeRoles } from "../../features/auth/utils/rolePermissions";
 import { useAuthSession } from "../../shared/hooks/useAuthSession";
 import { RoleRoute } from "./RoleRoute";
 import { StaffCourtBookingsPage } from "../../features/staff/pages/StaffCourtBookingsPage";
@@ -37,13 +38,9 @@ import { EventDetailPage } from "../../features/event/pages/EventDetailPage";
 import { EventFormPage } from "../../features/event/pages/EventFormPage";
 import { EventParticipantsPage } from "../../features/event/pages/EventParticipantsPage";
 
-const CLUB_ROUTE_ROLES = ["ADMIN", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"];
-
 function StaffBlockedRoute({ children, requireLogin = false }) {
   const { loggedIn, roles } = useAuthSession();
-  const normalizedRoles = Array.isArray(roles)
-    ? roles.map((role) => String(role).toUpperCase())
-    : [];
+  const normalizedRoles = normalizeRoles(roles);
 
   if (requireLogin && !loggedIn) {
     return <Navigate to="/login" replace />;
@@ -58,9 +55,7 @@ function StaffBlockedRoute({ children, requireLogin = false }) {
 
 function ClubRoleRoute({ children }) {
   const { loggedIn, roles } = useAuthSession();
-  const normalizedRoles = Array.isArray(roles)
-    ? roles.map((role) => String(role).toUpperCase())
-    : [];
+  const normalizedRoles = normalizeRoles(roles);
 
   if (!loggedIn) {
     return <Navigate to="/login" replace />;
@@ -70,8 +65,7 @@ function ClubRoleRoute({ children }) {
     return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
   }
 
-  const allowed = CLUB_ROUTE_ROLES.some((role) => normalizedRoles.includes(role));
-  if (!allowed) {
+  if (!canAccessClubWorkspace(normalizedRoles)) {
     return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
   }
 
@@ -91,7 +85,7 @@ export function AppRoutes() {
       <Route
         path="/dashboard"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <DashboardPage />
           </RoleRoute>
         }
@@ -103,7 +97,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <OwnerListPage />
           </RoleRoute>
         }
@@ -112,7 +106,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts/schedule"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <ScheduleOverviewPage />
           </RoleRoute>
         }
@@ -121,7 +115,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts/:courtId/bookings"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <OwnerBookingsPage />
           </RoleRoute>
         }
@@ -130,7 +124,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts/new"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <CourtAddPage />
           </RoleRoute>
         }
@@ -139,7 +133,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts/:courtId/edit"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <CourtEditPage />
           </RoleRoute>
         }
@@ -148,7 +142,7 @@ export function AppRoutes() {
       <Route
         path="/owner/courts/:courtId/pricing"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <CourtPricingPage />
           </RoleRoute>
         }
@@ -217,7 +211,7 @@ export function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <ProfilePage />
           </RoleRoute>
         }
@@ -298,7 +292,7 @@ export function AppRoutes() {
       <Route
         path="/owner/reports"
         element={
-          <RoleRoute allow={["ADMIN"]}>
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
             <OwnerCourtIssueReportsPage />
           </RoleRoute>
         }

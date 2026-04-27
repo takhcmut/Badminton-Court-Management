@@ -5,6 +5,14 @@ import styles from "./CourtHeader.module.css";
 import {
   clearAuthSession,
 } from "../../auth/utils/authStorage";
+import {
+  canAccessClubWorkspace,
+  canCreateClub,
+  getPrimaryRoleLabel,
+  hasAnyRole,
+  isStaffRole,
+  normalizeRoles,
+} from "../../auth/utils/rolePermissions";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { useHeaderOverlay } from "./header/useHeaderOverlay";
 import { NotificationDropdown } from "./header/NotificationDropdown";
@@ -24,7 +32,7 @@ const NAV_ITEMS = [
     label: "Owner",
     dashboardPath: "/dashboard?role=owner",
     homePath: "/owner/courts",
-    allowRoles: ["ADMIN"],
+    allowRoles: ["ADMIN", "OWNER"],
   },
   {
     key: "STAFF",
@@ -55,21 +63,6 @@ const MAIN_NAV_ITEMS = [
   { key: "players", label: "Find Players", path: "/find-players" },
   { key: "clubs", label: "Clubs", path: "/clubs", children: CLUB_DROPDOWN_ITEMS },
 ];
-
-function normalizeRoles(roles = []) {
-  if (!Array.isArray(roles)) return [];
-  return roles.map((role) => String(role).toUpperCase());
-}
-
-function hasAnyRole(userRoles = [], allow = []) {
-  const normalizedUserRoles = normalizeRoles(userRoles);
-  const normalizedAllow = normalizeRoles(allow);
-  return normalizedAllow.some((role) => normalizedUserRoles.includes(role));
-}
-
-function isStaffUser(userRoles = []) {
-  return normalizeRoles(userRoles).includes("STAFF");
-}
 
 function inferActiveRole(pathname, items) {
   if (pathname.startsWith("/owner")) return "OWNER";
@@ -106,15 +99,7 @@ function getDisplayName(user) {
 }
 
 function getRoleSubtitle(roles = []) {
-  const normalized = normalizeRoles(roles);
-
-  if (normalized.includes("ADMIN")) return "Owner Admin";
-  if (normalized.includes("STAFF")) return "Staff";
-  if (normalized.includes("GUEST_PLAYER")) return "Free Player";
-  if (normalized.includes("CLUB_LEADER")) return "Club Leader";
-  if (normalized.includes("CLUB_MEMBER")) return "Club Member";
-
-  return normalized[0] || "User";
+  return getPrimaryRoleLabel(roles);
 }
 
 function getInitials(name) {
@@ -213,10 +198,20 @@ export function CourtHeader({
   const manageActive = OWNER_MANAGE_ITEMS.some((item) => isPathActive(location.pathname, item.path));
   const inferredNavSection = navSection ?? inferNavSection(location.pathname);
   const activeNavSection = manageActive ? null : inferredNavSection;
-  const showManageMenu = userRoles.includes("ADMIN");
-  const mainNavItems = isStaffUser(userRoles)
+  const showManageMenu = hasAnyRole(userRoles, ["ADMIN", "OWNER"]);
+  const mainNavItems = isStaffRole(userRoles)
     ? MAIN_NAV_ITEMS.filter((item) => item.key !== "clubs")
-    : MAIN_NAV_ITEMS;
+    : MAIN_NAV_ITEMS.map((item) => {
+        if (item.key !== "clubs") return item;
+        return {
+          ...item,
+          children: item.children.filter((child) => {
+            if (child.key === "create") return canCreateClub(userRoles);
+            if (child.key === "mine") return canAccessClubWorkspace(userRoles);
+            return true;
+          }),
+        };
+      });
 
   useEffect(() => {
     setActiveOverlay(null);

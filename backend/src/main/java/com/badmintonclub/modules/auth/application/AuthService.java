@@ -205,7 +205,8 @@ public class AuthService {
 
         return switch (value) {
             case "PLAYER", "GUEST_PLAYER" -> GlobalRole.GUEST_PLAYER;
-            case "ADMIN", "OWNER" -> GlobalRole.ADMIN;
+            case "ADMIN" -> GlobalRole.ADMIN;
+            case "OWNER", "OWNER_ADMIN" -> GlobalRole.OWNER;
             case "STAFF" -> GlobalRole.STAFF;
             case "CLUB_LEADER" -> GlobalRole.CLUB_LEADER;
             case "CLUB_MEMBER" -> GlobalRole.CLUB_MEMBER;

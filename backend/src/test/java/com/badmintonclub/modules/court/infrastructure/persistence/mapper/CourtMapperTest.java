@@ -24,8 +24,11 @@ class CourtMapperTest {
         request.setName("Mapper Court");
         request.setAddressLine("123 Mapper St");
         request.setWard("Map Ward");
+        request.setWardCode("26734");
         request.setDistrict("Map District");
+        request.setDistrictCode("718");
         request.setCity("Map City");
+        request.setProvinceCode("79");
         request.setLatitude(new BigDecimal("10.5"));
         request.setLongitude(new BigDecimal("106.5"));
         request.setHourlyRate(new BigDecimal("200000"));
@@ -39,8 +42,11 @@ class CourtMapperTest {
         assertThat(entity.getName()).isEqualTo("Mapper Court");
         assertThat(entity.getAddressLine()).isEqualTo("123 Mapper St");
         assertThat(entity.getWard()).isEqualTo("Map Ward");
+        assertThat(entity.getWardCode()).isEqualTo("26734");
         assertThat(entity.getDistrict()).isEqualTo("Map District");
+        assertThat(entity.getDistrictCode()).isEqualTo("718");
         assertThat(entity.getCity()).isEqualTo("Map City");
+        assertThat(entity.getProvinceCode()).isEqualTo("79");
         assertThat(entity.getLatitude()).isEqualTo(new BigDecimal("10.5"));
         assertThat(entity.getLongitude()).isEqualTo(new BigDecimal("106.5"));
         assertThat(entity.getHourlyRate()).isEqualTo(new BigDecimal("200000"));
@@ -58,6 +64,12 @@ class CourtMapperTest {
         court.setOwnerUserId(ownerId);
         court.setName("Response Court");
         court.setAddressLine("456 Response St");
+        court.setWard("Phường Hiệp Thành");
+        court.setWardCode("26734");
+        court.setDistrict("Quận 12");
+        court.setDistrictCode("718");
+        court.setCity("Thành phố Hồ Chí Minh");
+        court.setProvinceCode("79");
         
         // Act
         CourtResponse response = CourtMapper.toResponse(court);
@@ -67,5 +79,11 @@ class CourtMapperTest {
         assertThat(response.getOwnerUserId()).isEqualTo(ownerId);
         assertThat(response.getName()).isEqualTo("Response Court");
         assertThat(response.getAddressLine()).isEqualTo("456 Response St");
+        assertThat(response.getWard()).isEqualTo("Phường Hiệp Thành");
+        assertThat(response.getWardCode()).isEqualTo("26734");
+        assertThat(response.getDistrict()).isEqualTo("Quận 12");
+        assertThat(response.getDistrictCode()).isEqualTo("718");
+        assertThat(response.getCity()).isEqualTo("Thành phố Hồ Chí Minh");
+        assertThat(response.getProvinceCode()).isEqualTo("79");
     }
 }

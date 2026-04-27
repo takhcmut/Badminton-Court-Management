@@ -28,8 +28,11 @@ public class CourtResponse {
     private String coverPhotoUrl;
     private String addressLine;
     private String ward;
+    private String wardCode;
     private String district;
+    private String districtCode;
     private String city;
+    private String provinceCode;
     private BigDecimal minPricePerHour;
     private BigDecimal maxPricePerHour;
     private Boolean hasPricingRules;

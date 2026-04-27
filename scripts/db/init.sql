@@ -46,7 +46,7 @@ BEGIN
     - STAFF        : Court staff
   */
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'global_role') THEN
-    CREATE TYPE global_role AS ENUM ('ADMIN','CLUB_LEADER','CLUB_MEMBER','GUEST_PLAYER','STAFF');
+    CREATE TYPE global_role AS ENUM ('ADMIN','OWNER','CLUB_LEADER','CLUB_MEMBER','GUEST_PLAYER','STAFF');
   END IF;
 
   /*
@@ -354,8 +354,11 @@ CREATE TABLE IF NOT EXISTS courts (
   name          VARCHAR(200) NOT NULL,
   address_line  VARCHAR(255) NOT NULL,
   ward          VARCHAR(120),
+  ward_code     VARCHAR(40),
   district      VARCHAR(120),
+  district_code VARCHAR(40),
   city          VARCHAR(120),
+  province_code VARCHAR(40),
 
   latitude      NUMERIC(10,7),
   longitude     NUMERIC(10,7),
@@ -375,6 +378,7 @@ CREATE INDEX IF NOT EXISTS idx_courts_owner    ON courts(owner_user_id);
 CREATE INDEX IF NOT EXISTS idx_courts_public   ON courts(is_public);
 CREATE INDEX IF NOT EXISTS idx_courts_status   ON courts(status);
 CREATE INDEX IF NOT EXISTS idx_courts_location ON courts(city, district);
+CREATE INDEX IF NOT EXISTS idx_courts_location_codes ON courts(province_code, district_code, ward_code);
 CREATE INDEX IF NOT EXISTS idx_courts_deleted  ON courts(deleted_at);
 
 DO $$

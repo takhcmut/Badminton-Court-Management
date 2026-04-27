@@ -37,7 +37,7 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
         String sql = """
             INSERT INTO app.courts (
                 owner_user_id,
-                name, address_line, ward, district, city,
+                name, address_line, ward, ward_code, district, district_code, city, province_code,
                 latitude, longitude,
                 hourly_rate,
                 amenities,
@@ -47,7 +47,7 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
             )
             VALUES (
                 :ownerUserId,
-                :name, :addressLine, :ward, :district, :city,
+                :name, :addressLine, :ward, :wardCode, :district, :districtCode, :city, :provinceCode,
                 :latitude, :longitude,
                 :hourlyRate,
                 CAST(:amenities AS jsonb),
@@ -63,8 +63,11 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
             .setParameter("name", court.getName())
             .setParameter("addressLine", court.getAddressLine())
             .setParameter("ward", court.getWard())
+            .setParameter("wardCode", court.getWardCode())
             .setParameter("district", court.getDistrict())
+            .setParameter("districtCode", court.getDistrictCode())
             .setParameter("city", court.getCity())
+            .setParameter("provinceCode", court.getProvinceCode())
             .setParameter("latitude", court.getLatitude())
             .setParameter("longitude", court.getLongitude())
             .setParameter("hourlyRate", court.getHourlyRate())
@@ -93,8 +96,11 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
                 name         = :name,
                 address_line = :addressLine,
                 ward         = :ward,
+                ward_code    = :wardCode,
                 district     = :district,
+                district_code = :districtCode,
                 city         = :city,
+                province_code = :provinceCode,
                 latitude     = :latitude,
                 longitude    = :longitude,
                 hourly_rate  = :hourlyRate,
@@ -110,8 +116,11 @@ public class CourtRepositoryImpl implements CourtRepositoryCustom {
             .setParameter("name", court.getName())
             .setParameter("addressLine", court.getAddressLine())
             .setParameter("ward", court.getWard())
+            .setParameter("wardCode", court.getWardCode())
             .setParameter("district", court.getDistrict())
+            .setParameter("districtCode", court.getDistrictCode())
             .setParameter("city", court.getCity())
+            .setParameter("provinceCode", court.getProvinceCode())
             .setParameter("latitude", court.getLatitude())
             .setParameter("longitude", court.getLongitude())
             .setParameter("hourlyRate", court.getHourlyRate())

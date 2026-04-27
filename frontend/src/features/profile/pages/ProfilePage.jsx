@@ -12,6 +12,7 @@ import {
   saveProfilePreferences,
 } from "../api/profileApi";
 import { formatVnd } from "../../../shared/utils/formatters";
+import { getPrimaryRoleLabel } from "../../auth/utils/rolePermissions";
 import styles from "./ProfilePage.module.css";
 
 function getInitials(name) {
@@ -247,7 +248,7 @@ export function ProfilePage() {
 
                   <div className={styles.metaItem}>
                     <UserRound className={styles.metaIcon} />
-                    <span>{Array.isArray(profile.roles) ? profile.roles.join(", ") : "Member"}</span>
+                    <span>{getPrimaryRoleLabel(profile.roles)}</span>
                   </div>
 
                   <div className={styles.metaItem}>

@@ -13,8 +13,11 @@ public class CourtMapper {
         court.setName(courtRequest.getName());
         court.setAddressLine(courtRequest.getAddressLine());
         court.setWard(courtRequest.getWard());
+        court.setWardCode(courtRequest.getWardCode());
         court.setDistrict(courtRequest.getDistrict());
+        court.setDistrictCode(courtRequest.getDistrictCode());
         court.setCity(courtRequest.getCity());
+        court.setProvinceCode(courtRequest.getProvinceCode());
         court.setLatitude(courtRequest.getLatitude());
         court.setLongitude(courtRequest.getLongitude());
         court.setHourlyRate(courtRequest.getHourlyRate());
@@ -36,8 +39,11 @@ public class CourtMapper {
         courtResponse.setName(court.getName());
         courtResponse.setAddressLine(court.getAddressLine());
         courtResponse.setWard(court.getWard());
+        courtResponse.setWardCode(court.getWardCode());
         courtResponse.setDistrict(court.getDistrict());
+        courtResponse.setDistrictCode(court.getDistrictCode());
         courtResponse.setCity(court.getCity());
+        courtResponse.setProvinceCode(court.getProvinceCode());
         courtResponse.setLatitude(court.getLatitude());
         courtResponse.setLongitude(court.getLongitude());
         courtResponse.setHourlyRate(court.getHourlyRate());

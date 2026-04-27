@@ -5,13 +5,20 @@ let administrativeDivisionCache = null;
 let administrativeDivisionPromise = null;
 
 function normalizeName(value) {
-  return String(value || "")
+  const normalized = String(value || "")
     .trim()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/^(tinh|tp\.?|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/i, "")
+    .replace(/^(tinh|province|tp\.?|thanh pho|city|quan|district|huyen|thi xa|phuong|ward|xa|commune|thi tran)\s+/i, "")
+    .replace(/\s+city$/i, "")
     .replace(/\s+/g, " ");
+
+  if (["hcm", "tp hcm", "tphcm", "sai gon", "saigon"].includes(normalized)) {
+    return "ho chi minh";
+  }
+
+  return normalized;
 }
 
 function mapWard(rawWard, district) {
