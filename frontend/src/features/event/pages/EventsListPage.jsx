@@ -26,7 +26,8 @@ export function EventsListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const normalizedRoles = Array.isArray(roles) ? roles.map((role) => String(role).toUpperCase()) : [];
-  const isStaff = normalizedRoles.includes("STAFF");
+  const isSystemAdmin = normalizedRoles.includes("ADMIN");
+  const isStaff = normalizedRoles.includes("STAFF") && !isSystemAdmin;
   const showCreate = loggedIn && !isStaff && canCreateEvent;
 
   useEffect(() => {
@@ -50,6 +51,10 @@ export function EventsListPage() {
         setCanCreateEvent(false);
         return;
       }
+      if (isSystemAdmin) {
+        setCanCreateEvent(true);
+        return;
+      }
 
       const res = await getMyClubs();
       if (ignore) return;
@@ -63,7 +68,7 @@ export function EventsListPage() {
       ignore = true;
       window.removeEventListener("focus", loadCreatePermission);
     };
-  }, [loggedIn, isStaff]);
+  }, [loggedIn, isStaff, isSystemAdmin]);
 
   const visibleEvents = useMemo(() => {
     return events.filter((event) => {

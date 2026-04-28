@@ -46,7 +46,7 @@ function StaffBlockedRoute({ children, requireLogin = false }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (normalizedRoles.includes("STAFF")) {
+  if (normalizedRoles.includes("STAFF") && !normalizedRoles.includes("ADMIN")) {
     return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
   }
 
@@ -61,7 +61,7 @@ function ClubRoleRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (normalizedRoles.includes("STAFF")) {
+  if (normalizedRoles.includes("STAFF") && !normalizedRoles.includes("ADMIN")) {
     return <Navigate to={getDefaultRouteByRoles(normalizedRoles)} replace />;
   }
 
@@ -162,7 +162,7 @@ export function AppRoutes() {
       <Route
         path="/my-bookings"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <MyBookingsPage />
           </RoleRoute>
         }
@@ -171,7 +171,7 @@ export function AppRoutes() {
       <Route
         path="/events"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <EventsListPage />
           </RoleRoute>
         }
@@ -187,7 +187,7 @@ export function AppRoutes() {
       <Route
         path="/events/:id"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <EventDetailPage />
           </RoleRoute>
         }
@@ -195,7 +195,7 @@ export function AppRoutes() {
       <Route
         path="/events/:id/edit"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
             <EventFormPage mode="edit" />
           </RoleRoute>
         }
@@ -203,7 +203,7 @@ export function AppRoutes() {
       <Route
         path="/events/:id/participants"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
             <EventParticipantsPage />
           </RoleRoute>
         }
@@ -276,7 +276,7 @@ export function AppRoutes() {
       <Route
         path="/report-court-issue"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <ReportCourtIssuePage />
           </RoleRoute>
         }
@@ -284,7 +284,7 @@ export function AppRoutes() {
       <Route
         path="/report-court-issue/success"
         element={
-          <RoleRoute allow={["ADMIN", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
             <CourtIssueReportSuccessPage />
           </RoleRoute>
         }

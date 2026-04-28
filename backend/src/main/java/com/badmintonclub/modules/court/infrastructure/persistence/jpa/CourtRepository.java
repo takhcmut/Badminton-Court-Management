@@ -155,6 +155,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             ) ir ON TRUE
 
             WHERE c.owner_user_id = :ownerId
+              AND c.deleted_at IS NULL
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
@@ -173,6 +174,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             SELECT COUNT(*)
             FROM app.courts c
             WHERE c.owner_user_id = :ownerId
+              AND c.deleted_at IS NULL
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))

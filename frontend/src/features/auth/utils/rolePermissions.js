@@ -35,11 +35,11 @@ export function canAccessClubWorkspace(userRoles = []) {
 export function getPrimaryRoleLabel(roles = []) {
   const normalized = normalizeRoles(roles);
 
-  if (normalized.includes("OWNER")) return "Owner / Chủ sân";
-  if (normalized.includes("ADMIN")) return "Admin / QT";
-  if (normalized.includes("STAFF")) return "Staff / Nhân viên";
-  if (normalized.includes("CLUB_LEADER")) return "Admin CLB / Manager CLB";
-  if (normalized.includes("CLUB_MEMBER")) return "Member CLB";
+  if (normalized.includes("OWNER")) return "Owner";
+  if (normalized.includes("ADMIN")) return "Admin";
+  if (normalized.includes("STAFF")) return "Staff";
+  if (normalized.includes("CLUB_LEADER")) return "Club Manager";
+  if (normalized.includes("CLUB_MEMBER")) return "Club Member";
   if (normalized.includes("GUEST_PLAYER")) return "Player / Guest";
 
   return normalized[0] || "User";

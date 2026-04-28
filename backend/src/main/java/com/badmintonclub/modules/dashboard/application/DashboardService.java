@@ -44,34 +44,51 @@ public class DashboardService {
     public Map<String, Object> getDashboard(LocalDate startDate, LocalDate endDate, UUID courtId, String role, String aggregation) {
         UUID userId = currentUserFacade.getCurrentUserId();
         boolean admin = hasRole("ROLE_ADMIN");
+        boolean owner = hasRole("ROLE_OWNER");
         boolean staff = hasRole("ROLE_STAFF");
         long ownedCourts = courtRepository.countByOwnerUserIdAndDeletedAtIsNull(userId);
         String requestedRole = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
         String trendAggregation = normalizeAggregation(aggregation);
+        String resolvedRole = resolveDashboardRole(requestedRole, admin, owner, staff, ownedCourts);
 
-        if ("OWNER".equals(requestedRole) && (admin || ownedCourts > 0)) {
+        if ("OWNER".equals(resolvedRole)) {
             return ownerDashboard(userId, startDate, endDate, courtId, trendAggregation);
         }
-        if ("ADMIN".equals(requestedRole) && admin) {
+        if ("ADMIN".equals(resolvedRole)) {
             return adminDashboard();
         }
-        if ("STAFF".equals(requestedRole) && (staff || admin)) {
-            return staffDashboard(userId);
-        }
-        if ("PLAYER".equals(requestedRole) || "USER".equals(requestedRole)) {
-            return userDashboard(userId);
-        }
-
-        if (ownedCourts > 0) {
-            return ownerDashboard(userId, startDate, endDate, courtId, trendAggregation);
-        }
-        if (admin) {
-            return adminDashboard();
-        }
-        if (staff) {
+        if ("STAFF".equals(resolvedRole)) {
             return staffDashboard(userId);
         }
         return userDashboard(userId);
+    }
+
+    String resolveDashboardRole(String requestedRole, boolean admin, boolean owner, boolean staff, long ownedCourts) {
+        if ("OWNER".equals(requestedRole) && (admin || owner || ownedCourts > 0)) {
+            return "OWNER";
+        }
+        if ("ADMIN".equals(requestedRole) && admin) {
+            return "ADMIN";
+        }
+        if ("STAFF".equals(requestedRole) && (staff || admin)) {
+            return "STAFF";
+        }
+        if ("PLAYER".equals(requestedRole) || "USER".equals(requestedRole)) {
+            return "USER";
+        }
+        if (admin) {
+            return "ADMIN";
+        }
+        if (owner) {
+            return "OWNER";
+        }
+        if (staff) {
+            return "STAFF";
+        }
+        if (ownedCourts > 0) {
+            return "OWNER";
+        }
+        return "USER";
     }
 
     private Map<String, Object> ownerDashboard(UUID userId, LocalDate startDate, LocalDate endDate, UUID courtId, String aggregation) {

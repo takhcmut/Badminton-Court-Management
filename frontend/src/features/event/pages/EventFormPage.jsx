@@ -5,6 +5,8 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getMyOwnerCourts } from "../../court/api/ownerCourtApi";
 import { getMyClubs } from "../../club/api/clubApi";
+import { useAuthSession } from "../../../shared/hooks/useAuthSession";
+import { normalizeRoles } from "../../auth/utils/rolePermissions";
 import { createEvent, getEventDetail, updateEvent } from "../api/eventApi";
 import styles from "./EventPages.module.css";
 import { fromDatetimeLocal, toDatetimeLocal } from "./eventViewUtils";
@@ -35,9 +37,17 @@ export function EventFormPage({ mode = "create" }) {
   const [currentParticipantCount, setCurrentParticipantCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [createAllowed, setCreateAllowed] = useState(isEdit ? true : null);
+  const { roles } = useAuthSession();
+  const normalizedRoles = useMemo(() => normalizeRoles(roles), [roles]);
+  const isSystemAdmin = normalizedRoles.includes("ADMIN");
 
   useEffect(() => {
     if (isEdit) return;
+    if (isSystemAdmin) {
+      setCreateAllowed(true);
+      setError("");
+      return;
+    }
 
     let ignore = false;
 
@@ -53,7 +63,7 @@ export function EventFormPage({ mode = "create" }) {
     return () => {
       ignore = true;
     };
-  }, [isEdit]);
+  }, [isEdit, isSystemAdmin]);
 
   useEffect(() => {
     getMyOwnerCourts({ size: 50 }).then((res) => {
