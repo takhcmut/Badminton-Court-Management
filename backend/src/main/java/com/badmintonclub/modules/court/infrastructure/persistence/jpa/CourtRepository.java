@@ -80,6 +80,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     COUNT(*)                   AS review_count
                 FROM app.court_reviews r
                 WHERE r.court_id = c.id
+                  AND r.status = 'published'
             ) rv ON TRUE
 
             LEFT JOIN LATERAL (
@@ -251,6 +252,7 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
                     COUNT(*)                   AS review_count
                 FROM app.court_reviews r
                 WHERE r.court_id = c.id
+                  AND r.status = 'published'
             ) rv ON TRUE
 
             LEFT JOIN LATERAL (
@@ -307,6 +309,11 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
 
             WHERE c.is_public = TRUE
               AND c.deleted_at IS NULL
+              AND (
+                    c.status <> 'INACTIVE'
+                    OR :adminCanViewInactive = TRUE
+                    OR (:viewerId IS NOT NULL AND c.owner_user_id = :viewerId)
+              )
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
@@ -339,6 +346,11 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
             ) prs ON TRUE
             WHERE c.is_public = TRUE
               AND c.deleted_at IS NULL
+              AND (
+                    c.status <> 'INACTIVE'
+                    OR :adminCanViewInactive = TRUE
+                    OR (:viewerId IS NOT NULL AND c.owner_user_id = :viewerId)
+              )
               AND (NULLIF(TRIM(:keyword), '') IS NULL OR (
                     LOWER(c.name) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
                     OR LOWER(c.address_line) LIKE LOWER(CONCAT('%', TRIM(:keyword), '%'))
@@ -354,6 +366,8 @@ public interface CourtRepository extends JpaRepository<Court, UUID>, CourtReposi
         nativeQuery = true
     )
     Page<PublicCourtDetailDto> findPublicCourtDetailsPaged(
+        @Param("viewerId") UUID viewerId,
+        @Param("adminCanViewInactive") boolean adminCanViewInactive,
         @Param("keyword") String keyword,
         @Param("city") String city,
         @Param("ward") String ward,

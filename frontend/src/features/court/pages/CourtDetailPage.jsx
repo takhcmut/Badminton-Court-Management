@@ -20,6 +20,7 @@ import { IconStar } from "../components/icons/IconStar";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { getCourtImageUrl } from "../../../shared/utils/media";
 import { buildReportCourtIssuePath } from "../../maintenance/utils/reportCourtIssueRouting";
+import { CourtReviewsSection } from "../../reviews/components/CourtReviewsSection";
 import { getCourtDetailLocationState } from "./courtDetailLocationState";
 import styles from "./CourtDetailPage.module.css";
 
@@ -1021,6 +1022,8 @@ export function CourtDetailPage() {
             </div>
           </aside>
         </div>
+
+        <CourtReviewsSection courtId={courtId} court={court} />
       </Container>
 
       <CourtFooter />

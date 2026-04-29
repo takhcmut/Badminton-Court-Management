@@ -13,6 +13,7 @@ import {
 } from "../api/profileApi";
 import { formatVnd } from "../../../shared/utils/formatters";
 import { getPrimaryRoleLabel } from "../../auth/utils/rolePermissions";
+import { MembershipLoyaltySection } from "../../loyalty/components/MembershipLoyaltySection";
 import styles from "./ProfilePage.module.css";
 
 function getInitials(name) {
@@ -280,6 +281,8 @@ export function ProfilePage() {
                 <div className={`${styles.statValue} ${styles.blueText}`}>{formatVnd(currentBalance)}</div>
               </article>
             </section>
+
+            <MembershipLoyaltySection profile={profile} bookings={bookings} events={myEvents} />
 
             <section className={styles.sectionCard}>
               <h2 className={styles.sectionTitle}>Recent Activity</h2>

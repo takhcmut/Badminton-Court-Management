@@ -1,0 +1,220 @@
+import { useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Images,
+  MessageCircle,
+  Pin,
+  PinOff,
+  Send,
+  ThumbsUp,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuthSession } from "../../../shared/hooks/useAuthSession";
+import { getCurrentUserId } from "../../auth/utils/authStorage";
+import { markReviewHelpful } from "../api/reviewApi";
+import { ReviewReplyComposer } from "./ReviewReplyComposer";
+import { ReviewReplyThread } from "./ReviewReplyThread";
+import { StarRating } from "./StarRating";
+import styles from "./ReviewModules.module.css";
+
+function getInitial(name) {
+  return String(name || "U").trim().charAt(0).toUpperCase();
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function ReviewCard({
+  review,
+  mode = "public",
+  onChanged,
+  onPin,
+  onVisibility,
+  onOwnerReply,
+}) {
+  const navigate = useNavigate();
+  const { loggedIn } = useAuthSession();
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [helpfulCount, setHelpfulCount] = useState(Number(review?.helpfulCount || 0));
+  const [ownerReplyText, setOwnerReplyText] = useState(review?.ownerReply?.message || "");
+  const [ownerReplyOpen, setOwnerReplyOpen] = useState(false);
+  const [busyAction, setBusyAction] = useState("");
+  const [message, setMessage] = useState("");
+
+  const isOwnerMode = mode === "owner";
+  const status = review?.status || "published";
+
+  const handleHelpful = async () => {
+    if (!loggedIn) {
+      navigate("/login");
+      return;
+    }
+
+    setHelpfulCount((current) => current + 1);
+    const result = await markReviewHelpful(review.id, getCurrentUserId());
+    if (result?.success) {
+      setHelpfulCount(Number(result.data?.helpfulCount || 0));
+      onChanged?.();
+      return;
+    }
+
+    setHelpfulCount(Number(review?.helpfulCount || 0));
+    setMessage(result?.message || "Unable to update helpful count.");
+  };
+
+  const runOwnerAction = async (key, action) => {
+    setBusyAction(key);
+    setMessage("");
+    const result = await action();
+    setBusyAction("");
+
+    if (!result?.success) {
+      setMessage(result?.message || "Action failed.");
+      return;
+    }
+
+    onChanged?.();
+  };
+
+  const handleOwnerReply = async () => {
+    await runOwnerAction("reply", () => onOwnerReply?.(review.id, ownerReplyText));
+    setOwnerReplyOpen(false);
+  };
+
+  return (
+    <article className={`${styles.reviewCard} ${review?.isPinned ? styles.reviewCardPinned : ""}`}>
+      {review?.isPinned ? <div className={styles.pinnedRibbon}>Top Review</div> : null}
+
+      <div className={styles.reviewTop}>
+        <div className={styles.inlineGroup}>
+          <span className={styles.avatar}>
+            {review?.userAvatarUrl ? <img src={review.userAvatarUrl} alt="" /> : getInitial(review?.userName)}
+          </span>
+          <div>
+            <div className={styles.reviewerName}>{review?.userName || "Player"}</div>
+            <div className={styles.reviewMeta}>
+              <span>{review?.courtName || "Court"}</span>
+              {review?.sessionMeta ? <span>{review.sessionMeta}</span> : null}
+              <span>{formatDate(review?.createdAt)}</span>
+            </div>
+          </div>
+        </div>
+
+        {isOwnerMode ? (
+          <div className={styles.managementActions}>
+            <span className={`${styles.statusBadge} ${status === "published" ? styles.statusPublished : styles.statusHidden}`}>
+              {status === "published" ? "Published" : "Hidden"}
+            </span>
+            {review?.isPinned ? <span className={styles.statusBadge}>Pinned</span> : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div style={{ marginTop: 12 }}>
+        <StarRating value={review?.rating} readOnly />
+      </div>
+
+      {review?.comment ? <p className={styles.reviewText}>{review.comment}</p> : null}
+
+      {Array.isArray(review?.tags) && review.tags.length ? (
+        <div className={styles.pillRow}>
+          {review.tags.map((tag) => (
+            <span className={styles.pill} key={tag}>{tag}</span>
+          ))}
+        </div>
+      ) : null}
+
+      {Array.isArray(review?.photoUrls) && review.photoUrls.length ? (
+        <div className={styles.photoList}>
+          {review.photoUrls.map((url) => (
+            <span className={styles.photoChip} key={url}>
+              <Images size={14} />
+              {url}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <ReviewReplyThread replies={review?.replies || []} ownerReply={review?.ownerReply} />
+
+      {!isOwnerMode ? (
+        <>
+          <div className={styles.reviewActions}>
+            <button type="button" className={styles.outlineButton} onClick={handleHelpful}>
+              <ThumbsUp size={16} />
+              Helpful ({helpfulCount})
+            </button>
+            <button type="button" className={styles.outlineButton} onClick={() => setReplyOpen((value) => !value)}>
+              <MessageCircle size={16} />
+              Reply ({review?.replyCount || 0})
+            </button>
+          </div>
+          {replyOpen ? <ReviewReplyComposer reviewId={review.id} onReply={onChanged} /> : null}
+        </>
+      ) : (
+        <>
+          <div className={styles.reviewActions}>
+            <button
+              type="button"
+              className={styles.outlineButton}
+              disabled={busyAction === "pin"}
+              onClick={() => runOwnerAction("pin", () => onPin?.(review.id))}
+            >
+              {review?.isPinned ? <PinOff size={16} /> : <Pin size={16} />}
+              {review?.isPinned ? "Unpin" : "Pin"}
+            </button>
+            <button
+              type="button"
+              className={styles.outlineButton}
+              disabled={busyAction === "visibility"}
+              onClick={() =>
+                runOwnerAction("visibility", () =>
+                  onVisibility?.(review.id, status === "published" ? "hidden" : "published")
+                )
+              }
+            >
+              {status === "published" ? <EyeOff size={16} /> : <Eye size={16} />}
+              {status === "published" ? "Hide" : "Unhide"}
+            </button>
+            <button type="button" className={styles.outlineButton} onClick={() => setOwnerReplyOpen((value) => !value)}>
+              <Send size={16} />
+              {review?.ownerReply ? "Edit reply" : "Reply"}
+            </button>
+          </div>
+
+          {ownerReplyOpen ? (
+            <div className={styles.composer}>
+              <textarea
+                className={styles.textarea}
+                value={ownerReplyText}
+                onChange={(event) => setOwnerReplyText(event.target.value)}
+                rows={3}
+                placeholder="Reply as club management..."
+              />
+              <div className={styles.formActions}>
+                <button type="button" className={styles.secondaryButton} onClick={() => setOwnerReplyOpen(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  disabled={busyAction === "reply" || !ownerReplyText.trim()}
+                  onClick={handleOwnerReply}
+                >
+                  {busyAction === "reply" ? "Saving..." : "Save reply"}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+
+      {message ? <div className={`${styles.alert} ${styles.alertInfo}`}>{message}</div> : null}
+    </article>
+  );
+}

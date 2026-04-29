@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
@@ -24,6 +25,7 @@ import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.response.CourtFilterOptionsResponse;
 import com.badmintonclub.common.response.CourtResponse;
 import com.badmintonclub.common.response.PagedResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.booking.domain.model.CourtCityDistrictWardProjection;
 import com.badmintonclub.modules.court.domain.model.OwnerCourtDetailDto;
 import com.badmintonclub.modules.court.domain.model.PublicCourtDetailDto;
@@ -44,6 +46,7 @@ public class CourtService {
     private final CourtPhotoRepositoryCustom photoRepo;
     private final CourtTimePolicy timePolicy;
     private final ObjectMapper objectMapper;
+    private final CurrentUserFacade currentUserFacade;
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
     private static final TypeReference<Map<String,Object>> MAP_TYPE = new TypeReference<>() {};
 
@@ -52,13 +55,15 @@ public class CourtService {
         CourtScheduleRepository scheduleRepo,
         CourtPhotoRepositoryCustom photoRepo,
         CourtTimePolicy timePolicy,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        CurrentUserFacade currentUserFacade
     ) {
         this.courtRepository = courtRepository;
         this.scheduleRepo = scheduleRepo;
         this.photoRepo = photoRepo;
         this.timePolicy = timePolicy;
         this.objectMapper = objectMapper;
+        this.currentUserFacade = currentUserFacade;
     }
 
     @Transactional
@@ -119,7 +124,10 @@ public class CourtService {
         BigDecimal maxRate,
         Pageable pageable
     ) {
+        UUID viewerId = currentUserFacade.getCurrentUserIdOrNull();
         Page<PublicCourtDetailDto> page = courtRepository.findPublicCourtDetailsPaged(
+            viewerId,
+            hasRole("ROLE_ADMIN"),
             trimToNull(keyword),
             trimToNull(city),
             trimToNull(ward),
@@ -323,5 +331,13 @@ public class CourtService {
                 "Invalid court status value: '" + raw + "'. Allowed: " + java.util.Arrays.toString(CourtStatus.values())
             );
         }
+    }
+
+    private boolean hasRole(String role) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
     }
 }
