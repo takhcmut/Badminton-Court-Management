@@ -24,9 +24,13 @@ import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepos
 import com.badmintonclub.modules.event.domain.model.EventRegistrationStatus;
 import com.badmintonclub.modules.event.domain.model.EventStatus;
 import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventEntity;
+import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventNotificationSubscriptionEntity;
 import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventRegistrationEntity;
+import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventNotificationSubscriptionRepository;
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRegistrationRepository;
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRepository;
+import com.badmintonclub.modules.notification.domain.NotificationMessage;
+import com.badmintonclub.modules.notification.provider.NotificationSender;
 import com.badmintonclub.modules.staff.infrastructure.persistence.jpa.CourtStaffAssignmentRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -38,10 +42,12 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final EventNotificationSubscriptionRepository notificationSubscriptionRepository;
     private final UserRepository userRepository;
     private final CourtRepository courtRepository;
     private final CourtStaffAssignmentRepository staffAssignmentRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final NotificationSender notificationSender;
 
     @Transactional(readOnly = true)
     public List<EventResponse> list(String tab, String keyword) {
@@ -110,6 +116,13 @@ public class EventService {
         validateRequest(request);
         validateCapacityAgainstParticipants(event.getId(), request.getCapacity());
 
+        int previousCapacity = event.getCapacity() == null ? 0 : event.getCapacity();
+        int previousRegistered = (int) registrationRepository.countByEvent_IdAndStatus(
+                event.getId(),
+                EventRegistrationStatus.REGISTERED
+        );
+        int previousSpotsLeft = Math.max(0, previousCapacity - previousRegistered);
+
         event.setTitle(request.getTitle().trim());
         event.setDescription(request.getDescription().trim());
         event.setEventType(normalize(request.getEventType(), "TOURNAMENT").toUpperCase(Locale.ROOT));
@@ -125,7 +138,11 @@ public class EventService {
         event.setVisibility(normalize(request.getVisibility(), "PUBLIC").toUpperCase(Locale.ROOT));
         event.setRulesNotes(blankToNull(request.getRulesNotes()));
 
-        return toResponse(eventRepository.save(event), userId, true);
+        EventEntity saved = eventRepository.save(event);
+        notifyEventChanged(saved, userId);
+        notifySlotAvailableIfNeeded(saved, userId, previousSpotsLeft, previousCapacity);
+
+        return toResponse(saved, userId, true);
     }
 
     public EventResponse cancel(UUID eventId) {
@@ -375,5 +392,71 @@ public class EventService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void notifyEventChanged(EventEntity event, UUID actorUserId) {
+        for (EventNotificationSubscriptionEntity subscription :
+                notificationSubscriptionRepository.findByEventIdAndSubscribedTrueAndEventChangesTrue(event.getId())) {
+            sendEventNotification(
+                    subscription,
+                    actorUserId,
+                    "Event updated",
+                    event.getTitle() + " has new event information.",
+                    "EVENT_UPDATED"
+            );
+        }
+    }
+
+    private void notifySlotAvailableIfNeeded(
+            EventEntity event,
+            UUID actorUserId,
+            int previousSpotsLeft,
+            int previousCapacity
+    ) {
+        int nextCapacity = event.getCapacity() == null ? 0 : event.getCapacity();
+        if (nextCapacity <= previousCapacity) {
+            return;
+        }
+        int registered = (int) registrationRepository.countByEvent_IdAndStatus(
+                event.getId(),
+                EventRegistrationStatus.REGISTERED
+        );
+        int nextSpotsLeft = Math.max(0, nextCapacity - registered);
+        if (previousSpotsLeft > 0 || nextSpotsLeft <= 0) {
+            return;
+        }
+
+        for (EventNotificationSubscriptionEntity subscription :
+                notificationSubscriptionRepository.findByEventIdAndSubscribedTrueAndSlotAvailableTrue(event.getId())) {
+            sendEventNotification(
+                    subscription,
+                    actorUserId,
+                    "Event slot available",
+                    event.getTitle() + " has a new slot available.",
+                    "EVENT_SLOT_AVAILABLE"
+            );
+        }
+    }
+
+    private void sendEventNotification(
+            EventNotificationSubscriptionEntity subscription,
+            UUID actorUserId,
+            String subject,
+            String content,
+            String sourceEventType
+    ) {
+        if (subscription.getUser() == null || subscription.getUser().getId().equals(actorUserId)) {
+            return;
+        }
+        notificationSender.send(NotificationMessage.builder()
+                .channel("IN_APP")
+                .recipient(subscription.getUser().getId().toString())
+                .subject(subject)
+                .content(content)
+                .type("event")
+                .actionUrl("/events/" + subscription.getEvent().getId())
+                .sourceEventType(sourceEventType)
+                .sourceAggregateId(subscription.getEvent().getId())
+                .build());
     }
 }

@@ -29,6 +29,7 @@ public class SettleCheckoutPayment {
     private final BookingItemRepository bookingItemRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final VnpayService vnpayService;
+    private final CheckoutRewardService checkoutRewardService;
 
     @Transactional
     public CheckoutSettlementResponse execute(UUID bookingItemId, long finalAmount, String clientIp) {
@@ -37,6 +38,7 @@ public class SettleCheckoutPayment {
 
         // Idempotent: if already settled, return completed result without error
         if (item.getStatus() == BookingStatus.COMPLETED) {
+            checkoutRewardService.grantCheckoutCompletedRewards(item);
             long prepaid = resolveCollectedAmount(item.getId());
             return CheckoutSettlementResponse.builder()
                     .finalAmount(finalAmount)
@@ -79,6 +81,7 @@ public class SettleCheckoutPayment {
             item.setPaymentStatus(PaymentStatus.PAID);
             item.setStatus(BookingStatus.COMPLETED);
             bookingItemRepository.save(item);
+            checkoutRewardService.grantCheckoutCompletedRewards(item);
 
             return CheckoutSettlementResponse.builder()
                     .finalAmount(finalAmount)
@@ -94,6 +97,7 @@ public class SettleCheckoutPayment {
             item.setPaymentStatus(PaymentStatus.PAID);
             item.setStatus(BookingStatus.COMPLETED);
             bookingItemRepository.save(item);
+            checkoutRewardService.grantCheckoutCompletedRewards(item);
 
             return CheckoutSettlementResponse.builder()
                     .finalAmount(finalAmount)

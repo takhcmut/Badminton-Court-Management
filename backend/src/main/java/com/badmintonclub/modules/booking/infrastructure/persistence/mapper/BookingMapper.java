@@ -32,6 +32,7 @@ public class BookingMapper {
                 .guestPhone(entity.getGuestPhone())
                 .note(entity.getNote())
                 .status(entity.getStatus() != null ? entity.getStatus().name() : null)
+                .totalPrice(entity.getTotalPrice())
                 .items(itemResponses)
                 .build();
     }

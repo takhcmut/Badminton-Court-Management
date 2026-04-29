@@ -40,7 +40,9 @@ export function ReviewCard({
   const navigate = useNavigate();
   const { loggedIn } = useAuthSession();
   const [replyOpen, setReplyOpen] = useState(false);
-  const [helpfulCount, setHelpfulCount] = useState(Number(review?.helpfulCount || 0));
+  const [helpfulCountOverride, setHelpfulCountOverride] = useState(null);
+  const [helpfulByCurrentUserOverride, setHelpfulByCurrentUserOverride] = useState(null);
+  const [helpfulPending, setHelpfulPending] = useState(false);
   const [ownerReplyText, setOwnerReplyText] = useState(review?.ownerReply?.message || "");
   const [ownerReplyOpen, setOwnerReplyOpen] = useState(false);
   const [busyAction, setBusyAction] = useState("");
@@ -48,22 +50,28 @@ export function ReviewCard({
 
   const isOwnerMode = mode === "owner";
   const status = review?.status || "published";
+  const helpfulCount = helpfulCountOverride ?? Number(review?.helpfulCount || 0);
+  const helpfulByCurrentUser = helpfulByCurrentUserOverride ?? Boolean(review?.helpfulByCurrentUser);
 
   const handleHelpful = async () => {
     if (!loggedIn) {
       navigate("/login");
       return;
     }
+    if (helpfulPending || helpfulByCurrentUser) return;
 
-    setHelpfulCount((current) => current + 1);
+    setHelpfulPending(true);
     const result = await markReviewHelpful(review.id, getCurrentUserId());
+    setHelpfulPending(false);
     if (result?.success) {
-      setHelpfulCount(Number(result.data?.helpfulCount || 0));
+      setHelpfulCountOverride(Number(result.data?.helpfulCount || 0));
+      setHelpfulByCurrentUserOverride(Boolean(result.data?.helpfulByCurrentUser));
       onChanged?.();
       return;
     }
 
-    setHelpfulCount(Number(review?.helpfulCount || 0));
+    setHelpfulCountOverride(null);
+    setHelpfulByCurrentUserOverride(null);
     setMessage(result?.message || "Unable to update helpful count.");
   };
 
@@ -145,9 +153,14 @@ export function ReviewCard({
       {!isOwnerMode ? (
         <>
           <div className={styles.reviewActions}>
-            <button type="button" className={styles.outlineButton} onClick={handleHelpful}>
+            <button
+              type="button"
+              className={styles.outlineButton}
+              onClick={handleHelpful}
+              disabled={helpfulPending || helpfulByCurrentUser}
+            >
               <ThumbsUp size={16} />
-              Helpful ({helpfulCount})
+              {helpfulPending ? "Saving..." : `Helpful (${helpfulCount})`}
             </button>
             <button type="button" className={styles.outlineButton} onClick={() => setReplyOpen((value) => !value)}>
               <MessageCircle size={16} />

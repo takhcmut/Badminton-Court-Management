@@ -4,6 +4,7 @@ import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventNo
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,4 +15,10 @@ public interface EventNotificationSubscriptionRepository
     Optional<EventNotificationSubscriptionEntity> findByEventIdAndUserId(UUID eventId, UUID userId);
 
     void deleteByEventIdAndUserId(UUID eventId, UUID userId);
+
+    @EntityGraph(attributePaths = {"event", "user"})
+    List<EventNotificationSubscriptionEntity> findByEventIdAndSubscribedTrueAndEventChangesTrue(UUID eventId);
+
+    @EntityGraph(attributePaths = {"event", "user"})
+    List<EventNotificationSubscriptionEntity> findByEventIdAndSubscribedTrueAndSlotAvailableTrue(UUID eventId);
 }

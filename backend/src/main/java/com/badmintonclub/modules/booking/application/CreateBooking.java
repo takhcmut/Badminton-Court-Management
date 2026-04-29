@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.booking.application;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,6 +34,7 @@ import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingP
 import com.badmintonclub.modules.booking.infrastructure.persistence.mapper.BookingMapper;
 import com.badmintonclub.modules.court.infrastructure.persistence.entity.Court;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
+import com.badmintonclub.modules.loyalty.application.MembershipService;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,7 @@ public class CreateBooking {
     private final BookingMapper bookingMapper;
     private final DomainEventBus domainEventBus;
     private final BookingBlockingService bookingBlockingService;
+    private final MembershipService membershipService;
 
     private static final Set<BookingStatus> ALLOWED_STATUSES = Set.of(
             BookingStatus.PENDING,
@@ -112,6 +115,8 @@ public class CreateBooking {
             );
         }
 
+        int discountPercent = user == null ? 0 : membershipService.getCourtBookingDiscountPercent(user.getId());
+
         BookingOrderEntity order = BookingOrderEntity.builder()
                 .bookedByUser(user)
                 .guestName(Boolean.TRUE.equals(req.getIsGuest()) ? req.getGuestName() : null)
@@ -120,7 +125,7 @@ public class CreateBooking {
                 .note(req.getNote())
                 .totalPrice(
                         acceptedItems.stream()
-                                .map(CreateBookingItemRequest::getPrice)
+                                .map(item -> applyDiscount(item.getPrice(), discountPercent))
                                 .filter(p -> p != null)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 )
@@ -131,7 +136,7 @@ public class CreateBooking {
                     .court(court)
                     .startTime(item.getStartTime())
                     .endTime(item.getEndTime())
-                    .price(item.getPrice())
+                    .price(applyDiscount(item.getPrice(), discountPercent))
                     .build();
 
             order.addItem(bookingItem);
@@ -257,6 +262,16 @@ public class CreateBooking {
                 );
             }
         }
+    }
+
+    private BigDecimal applyDiscount(BigDecimal price, int discountPercent) {
+        BigDecimal safePrice = price == null ? BigDecimal.ZERO : price;
+        if (discountPercent <= 0) {
+            return safePrice;
+        }
+        BigDecimal multiplier = BigDecimal.valueOf(100L - discountPercent)
+                .divide(BigDecimal.valueOf(100L), 4, RoundingMode.HALF_UP);
+        return safePrice.multiply(multiplier).setScale(0, RoundingMode.HALF_UP);
     }
 
     public record ConflictSlotDto(

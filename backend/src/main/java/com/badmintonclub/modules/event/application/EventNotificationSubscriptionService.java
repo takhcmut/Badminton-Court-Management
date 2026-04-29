@@ -55,14 +55,24 @@ public class EventNotificationSubscriptionService {
         subscription.setRegistrationOpens(defaultBoolean(request.registrationOpens(), false));
         subscription.setEventChanges(defaultBoolean(request.eventChanges(), true));
         subscription.setSlotAvailable(defaultBoolean(request.slotAvailable(), false));
+        subscription.setSubscribed(true);
 
         return toResponse(subscriptionRepository.save(subscription));
     }
 
-    public void deleteSubscription(UUID eventId) {
+    public EventNotificationSubscriptionResponse deleteSubscription(UUID eventId) {
         UUID userId = currentUserFacade.getCurrentUserId();
-        ensureEventExists(eventId);
-        subscriptionRepository.deleteByEventIdAndUserId(eventId, userId);
+        EventEntity event = ensureEventExists(eventId);
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
+        EventNotificationSubscriptionEntity subscription = subscriptionRepository
+                .findByEventIdAndUserId(eventId, userId)
+                .orElseGet(() -> EventNotificationSubscriptionEntity.builder()
+                        .event(event)
+                        .user(user)
+                        .build());
+        subscription.setSubscribed(false);
+        return toResponse(subscriptionRepository.save(subscription));
     }
 
     private EventEntity ensureEventExists(UUID eventId) {
@@ -74,6 +84,7 @@ public class EventNotificationSubscriptionService {
         return new EventNotificationSubscriptionResponse(
                 subscription.getId(),
                 subscription.getEvent().getId(),
+                subscription.getSubscribed(),
                 new EventNotificationOptionsResponse(
                         subscription.getOneDayBefore(),
                         subscription.getOneHourBefore(),

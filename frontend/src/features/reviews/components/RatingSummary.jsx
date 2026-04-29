@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import { StarRating } from "./StarRating";
+import { getRatingDistributionPercent } from "../utils/ratingDistribution";
 import styles from "./ReviewModules.module.css";
 
 export function RatingSummary({ summary }) {
@@ -21,7 +22,7 @@ export function RatingSummary({ summary }) {
       <div className={styles.distribution}>
         {[5, 4, 3, 2, 1].map((rating) => {
           const count = Number(distribution?.[rating] || 0);
-          const percent = total ? Math.round((count / total) * 100) : 0;
+          const percent = getRatingDistributionPercent(count, total);
 
           return (
             <div className={styles.distributionRow} key={rating}>

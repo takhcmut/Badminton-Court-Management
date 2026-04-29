@@ -45,7 +45,7 @@ export function EventNotificationSubscribe({ eventId, compact = false }) {
     };
   }, [eventId]);
 
-  const isSubscribed = Boolean(subscription);
+  const isSubscribed = Boolean(subscription?.subscribed);
   const buttonLabel = useMemo(() => {
     if (compact) return isSubscribed ? "Subscribed" : "Notify me";
     if (!isSubscribed) return "Notify me";
@@ -99,8 +99,8 @@ export function EventNotificationSubscribe({ eventId, compact = false }) {
       return;
     }
 
-    setSubscription(null);
-    setOptions(defaultEventNotificationOptions);
+    setSubscription(result.data || { subscribed: false, options });
+    setOptions(result.data?.options || options);
     setMessage("Event notifications turned off.");
   };
 

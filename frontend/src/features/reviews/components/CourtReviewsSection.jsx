@@ -34,6 +34,7 @@ export function CourtReviewsSection({ courtId, court }) {
   const { loggedIn } = useAuthSession();
   const [reviews, setReviews] = useState([]);
   const [summary, setSummary] = useState({ average: 0, total: 0, distribution: {} });
+  const [filteredTotal, setFilteredTotal] = useState(0);
   const [ratingFilter, setRatingFilter] = useState("");
   const [sort, setSort] = useState("relevant");
   const [limit, setLimit] = useState(3);
@@ -64,6 +65,7 @@ export function CourtReviewsSection({ courtId, court }) {
     if (result?.success) {
       setReviews(result.data.items || []);
       setSummary(result.data.summary || { average: 0, total: 0, distribution: {} });
+      setFilteredTotal(Number(result.data.total || 0));
     }
   }, [courtId, filters]);
 
@@ -74,6 +76,7 @@ export function CourtReviewsSection({ courtId, court }) {
       if (result?.success) {
         setReviews(result.data.items || []);
         setSummary(result.data.summary || { average: 0, total: 0, distribution: {} });
+        setFilteredTotal(Number(result.data.total || 0));
       }
     }, filters);
   }, [courtId, filters]);
@@ -103,7 +106,7 @@ export function CourtReviewsSection({ courtId, court }) {
     };
   }, [courtId, loggedIn, userId]);
 
-  const totalAvailable = Number(summary?.total || 0);
+  const totalAvailable = Number(filteredTotal || 0);
   const canLoadMore = reviews.length < totalAvailable;
   const canReview = loggedIn && Boolean(eligibleBooking);
 

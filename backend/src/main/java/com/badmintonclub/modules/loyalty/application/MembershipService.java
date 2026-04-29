@@ -23,6 +23,10 @@ import java.util.UUID;
 @Transactional
 public class MembershipService {
 
+    public static final int ACTIVE_PLAYER_BOOKING_DISCOUNT_PERCENT = 5;
+    public static final int PRO_PLAYER_BOOKING_DISCOUNT_PERCENT = 10;
+    public static final int COURT_LEGEND_BOOKING_DISCOUNT_PERCENT = 15;
+
     private static final List<MembershipTierResponse> TIERS = List.of(
             new MembershipTierResponse("Starter", 0, List.of("Basic booking access")),
             new MembershipTierResponse(
@@ -116,6 +120,21 @@ public class MembershipService {
         }
         recordXp(reviewAuthorId, "review_helpful_like", Math.min(2, 20 - existing),
                 "Received helpful likes on review", "review", reviewId);
+    }
+
+    @Transactional(readOnly = true)
+    public int getCourtBookingDiscountPercent(UUID userId) {
+        if (userId == null) {
+            return 0;
+        }
+        int totalXp = xpActivityRepository.sumXpByUserId(userId);
+        MembershipTierResponse currentTier = getMembershipProgress(totalXp).currentTier();
+        return switch (currentTier.tier()) {
+            case "Active Player" -> ACTIVE_PLAYER_BOOKING_DISCOUNT_PERCENT;
+            case "Pro Player" -> PRO_PLAYER_BOOKING_DISCOUNT_PERCENT;
+            case "Court Legend" -> COURT_LEGEND_BOOKING_DISCOUNT_PERCENT;
+            default -> 0;
+        };
     }
 
     private void recordXp(

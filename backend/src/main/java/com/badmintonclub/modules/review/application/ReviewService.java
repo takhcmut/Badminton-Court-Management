@@ -30,7 +30,6 @@ import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtRe
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtReviewRepository;
 import com.badmintonclub.modules.loyalty.application.MembershipService;
-import com.badmintonclub.modules.review.infrastructure.persistence.entity.ReviewHelpfulEntity;
 import com.badmintonclub.modules.review.infrastructure.persistence.entity.ReviewPhotoEntity;
 import com.badmintonclub.modules.review.infrastructure.persistence.entity.ReviewReplyEntity;
 import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewHelpfulRepository;
@@ -43,6 +42,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -60,6 +61,9 @@ public class ReviewService {
 
     private static final String PUBLISHED = "published";
     private static final String HIDDEN = "hidden";
+    private static final ZoneId DISPLAY_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter SESSION_DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("MMM d, yyyy, HH:mm").withLocale(Locale.US);
 
     private final CourtReviewRepository courtReviewRepository;
     private final ReviewReplyRepository reviewReplyRepository;
@@ -211,12 +215,8 @@ public class ReviewService {
         if (!PUBLISHED.equals(review.getStatus())) {
             throw new BadRequestException("REVIEW_HELPFUL_UNAVAILABLE", "Hidden reviews cannot be marked helpful");
         }
-        if (!reviewHelpfulRepository.existsByReviewIdAndUserId(reviewId, userId)) {
-            UserEntity user = findCurrentUser(userId);
-            reviewHelpfulRepository.save(ReviewHelpfulEntity.builder()
-                    .review(review)
-                    .user(user)
-                    .build());
+        int inserted = reviewHelpfulRepository.insertIfAbsent(UUID.randomUUID(), reviewId, userId);
+        if (inserted > 0) {
             if (review.getUser() != null && !review.getUser().getId().equals(userId)) {
                 membershipService.recordHelpfulXpCapped(review.getUser().getId(), review.getId());
             }
@@ -459,7 +459,14 @@ public class ReviewService {
         if (item == null) {
             return null;
         }
-        return item.getStartTime() + " - " + item.getEndTime();
+        return formatSessionTime(item.getStartTime()) + " - " + formatSessionTime(item.getEndTime());
+    }
+
+    private String formatSessionTime(OffsetDateTime value) {
+        if (value == null) {
+            return "";
+        }
+        return SESSION_DATE_FORMATTER.format(value.atZoneSameInstant(DISPLAY_ZONE));
     }
 
     private String displayName(UserEntity user) {
