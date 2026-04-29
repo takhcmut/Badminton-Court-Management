@@ -9,6 +9,7 @@ import {
   getEventDetail,
   joinEvent,
 } from "../api/eventApi";
+import { EventNotificationSubscribe } from "../components/EventNotificationSubscribe";
 import styles from "./EventPages.module.css";
 import { eventTypeLabel, formatEventDate, formatEventTime, statusLabel } from "./eventViewUtils";
 
@@ -181,6 +182,9 @@ export function EventDetailPage() {
               <div className={styles.statusRow}><span>Status</span><strong>{status}</strong></div>
               <div className={styles.statusRow}><span>Type</span><strong>{type}</strong></div>
               <div className={styles.statusRow}><span>Visibility</span><strong>{String(event.visibility || "public").toLowerCase()}</strong></div>
+            </div>
+            <div style={{ marginTop: 18 }}>
+              <EventNotificationSubscribe eventId={event.id} />
             </div>
           </aside>
         </div>

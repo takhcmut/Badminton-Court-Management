@@ -5,6 +5,7 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { formatVnd, formatVndCompact } from "../../../shared/utils/formatters";
 import { getDashboard } from "../api/dashboardApi";
+import { OwnerReviewManagement } from "../../reviews/components/OwnerReviewManagement";
 import styles from "./DashboardPage.module.css";
 
 const AGGREGATIONS = [
@@ -228,6 +229,8 @@ function OwnerDashboard({ data, filters, onFilter }) {
           </table>
         )}
       </section>
+
+      <OwnerReviewManagement />
     </>
   );
 }

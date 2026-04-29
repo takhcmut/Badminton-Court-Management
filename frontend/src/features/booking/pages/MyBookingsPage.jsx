@@ -22,6 +22,7 @@ import {
 } from "../api/bookingApi";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { BookingQrModal } from "../components/BookingQrModal";
+import { BookingReviewForm } from "../../reviews/components/BookingReviewForm";
 
 const bookingTabs = [
   { key: "ALL", label: "All Bookings" },
@@ -300,6 +301,7 @@ function MissingItemWarning() {
 
 function BookingCard({
   booking,
+  currentUserId,
   onCancel,
   onOpenQr,
   onPayDeposit,
@@ -322,6 +324,9 @@ function BookingCard({
     booking?.participationSource === "HOST_INVITED"
       ? "Cancel Participation"
       : "Cancel Request";
+  const canShowReviewForm =
+    actionState.hasItemContext &&
+    ["CHECKED_OUT", "COMPLETED"].includes(String(booking?.status || "").toUpperCase());
 
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -458,6 +463,24 @@ function BookingCard({
           processed after play.
         </div>
       )}
+
+      {canShowReviewForm ? (
+        <div className="mt-5">
+          <BookingReviewForm
+            bookingId={booking.bookingItemId}
+            courtId={booking.courtId || booking.venueId}
+            courtName={booking.venueName || booking.courtName}
+            session={{
+              courtName: booking.venueName || booking.courtName || "Court Booking",
+              startTime: booking.startTime,
+              endTime: booking.endTime,
+              locationName: booking.venueAddress || booking.courtAddress || booking.address,
+            }}
+            eligible={Boolean(currentUserId)}
+            isCheckoutComplete
+          />
+        </div>
+      ) : null}
 
       {!actionState.hasItemContext && <MissingItemWarning />}
 
@@ -942,6 +965,7 @@ export default function MyBookingsPage() {
                   <BookingCard
                     key={key}
                     booking={booking}
+                    currentUserId={currentUserId}
                     onCancel={handleCancel}
                     onOpenQr={handleOpenQr}
                     onPayDeposit={handlePayDeposit}

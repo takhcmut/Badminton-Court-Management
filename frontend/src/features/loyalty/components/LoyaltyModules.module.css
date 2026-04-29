@@ -1,0 +1,295 @@
+.loyalty,
+.loyalty * {
+  box-sizing: border-box;
+}
+
+.loyalty {
+  margin-top: 18px;
+  color: #0f172a;
+}
+
+.header {
+  margin-bottom: 18px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 850;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: #64748b;
+  line-height: 1.55;
+}
+
+.progressCard,
+.panel,
+.tierCard,
+.activityRow,
+.perkCard {
+  border: 1px solid #dbeafe;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.05);
+}
+
+.progressCard {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  background:
+    radial-gradient(circle at right top, rgba(52, 211, 153, 0.18), transparent 34%),
+    linear-gradient(135deg, #e8f0ff 0%, #eef6ff 62%, #f0fdf4 100%);
+}
+
+.badgeIcon {
+  width: 116px;
+  height: 116px;
+  border-radius: 999px;
+  border: 5px solid #fbbf24;
+  display: grid;
+  place-items: center;
+  color: #047857;
+  background: rgba(255, 255, 255, 0.82);
+  position: relative;
+}
+
+.tierBadge {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.progressTitle {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 850;
+}
+
+.progressText {
+  margin: 6px 0 14px;
+  color: #64748b;
+}
+
+.progressText strong {
+  color: #047857;
+}
+
+.progressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #334155;
+  font-weight: 750;
+}
+
+.xpHighlight {
+  color: #fbbf24;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #dbeafe;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #047857 0%, #34d399 100%);
+}
+
+.grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  padding: 20px;
+}
+
+.panelTitle {
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 850;
+}
+
+.perkGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.perkCard {
+  padding: 16px;
+  box-shadow: none;
+}
+
+.perkTitle {
+  margin: 0 0 10px;
+  font-weight: 850;
+}
+
+.perkList {
+  margin: 0;
+  padding-left: 18px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.activityList {
+  display: grid;
+  gap: 12px;
+}
+
+.activityRow {
+  padding: 13px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  box-shadow: none;
+}
+
+.activityIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #f0fdf4;
+  color: #047857;
+}
+
+.activityTitle {
+  font-weight: 750;
+}
+
+.activityDate {
+  color: #64748b;
+  font-size: 0.86rem;
+  margin-top: 3px;
+}
+
+.xpPill {
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #047857;
+  padding: 7px 10px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.path {
+  margin-top: 22px;
+}
+
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tierCard {
+  position: relative;
+  min-height: 190px;
+  padding: 18px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.04);
+}
+
+.tierCurrent {
+  border-color: #047857;
+  box-shadow: inset 0 0 0 1px #047857;
+  background: #eff6ff;
+}
+
+.tierCompleted {
+  background: #ffffff;
+}
+
+.tierLocked {
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.tierState {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: #64748b;
+}
+
+.currentFlag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-radius: 0 18px 0 12px;
+  background: #047857;
+  color: #ffffff;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.tierIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #e8f0ff;
+  color: #047857;
+  margin-bottom: 18px;
+}
+
+.tierName {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 850;
+}
+
+.tierRange {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 14px;
+}
+
+.tierPerk {
+  color: #334155;
+  line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+  .progressCard,
+  .grid,
+  .tierGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .badgeIcon {
+    width: 104px;
+    height: 104px;
+  }
+}

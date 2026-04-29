@@ -1,5 +1,6 @@
 import { CalendarDays, MapPin, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { EventNotificationSubscribe } from "../components/EventNotificationSubscribe";
 import styles from "./EventPages.module.css";
 import { eventTypeLabel, formatDateTime, statusLabel } from "./eventViewUtils";
 
@@ -10,7 +11,8 @@ export function EventCard({ event }) {
   const isCancelled = status.toLowerCase().includes("cancel");
 
   return (
-    <Link className={styles.eventCard} to={`/events/${event.id}`}>
+    <article className={styles.eventCard}>
+      <Link className={styles.eventCardLink} to={`/events/${event.id}`}>
       <div className={styles.eventBanner} />
       <div className={styles.eventCardBody}>
         <div className={styles.badges}>
@@ -31,14 +33,16 @@ export function EventCard({ event }) {
           <MapPin size={15} />
           <span>{event.location}</span>
         </div>
-        <div className={styles.cardFooter}>
-          <span className={styles.cardMeta}>
-            <Users size={15} />
-            {event.spotsLeft ?? 0} spots left
-          </span>
-          <span>{event.registeredCount ?? 0}/{event.capacity ?? 0}</span>
-        </div>
       </div>
-    </Link>
+      </Link>
+      <div className={styles.eventCardFooter}>
+        <span className={styles.cardMeta}>
+          <Users size={15} />
+          {event.spotsLeft ?? 0} spots left
+        </span>
+        <span>{event.registeredCount ?? 0}/{event.capacity ?? 0}</span>
+        <EventNotificationSubscribe eventId={event.id} compact />
+      </div>
+    </article>
   );
 }

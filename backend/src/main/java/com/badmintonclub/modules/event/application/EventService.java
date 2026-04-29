@@ -45,14 +45,14 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public List<EventResponse> list(String tab, String keyword) {
-        UUID userId = currentUserFacade.getCurrentUserId();
+        UUID userId = currentUserFacade.getCurrentUserIdOrNull();
         String normalizedTab = normalize(tab, "discover");
         String normalizedKeyword = normalizeKeyword(keyword);
-        boolean admin = hasRole("ROLE_ADMIN");
+        boolean admin = userId != null && hasRole("ROLE_ADMIN");
 
         List<EventEntity> events = switch (normalizedTab) {
-            case "my" -> eventRepository.findMyRegistrations(userId, normalizedKeyword);
-            case "managed" -> eventRepository.findManagedEvents(userId, admin, normalizedKeyword);
+            case "my" -> userId == null ? List.of() : eventRepository.findMyRegistrations(userId, normalizedKeyword);
+            case "managed" -> userId == null ? List.of() : eventRepository.findManagedEvents(userId, admin, normalizedKeyword);
             default -> eventRepository.findDiscoverEvents(
                     normalizedKeyword,
                     EventStatus.OPEN_REGISTRATION,
@@ -65,7 +65,7 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EventResponse getDetail(UUID eventId) {
-        UUID userId = currentUserFacade.getCurrentUserId();
+        UUID userId = currentUserFacade.getCurrentUserIdOrNull();
         EventEntity event = getEvent(eventId);
         return toResponse(event, userId, true);
     }
@@ -253,11 +253,11 @@ public class EventService {
     private EventResponse toResponse(EventEntity event, UUID userId, boolean includeParticipants) {
         long registered = registrationRepository.countByEvent_IdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
         long cancelled = registrationRepository.countCancelledByEventId(event.getId());
-        boolean registeredByMe = registrationRepository
+        boolean registeredByMe = userId != null && registrationRepository
                 .findByEvent_IdAndUser_IdAndStatus(event.getId(), userId, EventRegistrationStatus.REGISTERED)
                 .isPresent();
-        boolean owner = event.getOrganizer() != null && userId.equals(event.getOrganizer().getId());
-        boolean manage = canManage(event, userId);
+        boolean owner = userId != null && event.getOrganizer() != null && userId.equals(event.getOrganizer().getId());
+        boolean manage = userId != null && canManage(event, userId);
         int spotsLeft = Math.max(0, event.getCapacity() - (int) registered);
         boolean joinable = !registeredByMe
                 && spotsLeft > 0
@@ -317,6 +317,9 @@ public class EventService {
     }
 
     private boolean canManage(EventEntity event, UUID userId) {
+        if (userId == null) {
+            return false;
+        }
         if (hasRole("ROLE_ADMIN")) {
             return true;
         }

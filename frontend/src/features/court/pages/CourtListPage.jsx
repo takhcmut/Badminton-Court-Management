@@ -33,20 +33,10 @@ function buildPageItems(page, totalPages) {
   return items.filter((v, i) => items.indexOf(v) === i);
 }
 
-const STATUS_META = {
-  ACTIVE: { label: "Active", cls: "statusActive" },
-  INACTIVE: { label: "Inactive", cls: "statusInactive" },
-  MAINTENANCE: { label: "Maintenance", cls: "statusMaintenance" },
-};
-
-export function getStatusMeta(status) {
-  const key = String(status || "").toUpperCase();
-  return STATUS_META[key] || { label: key || "Unknown", cls: "statusUnknown" };
-}
-
 export function CourtListPage({ roles = [] }) {
   const navigate = useNavigate();
-  const canSeeInactive = roles.includes("ADMIN") || roles.includes("STAFF");
+  const canSeeInactive =
+    roles.includes("ADMIN") || roles.includes("OWNER") || roles.includes("STAFF");
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 300);
 
