@@ -20,6 +20,7 @@ function normalizeSubscription(subscription) {
   if (!subscription) return null;
   return {
     ...subscription,
+    subscribed: subscription.subscribed !== false,
     options: normalizeOptions(subscription.options),
   };
 }
@@ -65,10 +66,10 @@ export async function subscribeToEventNotifications(eventId, options = {}) {
 
 export async function unsubscribeFromEventNotifications(eventId) {
   try {
-    await http.delete(`/api/events/${eventId}/notification-subscription`);
+    const res = await http.delete(`/api/events/${eventId}/notification-subscription`);
     return {
       success: true,
-      data: null,
+      data: normalizeSubscription(unwrapDetails(res?.data)),
       message: "Event notifications removed.",
     };
   } catch (err) {

@@ -1,6 +1,7 @@
 package com.badmintonclub.common.response.booking;
 
 import java.util.List;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import lombok.Builder;
@@ -15,5 +16,6 @@ public class BookingOrderResponse {
     private String guestPhone;
     private String note;
     private String status;
+    private BigDecimal totalPrice;
     private List<BookingItemResponse> items;
 }

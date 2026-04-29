@@ -239,8 +239,8 @@ export default function BookingConfirmationPage() {
       bookingItemId,
       participationId: source?.participationId || null,
       court: source?.court || null,
-      items: source?.items || [],
-      totalPrice: source?.totalPrice || 0,
+      items: Array.isArray(order?.items) && order.items.length ? order.items : source?.items || [],
+      totalPrice: Number(order?.totalPrice ?? source?.totalPrice ?? 0),
       totalSelectedCount:
         source?.totalSelectedCount || (source?.items || []).length || 0,
       customer,

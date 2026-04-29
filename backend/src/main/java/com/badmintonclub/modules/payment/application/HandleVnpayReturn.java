@@ -37,6 +37,7 @@ public class HandleVnpayReturn {
     private final BookingParticipantRepository bookingParticipantRepository;
     private final DomainEventBus domainEventBus;
     private final PaymentCheckinEligibilityService paymentCheckinEligibilityService;
+    private final CheckoutRewardService checkoutRewardService;
 
     @Transactional
     public String execute(Map<String, String> params) {
@@ -144,6 +145,7 @@ public class HandleVnpayReturn {
         }
 
         recalculateBookingItemPaymentStatus(item);
+        checkoutRewardService.grantCourtPaymentReward(txn);
     }
 
     private void handleDepositFailure(PaymentTransactionEntity txn) {
@@ -250,6 +252,7 @@ public class HandleVnpayReturn {
         item.setPaymentStatus(PaymentStatus.PAID);
         item.setStatus(BookingStatus.COMPLETED);
         bookingItemRepository.save(item);
+        checkoutRewardService.grantCheckoutCompletedRewards(item);
     }
 
     private void handleFinalChargeFailure(PaymentTransactionEntity txn) {

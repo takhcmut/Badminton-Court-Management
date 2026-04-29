@@ -54,8 +54,11 @@ public class EventNotificationSubscriptionController {
     }
 
     @DeleteMapping
-    public ApiResponse<Void> unsubscribe(@PathVariable UUID eventId) {
-        subscriptionService.deleteSubscription(eventId);
-        return ApiResponse.of("EVENT_NOTIFICATION_SUBSCRIPTION_REMOVED", HttpStatus.OK, null);
+    public ApiResponse<EventNotificationSubscriptionResponse> unsubscribe(@PathVariable UUID eventId) {
+        return ApiResponse.of(
+                "EVENT_NOTIFICATION_SUBSCRIPTION_REMOVED",
+                HttpStatus.OK,
+                subscriptionService.deleteSubscription(eventId)
+        );
     }
 }
