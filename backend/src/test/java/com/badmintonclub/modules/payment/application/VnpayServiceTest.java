@@ -113,6 +113,18 @@ class VnpayServiceTest {
                 .hasMessageContaining("vnpay.tmn-code");
     }
 
+    @Test
+    void createPaymentUrl_ThrowsBadRequest_WhenAmountOutsideVnpayRange() {
+        VnpayService service = new VnpayService(validProperties());
+
+        assertThatThrownBy(() -> service.createPaymentUrl("TXN0", 0, "free booking", "127.0.0.1"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("between 5,000 VND and 1,000,000,000 VND");
+        assertThatThrownBy(() -> service.createPaymentUrl("TXN2", 1_000_000_001L, "too much", "127.0.0.1"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("between 5,000 VND and 1,000,000,000 VND");
+    }
+
     private VnpayProperties validProperties() {
         VnpayProperties props = new VnpayProperties();
         props.setTmnCode("R4BG0G12");

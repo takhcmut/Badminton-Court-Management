@@ -71,7 +71,7 @@ public class EventNotificationSubscriptionEntity {
 
     @Column(name = "subscribed", nullable = false)
     @Builder.Default
-    private Boolean subscribed = true;
+    private Boolean subscribed = false;
 
     @Column(name = "subscribed_at", nullable = false)
     private OffsetDateTime subscribedAt;
@@ -101,7 +101,7 @@ public class EventNotificationSubscriptionEntity {
             slotAvailable = false;
         }
         if (subscribed == null) {
-            subscribed = true;
+            subscribed = false;
         }
         if (subscribedAt == null) {
             subscribedAt = now;

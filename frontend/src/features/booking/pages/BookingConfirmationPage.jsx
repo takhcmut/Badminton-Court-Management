@@ -365,9 +365,31 @@ export default function BookingConfirmationPage() {
           paymentSource.participationId
         );
 
-        if (!paymentResult?.success || !paymentResult?.data?.paymentUrl) {
+        if (!paymentResult?.success) {
           setError(paymentResult?.message || "Unable to create VNPay payment.");
           setSubmitting(false);
+          return;
+        }
+
+        if (!paymentResult.data?.paymentUrl) {
+          const confirmation = createPendingConfirmation({
+            source: paymentSource,
+            customer,
+            paymentResult,
+            paymentStatus: "PAID",
+          });
+
+          sessionStorage.setItem(
+            BOOKING_CONFIRMATION_STORAGE_KEY,
+            serializeConfirmation(confirmation)
+          );
+
+          navigate("/booking-confirmed", {
+            replace: true,
+            state: {
+              bookingConfirmed: confirmation,
+            },
+          });
           return;
         }
 
@@ -398,9 +420,32 @@ export default function BookingConfirmationPage() {
           userId: currentUser?.id || null,
         });
 
-        if (!paymentResult?.success || !paymentResult?.data?.paymentUrl) {
+        if (!paymentResult?.success) {
           setError(paymentResult?.message || "Unable to create VNPay payment.");
           setSubmitting(false);
+          return;
+        }
+
+        if (!paymentResult.data?.paymentUrl) {
+          const confirmation = createPendingConfirmation({
+            source: paymentSource,
+            customer,
+            bookingItemId: paymentSource.bookingItemId,
+            paymentResult,
+            paymentStatus: "PAID",
+          });
+
+          sessionStorage.setItem(
+            BOOKING_CONFIRMATION_STORAGE_KEY,
+            serializeConfirmation(confirmation)
+          );
+
+          navigate("/booking-confirmed", {
+            replace: true,
+            state: {
+              bookingConfirmed: confirmation,
+            },
+          });
           return;
         }
 
@@ -466,13 +511,20 @@ export default function BookingConfirmationPage() {
           userId: currentUser?.id || null,
         });
 
-        if (!paymentResult?.success || !paymentResult?.data?.paymentUrl) {
+        if (!paymentResult?.success) {
+          setError(paymentResult?.message || "Unable to create payment.");
+          setSubmitting(false);
+          return;
+        }
+
+        if (!paymentResult.data?.paymentUrl) {
           const confirmation = createPendingConfirmation({
             source: paymentSource,
             customer,
             order: bookingResult.data,
             bookingItemId,
-            paymentStatus: "UNPAID",
+            paymentResult,
+            paymentStatus: "PAID",
           });
 
           sessionStorage.setItem(
@@ -713,7 +765,7 @@ export default function BookingConfirmationPage() {
 
             <div className={styles.summaryRow}>
               <span>Payment Method</span>
-              <strong>VNPay</strong>
+              <strong>{Number(displayedTotal || 0) <= 0 ? "Free booking" : "VNPay"}</strong>
             </div>
 
             <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
@@ -728,13 +780,12 @@ export default function BookingConfirmationPage() {
               disabled={submitting}
             >
               {submitting
-                ? "Redirecting to VNPay..."
-                : "Confirm and Continue to VNPay"}
+                ? Number(displayedTotal || 0) <= 0 ? "Confirming..." : "Redirecting to VNPay..."
+                : Number(displayedTotal || 0) <= 0 ? "Confirm booking" : "Confirm and Continue to VNPay"}
             </button>
 
             <p className={styles.summaryTerms}>
-              By continuing, you confirm the information above and agree to proceed
-              to VNPay.
+              By continuing, you confirm the information above and agree to proceed.
             </p>
 
             {(paymentSource.items || []).length > 1 ? (

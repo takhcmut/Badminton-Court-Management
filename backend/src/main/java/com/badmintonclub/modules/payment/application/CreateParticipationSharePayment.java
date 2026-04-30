@@ -16,7 +16,10 @@ import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.modules.booking.domain.dto.BookingInviteStatus;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingInviteEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
+import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingParticipantEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingInviteRepository;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
+import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingParticipantRepository;
 import com.badmintonclub.modules.payment.domain.model.PaymentProvider;
 import com.badmintonclub.modules.payment.domain.model.PaymentStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
@@ -31,8 +34,12 @@ import lombok.RequiredArgsConstructor;
 public class CreateParticipationSharePayment {
 
     private final BookingInviteRepository bookingInviteRepository;
+    private final BookingItemRepository bookingItemRepository;
+    private final BookingParticipantRepository bookingParticipantRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final VnpayService vnpayService;
+    private final PaymentCheckinEligibilityService paymentCheckinEligibilityService;
+    private final CheckoutRewardService checkoutRewardService;
 
     @Transactional
     public Map<String, Object> execute(UUID participationId, UUID currentUserId, String clientIp) {
@@ -70,6 +77,10 @@ public class CreateParticipationSharePayment {
         long shareAmount = resolveShareAmount(invite.getBookingItem());
 
         OffsetDateTime now = OffsetDateTime.now();
+
+        if (shareAmount == 0L) {
+            return completeZeroAmountShare(invite, now);
+        }
 
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, shareAmount)) {
             invite.setSharePaymentStatus(PaymentStatus.PENDING);
@@ -113,6 +124,74 @@ public class CreateParticipationSharePayment {
         bookingInviteRepository.save(invite);
 
         return buildResponse(invite, shareAmount, paymentUrl, txnRef);
+    }
+
+    private Map<String, Object> completeZeroAmountShare(BookingInviteEntity invite, OffsetDateTime now) {
+        String txnRef = "ZS" + System.currentTimeMillis();
+        PaymentTransactionEntity txn = PaymentTransactionEntity.builder()
+                .id(UUID.randomUUID())
+                .bookingItem(invite.getBookingItem())
+                .bookingInvite(invite)
+                .provider(PaymentProvider.VNPAY)
+                .transactionType(PaymentTransactionType.INVITE_SHARE)
+                .txnRef(txnRef)
+                .amount(0L)
+                .status(PaymentTransactionStatus.PAID)
+                .orderInfo("Zero-amount participation share for booking invite " + invite.getId())
+                .paidAt(now)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+
+        paymentTransactionRepository.save(txn);
+
+        invite.setSharePaymentStatus(PaymentStatus.PAID);
+        invite.setPaymentDueAt(null);
+        bookingInviteRepository.save(invite);
+        ensureParticipantRow(invite);
+        recalculateBookingItemPaymentStatus(invite.getBookingItem());
+        checkoutRewardService.grantCourtPaymentReward(txn);
+
+        return buildResponse(invite, 0L, null, txnRef);
+    }
+
+    private void ensureParticipantRow(BookingInviteEntity invite) {
+        bookingParticipantRepository
+                .findFirstByBookingItemIdAndUserIdOrderByCreatedAtDesc(
+                        invite.getBookingItem().getId(),
+                        invite.getInvitedUser().getId()
+                )
+                .ifPresentOrElse(existing -> {
+                    if (existing.getCancelledAt() == null) {
+                        return;
+                    }
+
+                    existing.setJoinedByInviteId(invite.getId());
+                    existing.setHost(false);
+                    existing.setCancelledAt(null);
+                    existing.setCancellationReason(null);
+                    bookingParticipantRepository.save(existing);
+                }, () -> bookingParticipantRepository.save(BookingParticipantEntity.builder()
+                        .bookingItem(invite.getBookingItem())
+                        .user(invite.getInvitedUser())
+                        .joinedByInviteId(invite.getId())
+                        .isHost(false)
+                        .cancelledAt(null)
+                        .cancellationReason(null)
+                        .build()));
+    }
+
+    private void recalculateBookingItemPaymentStatus(BookingItemEntity item) {
+        if (paymentCheckinEligibilityService.hasAnyUnpaidRequiredPayment(item.getId())) {
+            if (paymentCheckinEligibilityService.hasPaidDeposit(item.getId())) {
+                item.setPaymentStatus(PaymentStatus.PENDING);
+            } else {
+                item.setPaymentStatus(PaymentStatus.UNPAID);
+            }
+        } else {
+            item.setPaymentStatus(PaymentStatus.PAID);
+        }
+        bookingItemRepository.save(item);
     }
 
 

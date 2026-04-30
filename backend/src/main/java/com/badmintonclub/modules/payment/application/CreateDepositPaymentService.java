@@ -18,6 +18,7 @@ import com.badmintonclub.modules.booking.infrastructure.persistence.entity.Booki
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepresentativeRepository;
 import com.badmintonclub.modules.payment.domain.model.PaymentProvider;
+import com.badmintonclub.modules.payment.domain.model.PaymentStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
 import com.badmintonclub.modules.payment.infrastructure.persistence.entity.PaymentTransactionEntity;
@@ -36,6 +37,8 @@ public class CreateDepositPaymentService {
     private final BookingItemRepresentativeRepository bookingItemRepresentativeRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final VnpayService vnpayService;
+    private final PaymentCheckinEligibilityService paymentCheckinEligibilityService;
+    private final CheckoutRewardService checkoutRewardService;
 
     @Transactional
     public CreateDepositPaymentResponse execute(CreateDepositPaymentRequest request, String clientIp) {
@@ -72,6 +75,10 @@ public class CreateDepositPaymentService {
         long depositAmount = depositAmountDecimal.longValue();
 
         OffsetDateTime now = OffsetDateTime.now();
+
+        if (depositAmount == 0L) {
+            return completeZeroAmountDeposit(item, depositAmountDecimal, expiredAt, now);
+        }
 
         if (isRetryBlockedByPendingTransaction(existingPendingTxn, depositAmount)) {
             return CreateDepositPaymentResponse.builder()
@@ -114,6 +121,53 @@ public class CreateDepositPaymentService {
                 .bookingItemId(item.getId())
                 .depositAmount(depositAmountDecimal)
                 .paymentUrl(paymentUrl)
+                .txnRef(txnRef)
+                .expiredAt(expiredAt)
+                .build();
+    }
+
+    private CreateDepositPaymentResponse completeZeroAmountDeposit(
+            BookingItemEntity item,
+            BigDecimal depositAmountDecimal,
+            OffsetDateTime expiredAt,
+            OffsetDateTime now
+    ) {
+        String txnRef = "ZD" + System.currentTimeMillis();
+        PaymentTransactionEntity txn = PaymentTransactionEntity.builder()
+                .id(UUID.randomUUID())
+                .bookingItem(item)
+                .bookingInvite(null)
+                .provider(PaymentProvider.VNPAY)
+                .transactionType(PaymentTransactionType.DEPOSIT)
+                .txnRef(txnRef)
+                .amount(0L)
+                .status(PaymentTransactionStatus.PAID)
+                .orderInfo("Zero-amount deposit covered for booking item " + item.getId())
+                .paidAt(now)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+
+        paymentTransactionRepository.save(txn);
+
+        if (item.getStatus() == BookingStatus.PENDING) {
+            item.setStatus(BookingStatus.CONFIRMED);
+            if (item.getApprovedAt() == null) {
+                item.setApprovedAt(now);
+            }
+        }
+        if (paymentCheckinEligibilityService.hasAnyUnpaidRequiredPayment(item.getId())) {
+            item.setPaymentStatus(PaymentStatus.PENDING);
+        } else {
+            item.setPaymentStatus(PaymentStatus.PAID);
+        }
+        bookingItemRepository.save(item);
+        checkoutRewardService.grantCourtPaymentReward(txn);
+
+        return CreateDepositPaymentResponse.builder()
+                .bookingItemId(item.getId())
+                .depositAmount(depositAmountDecimal)
+                .paymentUrl(null)
                 .txnRef(txnRef)
                 .expiredAt(expiredAt)
                 .build();

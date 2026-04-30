@@ -48,9 +48,11 @@
 .mainNav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   min-width: 0;
   flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .mainNavLink,
@@ -70,6 +72,7 @@
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .mainNavLink:hover,
@@ -167,12 +170,14 @@
   align-items: center;
   gap: 14px;
   flex-shrink: 0;
+  min-width: max-content;
 }
 
 .roleTabs {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 0 0 auto;
 }
 
 .roleTab {
