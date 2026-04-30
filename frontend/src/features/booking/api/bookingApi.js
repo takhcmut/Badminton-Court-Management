@@ -295,6 +295,19 @@ export async function createCourtBooking(payload) {
 }
 
 /**
+ * POST /api/bookings/quote
+ */
+export async function quoteCourtBooking(payload) {
+  try {
+    const res = await http.post("/api/bookings/quote", payload);
+
+    return buildSuccess(res, "BOOKING_QUOTED");
+  } catch (err) {
+    return buildFailure(err, null);
+  }
+}
+
+/**
  * GET /api/booking-items/{bookingItemId}/session
  */
 export async function getBookingSessionDetails(bookingItemId) {

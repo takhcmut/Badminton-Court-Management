@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -15,6 +15,7 @@ import {
   createCourtBooking,
   createDepositPayment,
   createParticipationSharePaymentUrl,
+  quoteCourtBooking,
 } from "../api/bookingApi";
 import styles from "./BookingConfirmationPage.module.css";
 
@@ -138,6 +139,23 @@ function buildCustomerPayload(form, source) {
   };
 }
 
+function buildCourtBookingPayload(paymentSource, customer, currentUser) {
+  return {
+    courtId: paymentSource.court?.id,
+    bookedByUserId: paymentSource.bookingForm?.bookedByUserId || currentUser?.id || null,
+    isGuest: Boolean(paymentSource.bookingForm?.isGuest),
+    guestName: paymentSource.bookingForm?.isGuest ? customer.fullName : null,
+    guestPhone: paymentSource.bookingForm?.isGuest ? customer.phone : null,
+    note: customer.notes || null,
+    items: (paymentSource.items || []).map((item) => ({
+      startTime: item.startTime,
+      endTime: item.endTime,
+      note: item.note || "",
+      price: Number(item.price || 0),
+    })),
+  };
+}
+
 function getSummaryMeta(items = []) {
   if (!items.length) {
     return {
@@ -172,6 +190,7 @@ export default function BookingConfirmationPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
+  const currentUserId = currentUser?.id || null;
 
   const bookingDraft = location.state?.bookingDraft || null;
   const paymentIntent = location.state?.paymentIntent || null;
@@ -183,6 +202,8 @@ export default function BookingConfirmationPage() {
   const [form, setForm] = useState(() =>
     buildInitialForm(paymentSource, currentUser)
   );
+  const [bookingQuote, setBookingQuote] = useState(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -191,6 +212,28 @@ export default function BookingConfirmationPage() {
   }, [paymentSource]);
 
   const isCourtBookingFlow = paymentSource?.type === "COURT_BOOKING";
+  const priceSummary = useMemo(() => {
+    if (isCourtBookingFlow && bookingQuote) {
+      return {
+        originalTotal: Number(bookingQuote.originalTotal || 0),
+        discountPercent: Number(bookingQuote.discountPercent || 0),
+        discountAmount: Number(bookingQuote.discountAmount || 0),
+        discountedTotal: Number(bookingQuote.discountedTotal || 0),
+        depositAmount: Number(bookingQuote.depositAmount || 0),
+      };
+    }
+    const total = Number(paymentSource?.totalPrice || 0);
+    return {
+      originalTotal: total,
+      discountPercent: 0,
+      discountAmount: 0,
+      discountedTotal: total,
+      depositAmount: isCourtBookingFlow ? Math.round(total * 0.5) : 0,
+    };
+  }, [bookingQuote, isCourtBookingFlow, paymentSource?.totalPrice]);
+  const displayedTotal = isCourtBookingFlow
+    ? priceSummary.depositAmount
+    : Number(paymentSource?.totalPrice || 0);
   const pageTitle = isCourtBookingFlow
     ? "Booking Confirmation"
     : "Payment Confirmation";
@@ -204,6 +247,42 @@ export default function BookingConfirmationPage() {
       [field]: value,
     }));
   };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadQuote() {
+      if (!isCourtBookingFlow || !paymentSource) {
+        setBookingQuote(null);
+        return;
+      }
+
+      setQuoteLoading(true);
+      const quoteCustomer = {
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        paymentMethod: "ONLINE_PAYMENT",
+        notes: form.notes.trim(),
+        isGuest: Boolean(paymentSource?.bookingForm?.isGuest),
+      };
+      const payload = buildCourtBookingPayload(
+        paymentSource,
+        quoteCustomer,
+        { id: currentUserId }
+      );
+      const result = await quoteCourtBooking(payload);
+      if (!cancelled) {
+        setBookingQuote(result?.success ? result.data : null);
+        setQuoteLoading(false);
+      }
+    }
+
+    loadQuote();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, form.email, form.fullName, form.notes, form.phone, isCourtBookingFlow, paymentSource]);
 
   const handleBack = () => {
     if (paymentSource?.returnTo) {
@@ -342,20 +421,7 @@ export default function BookingConfirmationPage() {
       }
 
       if (paymentSource.type === "COURT_BOOKING") {
-        const payload = {
-          courtId: paymentSource.court?.id,
-          bookedByUserId: paymentSource.bookingForm?.bookedByUserId || null,
-          isGuest: Boolean(paymentSource.bookingForm?.isGuest),
-          guestName: paymentSource.bookingForm?.isGuest ? customer.fullName : null,
-          guestPhone: paymentSource.bookingForm?.isGuest ? customer.phone : null,
-          note: customer.notes || null,
-          items: (paymentSource.items || []).map((item) => ({
-            startTime: item.startTime,
-            endTime: item.endTime,
-            note: item.note || "",
-            price: Number(item.price || 0),
-          })),
-        };
+        const payload = buildCourtBookingPayload(paymentSource, customer, currentUser);
 
         const bookingResult = await createCourtBooking(payload);
 
@@ -622,8 +688,28 @@ export default function BookingConfirmationPage() {
 
             <div className={styles.summaryRow}>
               <span>Amount</span>
-              <strong>{formatPrice(paymentSource.totalPrice)}</strong>
+              <strong>{quoteLoading ? "Calculating..." : formatPrice(priceSummary.originalTotal)}</strong>
             </div>
+
+            {isCourtBookingFlow && priceSummary.discountAmount > 0 ? (
+              <div className={`${styles.summaryRow} ${styles.discountRow}`}>
+                <span>Member discount ({priceSummary.discountPercent}%)</span>
+                <strong>-{formatPrice(priceSummary.discountAmount)}</strong>
+              </div>
+            ) : null}
+
+            {isCourtBookingFlow ? (
+              <div className={styles.summaryRow}>
+                <span>Deposit due (50%)</span>
+                <strong>{formatPrice(priceSummary.depositAmount)}</strong>
+              </div>
+            ) : null}
+
+            {isCourtBookingFlow ? (
+              <div className={styles.summaryNote}>
+                Deposit is calculated after eligible member discounts.
+              </div>
+            ) : null}
 
             <div className={styles.summaryRow}>
               <span>Payment Method</span>
@@ -631,8 +717,8 @@ export default function BookingConfirmationPage() {
             </div>
 
             <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
-              <span>Total</span>
-              <strong>{formatPrice(paymentSource.totalPrice)}</strong>
+              <span>{isCourtBookingFlow ? "Payable now" : "Total"}</span>
+              <strong>{quoteLoading ? "Calculating..." : formatPrice(displayedTotal)}</strong>
             </div>
 
             <button

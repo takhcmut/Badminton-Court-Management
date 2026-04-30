@@ -1,0 +1,155 @@
+package com.badmintonclub.modules.membership.application;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.badmintonclub.common.exception.ForbiddenException;
+import com.badmintonclub.common.exception.NotFoundException;
+import com.badmintonclub.common.request.membership.CreateMembershipPackageRequest;
+import com.badmintonclub.common.response.membership.MembershipPackageResponse;
+import com.badmintonclub.common.response.membership.MembershipSubscriptionResponse;
+import com.badmintonclub.modules.auth.application.CurrentUserFacade;
+import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
+import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.modules.membership.domain.MembershipSubscriptionStatus;
+import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipPackageEntity;
+import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipSubscriptionEntity;
+import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipPackageRepository;
+import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class MembershipPackageService {
+
+    private final MembershipPackageRepository packageRepository;
+    private final MembershipSubscriptionRepository subscriptionRepository;
+    private final UserRepository userRepository;
+    private final CurrentUserFacade currentUserFacade;
+
+    @Transactional(readOnly = true)
+    public List<MembershipPackageResponse> listAvailablePackages() {
+        return packageRepository.findByActiveTrueOrderByCreatedAtDesc()
+                .stream()
+                .map(this::toPackageResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembershipPackageResponse> listOwnerPackages() {
+        UUID ownerId = currentUserFacade.getCurrentUserId();
+        assertOwnerOrAdmin();
+        return packageRepository.findByOwner_IdOrderByCreatedAtDesc(ownerId)
+                .stream()
+                .map(this::toPackageResponse)
+                .toList();
+    }
+
+    public MembershipPackageResponse createPackage(CreateMembershipPackageRequest request) {
+        UUID ownerId = currentUserFacade.getCurrentUserId();
+        assertOwnerOrAdmin();
+        UserEntity owner = userRepository.findById(ownerId)
+                .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
+        MembershipPackageEntity saved = packageRepository.save(MembershipPackageEntity.builder()
+                .owner(owner)
+                .name(request.name().trim())
+                .description(blankToNull(request.description()))
+                .price(request.price())
+                .durationDays(request.durationDays())
+                .discountPercent(request.discountPercent())
+                .active(true)
+                .build());
+        return toPackageResponse(saved);
+    }
+
+    public MembershipSubscriptionResponse subscribe(UUID packageId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        MembershipPackageEntity membershipPackage = packageRepository.findById(packageId)
+                .filter(pkg -> Boolean.TRUE.equals(pkg.getActive()))
+                .orElseThrow(() -> new NotFoundException("MEMBERSHIP_PACKAGE_NOT_FOUND", "Membership package was not found"));
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
+        OffsetDateTime now = OffsetDateTime.now();
+
+        MembershipSubscriptionEntity existing = subscriptionRepository
+                .findFirstByUser_IdAndMembershipPackage_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                        userId,
+                        packageId,
+                        MembershipSubscriptionStatus.ACTIVE,
+                        now
+                )
+                .orElse(null);
+        if (existing != null) {
+            return toSubscriptionResponse(existing);
+        }
+
+        MembershipSubscriptionEntity saved = subscriptionRepository.save(MembershipSubscriptionEntity.builder()
+                .membershipPackage(membershipPackage)
+                .user(user)
+                .status(MembershipSubscriptionStatus.ACTIVE)
+                .startsAt(now)
+                .expiresAt(now.plusDays(membershipPackage.getDurationDays()))
+                .build());
+        return toSubscriptionResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembershipSubscriptionResponse> listMySubscriptions() {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        return subscriptionRepository.findByUser_IdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(this::toSubscriptionResponse)
+                .toList();
+    }
+
+    private void assertOwnerOrAdmin() {
+        if (!hasRole("ROLE_OWNER") && !hasRole("ROLE_ADMIN")) {
+            throw new ForbiddenException("MEMBERSHIP_OWNER_FORBIDDEN", "Only owners can manage membership packages");
+        }
+    }
+
+    private boolean hasRole(String role) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
+    }
+
+    private MembershipPackageResponse toPackageResponse(MembershipPackageEntity entity) {
+        return MembershipPackageResponse.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .durationDays(entity.getDurationDays())
+                .discountPercent(entity.getDiscountPercent())
+                .active(entity.getActive())
+                .createdAt(entity.getCreatedAt())
+                .build();
+    }
+
+    private MembershipSubscriptionResponse toSubscriptionResponse(MembershipSubscriptionEntity entity) {
+        MembershipPackageEntity membershipPackage = entity.getMembershipPackage();
+        return MembershipSubscriptionResponse.builder()
+                .id(entity.getId())
+                .packageId(membershipPackage.getId())
+                .packageName(membershipPackage.getName())
+                .discountPercent(membershipPackage.getDiscountPercent())
+                .status(entity.getStatus().name())
+                .startsAt(entity.getStartsAt())
+                .expiresAt(entity.getExpiresAt())
+                .build();
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

@@ -50,6 +50,7 @@ public class CheckoutRewardService {
 
         List<BookingParticipantEntity> participants =
                 participantRepository.findByBookingItemIdAndCancelledAtIsNull(item.getId());
+        boolean hostRewardRecorded = false;
         for (BookingParticipantEntity participant : participants) {
             if (participant.getUser() == null) {
                 continue;
@@ -63,6 +64,7 @@ public class CheckoutRewardService {
                         "booking_item",
                         item.getId()
                 );
+                hostRewardRecorded = true;
             } else {
                 membershipService.recordXpIfAbsent(
                         participant.getUser().getId(),
@@ -73,6 +75,19 @@ public class CheckoutRewardService {
                         participant.getId()
                 );
             }
+        }
+
+        if (!hostRewardRecorded
+                && item.getBookingOrder() != null
+                && item.getBookingOrder().getBookedByUser() != null) {
+            membershipService.recordXpIfAbsent(
+                    item.getBookingOrder().getBookedByUser().getId(),
+                    "host_checkout_completed",
+                    30,
+                    "Hosted booking checkout completed",
+                    "booking_item",
+                    item.getId()
+            );
         }
 
         for (BookingInviteEntity invite : completedPaidInvites(item.getId())) {

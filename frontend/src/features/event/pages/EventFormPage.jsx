@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getMyOwnerCourts } from "../../court/api/ownerCourtApi";
-import { getMyClubs } from "../../club/api/clubApi";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { normalizeRoles } from "../../auth/utils/rolePermissions";
 import { createEvent, getEventDetail, updateEvent } from "../api/eventApi";
@@ -36,34 +35,19 @@ export function EventFormPage({ mode = "create" }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [currentParticipantCount, setCurrentParticipantCount] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [createAllowed, setCreateAllowed] = useState(isEdit ? true : null);
   const { roles } = useAuthSession();
   const normalizedRoles = useMemo(() => normalizeRoles(roles), [roles]);
   const isSystemAdmin = normalizedRoles.includes("ADMIN");
-
-  useEffect(() => {
-    if (isEdit) return;
-    if (isSystemAdmin) {
-      setCreateAllowed(true);
-      setError("");
-      return;
-    }
-
-    let ignore = false;
-
-    getMyClubs().then((res) => {
-      if (ignore) return;
-      const allowed = Boolean(res.success && (res.data?.managedClubs || []).length);
-      setCreateAllowed(allowed);
-      if (!allowed) {
-        setError("You do not have permission to create events");
-      }
-    });
-
-    return () => {
-      ignore = true;
-    };
-  }, [isEdit, isSystemAdmin]);
+  const isStaffOnly = normalizedRoles.includes("STAFF") && !isSystemAdmin;
+  const canSelectManagedCourt = isSystemAdmin || courts.length > 0;
+  const canCreateClubEvent = isSystemAdmin || normalizedRoles.includes("CLUB_LEADER");
+  const createAllowed = isEdit || !isStaffOnly;
+  const formOrganizerType = useMemo(() => {
+    if (isEdit) return form.organizerType;
+    if (form.organizerType === "COURT" && !canSelectManagedCourt) return "USER";
+    if (form.organizerType === "CLUB" && !canCreateClubEvent) return "USER";
+    return form.organizerType;
+  }, [canCreateClubEvent, canSelectManagedCourt, form.organizerType, isEdit]);
 
   useEffect(() => {
     getMyOwnerCourts({ size: 50 }).then((res) => {
@@ -146,6 +130,7 @@ export function EventFormPage({ mode = "create" }) {
 
     const payload = {
       ...form,
+      organizerType: formOrganizerType,
       courtId: form.courtId || null,
       capacity,
       startDatetime: fromDatetimeLocal(form.startDatetime),
@@ -177,7 +162,9 @@ export function EventFormPage({ mode = "create" }) {
         <p className={styles.subtitle}>{subtitle}</p>
 
         <form className={styles.formPanel} onSubmit={submit}>
-          {error ? <p className={styles.error}>{error}</p> : null}
+          {error || (!createAllowed && !isEdit) ? (
+            <p className={styles.error}>{error || "You do not have permission to create events"}</p>
+          ) : null}
 
           <label className={styles.field}>
             <span className={styles.label}>Event Title <span className={styles.required}>*</span></span>
@@ -203,9 +190,9 @@ export function EventFormPage({ mode = "create" }) {
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Organizer Type</span>
-              <select className={styles.select} value={form.organizerType} onChange={(e) => setField("organizerType", e.target.value)}>
-                <option value="COURT">Court</option>
-                <option value="CLUB">Club</option>
+              <select className={styles.select} value={formOrganizerType} onChange={(e) => setField("organizerType", e.target.value)}>
+                {canSelectManagedCourt || isEdit ? <option value="COURT">Court</option> : null}
+                {canCreateClubEvent || isEdit ? <option value="CLUB">Club</option> : null}
                 <option value="USER">User</option>
               </select>
               {fieldErrors.organizerType ? <span className={styles.fieldError}>{fieldErrors.organizerType}</span> : null}
@@ -220,6 +207,11 @@ export function EventFormPage({ mode = "create" }) {
                 <option key={court.id} value={court.id}>{court.name}</option>
               ))}
             </select>
+            {!canSelectManagedCourt ? (
+              <span className={styles.smallMeta}>
+                Court selection is available only for courts you own or manage. Use Location for player-created events.
+              </span>
+            ) : null}
             {fieldErrors.courtId ? <span className={styles.fieldError}>{fieldErrors.courtId}</span> : null}
           </label>
 

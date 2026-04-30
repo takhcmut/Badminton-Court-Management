@@ -54,6 +54,12 @@ public class EventRegistrationEntity {
     @Column(name = "cancelled_at")
     private OffsetDateTime cancelledAt;
 
+    @Column(name = "checked_in_at")
+    private OffsetDateTime checkedInAt;
+
+    @Column(name = "checked_in_by")
+    private UUID checkedInBy;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 

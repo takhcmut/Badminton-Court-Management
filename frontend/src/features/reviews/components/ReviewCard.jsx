@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Eye,
   EyeOff,
@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { markReviewHelpful } from "../api/reviewApi";
+import { formatReviewSessionMeta } from "../utils/reviewFormatting";
 import { ReviewReplyComposer } from "./ReviewReplyComposer";
 import { ReviewReplyThread } from "./ReviewReplyThread";
 import { StarRating } from "./StarRating";
@@ -47,6 +48,7 @@ export function ReviewCard({
   const [ownerReplyOpen, setOwnerReplyOpen] = useState(false);
   const [busyAction, setBusyAction] = useState("");
   const [message, setMessage] = useState("");
+  const helpfulLockRef = useRef(false);
 
   const isOwnerMode = mode === "owner";
   const status = review?.status || "published";
@@ -58,11 +60,17 @@ export function ReviewCard({
       navigate("/login");
       return;
     }
-    if (helpfulPending || helpfulByCurrentUser) return;
+    if (helpfulLockRef.current || helpfulPending || helpfulByCurrentUser) return;
 
+    helpfulLockRef.current = true;
     setHelpfulPending(true);
-    const result = await markReviewHelpful(review.id, getCurrentUserId());
-    setHelpfulPending(false);
+    let result;
+    try {
+      result = await markReviewHelpful(review.id, getCurrentUserId());
+    } finally {
+      helpfulLockRef.current = false;
+      setHelpfulPending(false);
+    }
     if (result?.success) {
       setHelpfulCountOverride(Number(result.data?.helpfulCount || 0));
       setHelpfulByCurrentUserOverride(Boolean(result.data?.helpfulByCurrentUser));
@@ -107,7 +115,7 @@ export function ReviewCard({
             <div className={styles.reviewerName}>{review?.userName || "Player"}</div>
             <div className={styles.reviewMeta}>
               <span>{review?.courtName || "Court"}</span>
-              {review?.sessionMeta ? <span>{review.sessionMeta}</span> : null}
+              {review?.sessionMeta ? <span>{formatReviewSessionMeta(review.sessionMeta)}</span> : null}
               <span>{formatDate(review?.createdAt)}</span>
             </div>
           </div>
@@ -158,6 +166,7 @@ export function ReviewCard({
               className={styles.outlineButton}
               onClick={handleHelpful}
               disabled={helpfulPending || helpfulByCurrentUser}
+              aria-pressed={helpfulByCurrentUser}
             >
               <ThumbsUp size={16} />
               {helpfulPending ? "Saving..." : `Helpful (${helpfulCount})`}

@@ -17,6 +17,12 @@ public interface UserNotificationRepository extends JpaRepository<UserNotificati
 
     long countByRecipientUserIdAndReadAtIsNull(UUID recipientUserId);
 
+    boolean existsByRecipientUserIdAndSourceEventTypeAndSourceAggregateId(
+            UUID recipientUserId,
+            String sourceEventType,
+            UUID sourceAggregateId
+    );
+
     @Modifying
     @Query("""
         update UserNotificationEntity notification

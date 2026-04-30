@@ -444,47 +444,77 @@
 
 .summaryCard {
   padding: 20px;
+  border-radius: 8px;
+  box-shadow: none;
+  background: #ffffff;
 }
 
-.summaryScore {
-  display: flex;
+.ratingSummaryLayout {
+  display: grid;
+  grid-template-columns: minmax(96px, 128px) minmax(0, 1fr);
+  gap: 22px;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+}
+
+.ratingOverview {
+  display: grid;
+  gap: 8px;
+  align-content: start;
 }
 
 .average {
-  font-size: 3rem;
-  font-weight: 900;
+  font-size: 3.35rem;
+  font-weight: 500;
   color: #0f172a;
-  line-height: 1;
+  line-height: 0.95;
+  letter-spacing: 0;
+}
+
+.ratingCount {
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.35;
 }
 
 .distribution {
   display: grid;
-  gap: 10px;
+  gap: 7px;
 }
 
 .distributionRow {
   display: grid;
-  grid-template-columns: 54px minmax(0, 1fr) 34px;
+  grid-template-columns: 18px minmax(0, 1fr) 32px;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   color: #334155;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.ratingNumber {
+  color: #475569;
+  text-align: right;
 }
 
 .barTrack {
-  height: 10px;
+  display: block;
+  height: 8px;
   border-radius: 999px;
-  background: #e5edff;
+  background: #e5e7eb;
   overflow: hidden;
 }
 
 .barFill {
+  display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #fbbf24, #16a34a);
+  background: #0f9d58;
+}
+
+.ratingBarCount {
+  color: #0f172a;
+  font-size: 0.82rem;
+  text-align: right;
 }
 
 .notice {
@@ -750,6 +780,15 @@
 
   .detailRatingRow {
     grid-template-columns: 1fr;
+  }
+
+  .ratingSummaryLayout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .ratingOverview {
+    justify-items: start;
   }
 
   .primaryButton,

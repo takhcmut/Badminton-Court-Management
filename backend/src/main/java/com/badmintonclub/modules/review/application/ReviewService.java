@@ -37,6 +37,7 @@ import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewPho
 import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewReplyRepository;
 import com.badmintonclub.modules.staff.infrastructure.persistence.jpa.CourtStaffAssignmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -215,7 +216,12 @@ public class ReviewService {
         if (!PUBLISHED.equals(review.getStatus())) {
             throw new BadRequestException("REVIEW_HELPFUL_UNAVAILABLE", "Hidden reviews cannot be marked helpful");
         }
-        int inserted = reviewHelpfulRepository.insertIfAbsent(UUID.randomUUID(), reviewId, userId);
+        int inserted = 0;
+        try {
+            inserted = reviewHelpfulRepository.insertIfAbsent(UUID.randomUUID(), reviewId, userId);
+        } catch (DataIntegrityViolationException ignored) {
+            // The review/user unique constraint is the final idempotency guard for rapid duplicate clicks.
+        }
         if (inserted > 0) {
             if (review.getUser() != null && !review.getUser().getId().equals(userId)) {
                 membershipService.recordHelpfulXpCapped(review.getUser().getId(), review.getId());

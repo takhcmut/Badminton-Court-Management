@@ -11,8 +11,8 @@ import {
 import styles from "./EventNotificationSubscribe.module.css";
 
 const OPTION_LABELS = {
-  oneDayBefore: "Reminder 1 day before",
-  oneHourBefore: "Reminder 1 hour before",
+  oneDayBefore: "Reminder 1 day before event start",
+  oneHourBefore: "Reminder 1 hour before event start",
   registrationOpens: "When registration opens",
   eventChanges: "When event changes",
   slotAvailable: "When a slot becomes available",

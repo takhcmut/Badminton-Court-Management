@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
+import com.badmintonclub.common.request.event.EventNotificationSubscriptionRequest;
 import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventEntity;
 import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventNotificationSubscriptionEntity;
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventNotificationSubscriptionRepository;
@@ -75,6 +76,43 @@ class EventNotificationSubscriptionServiceTest {
         assertThat(saved.getSubscribed()).isFalse();
         assertThat(saved.getOneDayBefore()).isFalse();
         assertThat(saved.getOneHourBefore()).isFalse();
+        assertThat(saved.getEventChanges()).isFalse();
+        assertThat(saved.getSlotAvailable()).isFalse();
+    }
+
+    @Test
+    @DisplayName("saving disabled notification options does not merge defaults back on")
+    void saveSubscription_PreservesExplicitFalseOptions() {
+        UUID eventId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        EventEntity event = EventEntity.builder().id(eventId).build();
+        EventNotificationSubscriptionEntity existing = EventNotificationSubscriptionEntity.builder()
+                .id(UUID.randomUUID())
+                .event(event)
+                .user(UserEntity.builder().id(userId).build())
+                .oneDayBefore(true)
+                .oneHourBefore(true)
+                .eventChanges(true)
+                .slotAvailable(true)
+                .subscribed(true)
+                .build();
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(subscriptionRepository.findByEventIdAndUserId(eventId, userId)).thenReturn(Optional.of(existing));
+        when(subscriptionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveSubscription(eventId, new EventNotificationSubscriptionRequest(false, false, false, false, false));
+
+        ArgumentCaptor<EventNotificationSubscriptionEntity> captor =
+                ArgumentCaptor.forClass(EventNotificationSubscriptionEntity.class);
+        verify(subscriptionRepository).save(captor.capture());
+        EventNotificationSubscriptionEntity saved = captor.getValue();
+        assertThat(saved.getSubscribed()).isTrue();
+        assertThat(saved.getOneDayBefore()).isFalse();
+        assertThat(saved.getOneHourBefore()).isFalse();
+        assertThat(saved.getRegistrationOpens()).isFalse();
         assertThat(saved.getEventChanges()).isFalse();
         assertThat(saved.getSlotAvailable()).isFalse();
     }
