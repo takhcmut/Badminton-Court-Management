@@ -28,6 +28,7 @@ import com.badmintonclub.common.request.booking.CreateBookingRequest;
 import com.badmintonclub.common.response.booking.BookingItemResponse;
 import com.badmintonclub.common.response.booking.BookingOrderResponse;
 import com.badmintonclub.modules.booking.application.CreateBooking;
+import com.badmintonclub.modules.booking.application.QuoteBookingPrice;
 import com.fasterxml.jackson.databind.ObjectMapper;
 @WebMvcTest(BookingController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -43,6 +44,9 @@ class BookingControllerTest {
     private MockMvc mockMvc;
     @MockBean
     private CreateBooking createBooking;
+
+    @MockBean
+    private QuoteBookingPrice quoteBookingPrice;
 
     // @MockBean
     // private EmailEvent emailService;

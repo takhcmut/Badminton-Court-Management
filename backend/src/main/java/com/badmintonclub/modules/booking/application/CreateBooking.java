@@ -97,7 +97,7 @@ public class CreateBooking {
                 ALLOWED_STATUSES
         );
 
-        List<BookingItemEntity> blockingItems = bookingBlockingService.filterBlocking(existingItems);
+        List<BookingItemEntity> blockingItems = new ArrayList<>(bookingBlockingService.filterBlocking(existingItems));
 
         blockingItems.sort(Comparator
                 .comparing(BookingItemEntity::getStartTime)

@@ -108,4 +108,26 @@ class CheckoutRewardServiceTest {
         verify(membershipService).recordXpIfAbsent(hostId, "friend_invite_checkout", 30,
                 "Invited a player who completed checkout", "booking_invite", inviteId);
     }
+
+    @Test
+    @DisplayName("completed checkout grants host reward from booking owner when legacy participant row is missing")
+    void grantCheckoutCompletedRewards_UsesBookingOwnerAsHostFallback() {
+        UUID itemId = UUID.randomUUID();
+        UUID hostId = UUID.randomUUID();
+        BookingItemEntity item = BookingItemEntity.builder()
+                .id(itemId)
+                .bookingOrder(BookingOrderEntity.builder()
+                        .bookedByUser(UserEntity.builder().id(hostId).build())
+                        .build())
+                .build();
+
+        when(participantRepository.findByBookingItemIdAndCancelledAtIsNull(itemId)).thenReturn(List.of());
+        when(inviteRepository.findByBookingItemIdAndStatusInAndCancelledAtIsNull(itemId, List.of(BookingInviteStatus.ACCEPTED)))
+                .thenReturn(List.of());
+
+        checkoutRewardService.grantCheckoutCompletedRewards(item);
+
+        verify(membershipService).recordXpIfAbsent(hostId, "host_checkout_completed", 30,
+                "Hosted booking checkout completed", "booking_item", itemId);
+    }
 }

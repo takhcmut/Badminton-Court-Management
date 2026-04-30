@@ -37,6 +37,8 @@ import { EventsListPage } from "../../features/event/pages/EventsListPage";
 import { EventDetailPage } from "../../features/event/pages/EventDetailPage";
 import { EventFormPage } from "../../features/event/pages/EventFormPage";
 import { EventParticipantsPage } from "../../features/event/pages/EventParticipantsPage";
+import { MembershipPackagesPage } from "../../features/membership/pages/MembershipPackagesPage";
+import { OwnerMembershipPackagesPage } from "../../features/membership/pages/OwnerMembershipPackagesPage";
 
 function StaffBlockedRoute({ children, requireLogin = false }) {
   const { loggedIn, roles } = useAuthSession();
@@ -205,6 +207,22 @@ export function AppRoutes() {
         element={
           <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "CLUB_LEADER", "CLUB_MEMBER", "GUEST_PLAYER"]}>
             <EventParticipantsPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/membership-packages"
+        element={
+          <RoleRoute allow={["ADMIN", "OWNER", "STAFF", "GUEST_PLAYER", "CLUB_LEADER", "CLUB_MEMBER"]}>
+            <MembershipPackagesPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/owner/membership-packages"
+        element={
+          <RoleRoute allow={["ADMIN", "OWNER"]}>
+            <OwnerMembershipPackagesPage />
           </RoleRoute>
         }
       />

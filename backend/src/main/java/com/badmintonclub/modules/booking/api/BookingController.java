@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.badmintonclub.common.request.booking.CreateBookingRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.booking.BookingOrderResponse;
+import com.badmintonclub.common.response.booking.BookingQuoteResponse;
 import com.badmintonclub.modules.booking.application.CreateBooking;
+import com.badmintonclub.modules.booking.application.QuoteBookingPrice;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class BookingController {
 
     private final CreateBooking createBooking;
+    private final QuoteBookingPrice quoteBookingPrice;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingOrderResponse>> createBooking(
@@ -36,6 +39,21 @@ public class BookingController {
                 .build();
 
         return ResponseEntity.status(HttpStatus.CREATED).body(apiResponse);
+    }
+
+    @PostMapping("/quote")
+    public ResponseEntity<ApiResponse<BookingQuoteResponse>> quoteBooking(
+            @Valid @RequestBody CreateBookingRequest request
+    ) {
+        BookingQuoteResponse response = quoteBookingPrice.execute(request);
+
+        ApiResponse<BookingQuoteResponse> apiResponse = ApiResponse.<BookingQuoteResponse>builder()
+                .code("BOOKING_QUOTED")
+                .status(HttpStatus.OK)
+                .details(response)
+                .build();
+
+        return ResponseEntity.ok(apiResponse);
     }
 
     @GetMapping("/test-email")

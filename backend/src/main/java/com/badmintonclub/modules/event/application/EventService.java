@@ -29,6 +29,7 @@ import com.badmintonclub.modules.event.infrastructure.persistence.entity.EventRe
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventNotificationSubscriptionRepository;
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRegistrationRepository;
 import com.badmintonclub.modules.event.infrastructure.persistence.jpa.EventRepository;
+import com.badmintonclub.modules.loyalty.application.MembershipService;
 import com.badmintonclub.modules.notification.domain.NotificationMessage;
 import com.badmintonclub.modules.notification.provider.NotificationSender;
 import com.badmintonclub.modules.staff.infrastructure.persistence.jpa.CourtStaffAssignmentRepository;
@@ -48,6 +49,7 @@ public class EventService {
     private final CourtStaffAssignmentRepository staffAssignmentRepository;
     private final CurrentUserFacade currentUserFacade;
     private final NotificationSender notificationSender;
+    private final MembershipService membershipService;
 
     @Transactional(readOnly = true)
     public List<EventResponse> list(String tab, String keyword) {
@@ -80,7 +82,7 @@ public class EventService {
         UUID userId = currentUserFacade.getCurrentUserId();
         UserEntity organizer = userRepository.findById(userId)
                 .orElseThrow(() -> new ForbiddenException("USER_NOT_FOUND", "Current user was not found"));
-        Court court = resolveAllowedCourt(request.getCourtId(), userId, true);
+        Court court = resolveAllowedCourt(request, userId, true);
         validateRequest(request);
 
         EventEntity event = EventEntity.builder()
@@ -112,16 +114,15 @@ public class EventService {
         if (!canManage(event, userId)) {
             throw new ForbiddenException("EVENT_FORBIDDEN", "You do not have permission to edit this event");
         }
-        Court court = resolveAllowedCourt(request.getCourtId(), userId, false);
+        Court court = resolveAllowedCourt(request, userId, false);
         validateRequest(request);
         validateCapacityAgainstParticipants(event.getId(), request.getCapacity());
 
-        int previousCapacity = event.getCapacity() == null ? 0 : event.getCapacity();
         int previousRegistered = (int) registrationRepository.countByEvent_IdAndStatus(
                 event.getId(),
                 EventRegistrationStatus.REGISTERED
         );
-        int previousSpotsLeft = Math.max(0, previousCapacity - previousRegistered);
+        int previousSpotsLeft = spotsLeft(event, previousRegistered);
 
         event.setTitle(request.getTitle().trim());
         event.setDescription(request.getDescription().trim());
@@ -140,7 +141,7 @@ public class EventService {
 
         EventEntity saved = eventRepository.save(event);
         notifyEventChanged(saved, userId);
-        notifySlotAvailableIfNeeded(saved, userId, previousSpotsLeft, previousCapacity);
+        notifySlotAvailableIfNeeded(saved, userId, previousSpotsLeft);
 
         return toResponse(saved, userId, true);
     }
@@ -180,9 +181,16 @@ public class EventService {
         EventRegistrationEntity registration = registrationRepository
                 .findByEvent_IdAndUser_IdAndStatus(eventId, userId, EventRegistrationStatus.REGISTERED)
                 .orElseThrow(() -> new NotFoundException("EVENT_REGISTRATION_NOT_FOUND", "Registration was not found"));
+        EventEntity event = registration.getEvent();
+        int previousRegistered = (int) registrationRepository.countByEvent_IdAndStatus(
+                eventId,
+                EventRegistrationStatus.REGISTERED
+        );
+        int previousSpotsLeft = spotsLeft(event, previousRegistered);
         registration.setStatus(EventRegistrationStatus.CANCELLED);
         registration.setCancelledAt(OffsetDateTime.now());
         registrationRepository.save(registration);
+        notifySlotAvailableIfNeeded(event, userId, previousSpotsLeft);
         return getDetail(eventId);
     }
 
@@ -197,9 +205,45 @@ public class EventService {
         if (!registration.getEvent().getId().equals(eventId)) {
             throw new BadRequestException("EVENT_REGISTRATION_MISMATCH", "Registration does not belong to this event");
         }
+        int previousRegistered = (int) registrationRepository.countByEvent_IdAndStatus(
+                eventId,
+                EventRegistrationStatus.REGISTERED
+        );
+        int previousSpotsLeft = spotsLeft(event, previousRegistered);
         registration.setStatus(EventRegistrationStatus.CANCELLED);
         registration.setCancelledAt(OffsetDateTime.now());
         registrationRepository.save(registration);
+        notifySlotAvailableIfNeeded(event, userId, previousSpotsLeft);
+        return toResponse(event, userId, true);
+    }
+
+    public EventResponse checkInParticipant(UUID eventId, UUID registrationId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        EventEntity event = getEvent(eventId);
+        if (!canManage(event, userId)) {
+            throw new ForbiddenException("EVENT_FORBIDDEN", "You do not have permission to check in participants");
+        }
+        EventRegistrationEntity registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new NotFoundException("EVENT_REGISTRATION_NOT_FOUND", "Registration was not found"));
+        if (!registration.getEvent().getId().equals(eventId)) {
+            throw new BadRequestException("EVENT_REGISTRATION_MISMATCH", "Registration does not belong to this event");
+        }
+        if (registration.getStatus() != EventRegistrationStatus.REGISTERED) {
+            throw new BadRequestException("EVENT_REGISTRATION_NOT_ACTIVE", "Only registered participants can check in");
+        }
+        if (registration.getCheckedInAt() == null) {
+            registration.setCheckedInAt(OffsetDateTime.now());
+            registration.setCheckedInBy(userId);
+            registrationRepository.save(registration);
+        }
+        membershipService.recordXpIfAbsent(
+                registration.getUser().getId(),
+                "event_checkin",
+                35,
+                "Joined club event",
+                "event_registration",
+                registration.getId()
+        );
         return toResponse(event, userId, true);
     }
 
@@ -244,11 +288,16 @@ public class EventService {
         }
     }
 
-    private Court resolveAllowedCourt(UUID courtId, UUID userId, boolean requireCreatePermission) {
+    private Court resolveAllowedCourt(EventUpsertRequest request, UUID userId, boolean requireCreatePermission) {
+        UUID courtId = request.getCourtId();
+        String organizerType = normalize(request.getOrganizerType(), "COURT").toUpperCase(Locale.ROOT);
         boolean admin = hasRole("ROLE_ADMIN");
         boolean clubManager = hasRole("ROLE_CLUB_LEADER");
 
         if (courtId == null) {
+            if (requireCreatePermission && "USER".equals(organizerType)) {
+                return null;
+            }
             if (requireCreatePermission && !(admin || clubManager)) {
                 throw new ForbiddenException("EVENT_CREATE_FORBIDDEN", "You do not have permission to create events");
             }
@@ -329,6 +378,7 @@ public class EventService {
                     .email(user.getEmail())
                     .initials(initials(name))
                     .registeredAt(registration.getRegisteredAt())
+                    .checkedInAt(registration.getCheckedInAt())
                     .build();
         }).toList();
     }
@@ -410,18 +460,13 @@ public class EventService {
     private void notifySlotAvailableIfNeeded(
             EventEntity event,
             UUID actorUserId,
-            int previousSpotsLeft,
-            int previousCapacity
+            int previousSpotsLeft
     ) {
-        int nextCapacity = event.getCapacity() == null ? 0 : event.getCapacity();
-        if (nextCapacity <= previousCapacity) {
-            return;
-        }
         int registered = (int) registrationRepository.countByEvent_IdAndStatus(
                 event.getId(),
                 EventRegistrationStatus.REGISTERED
         );
-        int nextSpotsLeft = Math.max(0, nextCapacity - registered);
+        int nextSpotsLeft = spotsLeft(event, registered);
         if (previousSpotsLeft > 0 || nextSpotsLeft <= 0) {
             return;
         }
@@ -458,5 +503,10 @@ public class EventService {
                 .sourceEventType(sourceEventType)
                 .sourceAggregateId(subscription.getEvent().getId())
                 .build());
+    }
+
+    private int spotsLeft(EventEntity event, int registered) {
+        int capacity = event == null || event.getCapacity() == null ? 0 : event.getCapacity();
+        return Math.max(0, capacity - registered);
     }
 }

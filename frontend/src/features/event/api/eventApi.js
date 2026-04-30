@@ -88,3 +88,12 @@ export async function removeParticipant(eventId, registrationId) {
     return fail(err, null);
   }
 }
+
+export async function checkInParticipant(eventId, registrationId) {
+  try {
+    const res = await http.post(`/api/events/${eventId}/participants/${registrationId}/check-in`);
+    return ok(unwrapDetails(res?.data));
+  } catch (err) {
+    return fail(err, null);
+  }
+}

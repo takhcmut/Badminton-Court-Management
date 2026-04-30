@@ -11,12 +11,15 @@ import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEnti
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
 import com.badmintonclub.modules.loyalty.infrastructure.persistence.entity.XpActivityEntity;
 import com.badmintonclub.modules.loyalty.infrastructure.persistence.jpa.XpActivityRepository;
+import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import java.time.OffsetDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -60,6 +63,7 @@ public class MembershipService {
     private final XpActivityRepository xpActivityRepository;
     private final UserRepository userRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final MembershipSubscriptionRepository membershipSubscriptionRepository;
 
     @Transactional(readOnly = true)
     public MembershipResponse getMyMembership() {
@@ -105,7 +109,11 @@ public class MembershipService {
         )) {
             return;
         }
-        recordXp(userId, type, xp, description, sourceEntityType, sourceEntityId);
+        try {
+            recordXp(userId, type, xp, description, sourceEntityType, sourceEntityId);
+        } catch (DataIntegrityViolationException ignored) {
+            // A matching XP source row already exists; reward recording is intentionally idempotent.
+        }
     }
 
     public void recordHelpfulXpCapped(UUID reviewAuthorId, UUID reviewId) {
@@ -129,12 +137,14 @@ public class MembershipService {
         }
         int totalXp = xpActivityRepository.sumXpByUserId(userId);
         MembershipTierResponse currentTier = getMembershipProgress(totalXp).currentTier();
-        return switch (currentTier.tier()) {
+        int tierDiscount = switch (currentTier.tier()) {
             case "Active Player" -> ACTIVE_PLAYER_BOOKING_DISCOUNT_PERCENT;
             case "Pro Player" -> PRO_PLAYER_BOOKING_DISCOUNT_PERCENT;
             case "Court Legend" -> COURT_LEGEND_BOOKING_DISCOUNT_PERCENT;
             default -> 0;
         };
+        Integer packageDiscount = membershipSubscriptionRepository.findMaxActiveDiscountPercent(userId, OffsetDateTime.now());
+        return Math.max(tierDiscount, packageDiscount == null ? 0 : packageDiscount);
     }
 
     private void recordXp(

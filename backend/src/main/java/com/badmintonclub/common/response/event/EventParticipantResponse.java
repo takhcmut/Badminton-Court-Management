@@ -15,4 +15,5 @@ public class EventParticipantResponse {
     private String email;
     private String initials;
     private OffsetDateTime registeredAt;
+    private OffsetDateTime checkedInAt;
 }

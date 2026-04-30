@@ -8,6 +8,7 @@ import {
   listCourtReviews,
   subscribeToCourtReviews,
 } from "../api/reviewApi";
+import { canLoadMoreReviews } from "../utils/reviewPagination";
 import { BookingReviewForm } from "./BookingReviewForm";
 import { RatingSummary } from "./RatingSummary";
 import { ReviewCard } from "./ReviewCard";
@@ -107,7 +108,7 @@ export function CourtReviewsSection({ courtId, court }) {
   }, [courtId, loggedIn, userId]);
 
   const totalAvailable = Number(filteredTotal || 0);
-  const canLoadMore = reviews.length < totalAvailable;
+  const canLoadMore = canLoadMoreReviews(reviews, totalAvailable);
   const canReview = loggedIn && Boolean(eligibleBooking);
 
   return (

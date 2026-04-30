@@ -86,4 +86,16 @@ public class EventController {
                 eventService.removeParticipant(eventId, registrationId)
         );
     }
+
+    @PostMapping("/{eventId}/participants/{registrationId}/check-in")
+    public ApiResponse<EventResponse> checkInParticipant(
+            @PathVariable UUID eventId,
+            @PathVariable UUID registrationId
+    ) {
+        return ApiResponse.of(
+                "EVENT_PARTICIPANT_CHECKED_IN",
+                HttpStatus.OK,
+                eventService.checkInParticipant(eventId, registrationId)
+        );
+    }
 }

@@ -52,6 +52,7 @@ const CLUB_DROPDOWN_ITEMS = [
 const OWNER_MANAGE_ITEMS = [
   { key: "courts", label: "My courts", path: "/owner/courts" },
   { key: "schedule", label: "Schedule", path: "/owner/courts/schedule" },
+  { key: "memberships", label: "Memberships", path: "/owner/membership-packages" },
   { key: "reports", label: "Issue Reports", path: "/owner/reports" },
 ];
 
@@ -59,6 +60,7 @@ const MAIN_NAV_ITEMS = [
   { key: "dashboard", label: "Dashboard", path: "/dashboard" },
   { key: "courts", label: "Courts", path: "/courts" },
   { key: "events", label: "Event", path: "/events" },
+  { key: "membership", label: "Membership", path: "/membership-packages" },
   { key: "bookings", label: "My Bookings", path: "/my-bookings" },
   { key: "players", label: "Find Players", path: "/find-players" },
   { key: "clubs", label: "Clubs", path: "/clubs", children: CLUB_DROPDOWN_ITEMS },
@@ -138,6 +140,10 @@ function inferNavSection(pathname) {
     return "events";
   }
 
+  if (pathname.startsWith("/membership-packages")) {
+    return "membership";
+  }
+
   if (pathname.startsWith("/dashboard")) {
     return "dashboard";
   }
@@ -156,7 +162,7 @@ function getRoleFromSearch(search) {
   return null;
 }
 
-function getRoleTarget(item, pathname) {
+function getRoleTarget(item) {
   if (!item) return "";
   return item.homePath || item.dashboardPath || "/dashboard";
 }
