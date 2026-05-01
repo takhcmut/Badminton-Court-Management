@@ -139,7 +139,7 @@ export function ClubDetailPage() {
     club?.joinApprovalMode === "AUTO_APPROVE_ALL"
       ? "This club auto-approves join requests, so you will become a member right away."
       : club?.joinApprovalMode === "AUTO_APPROVE_BY_SKILL"
-        ? "If your profile skill level matches this club's requirement, you will be approved automatically."
+        ? "If your Player Skill Level matches this club's requirement, you will be approved automatically."
         : "Add a short message so the club manager knows why you want to join.";
 
   return (

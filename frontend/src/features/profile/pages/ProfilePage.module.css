@@ -226,6 +226,48 @@
   padding: 16px;
 }
 
+.skillLevelEditor {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) auto;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.skillSelect {
+  min-height: 42px;
+  border: 1px solid #d8e0eb;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0 12px;
+}
+
+.skillSelect:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  outline: none;
+}
+
+.skillSaveButton {
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: #047857;
+  color: #ffffff;
+  padding: 0 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.skillSaveButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .preferenceBody {
   flex: 1;
 }
@@ -321,8 +363,18 @@
 
   .profileCard,
   .preferenceItem,
+  .skillLevelEditor,
   .activityRow {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .skillLevelEditor {
+    display: flex;
+  }
+
+  .skillSelect,
+  .skillSaveButton {
+    width: 100%;
   }
 }

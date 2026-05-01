@@ -15,6 +15,7 @@ import {
   hasUserReviewedBooking,
   submitBookingReview,
 } from "../api/reviewApi";
+import { uploadCourtImage } from "../../court/api/courtUploadApi";
 import { StarRating } from "./StarRating";
 import styles from "./ReviewModules.module.css";
 
@@ -70,7 +71,8 @@ export function BookingReviewForm({
   const [detailedRatings, setDetailedRatings] = useState(DEFAULT_DETAILED_RATINGS);
   const [tags, setTags] = useState([]);
   const [comment, setComment] = useState("");
-  const [photoNames, setPhotoNames] = useState([]);
+  const [photos, setPhotos] = useState([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [skipped, setSkipped] = useState(false);
@@ -118,9 +120,38 @@ export function BookingReviewForm({
     }));
   };
 
-  const handlePhotosSelected = (event) => {
+  const handlePhotosSelected = async (event) => {
     const files = Array.from(event.target.files || []);
-    setPhotoNames(files.map((file) => file.name));
+    event.target.value = "";
+    if (!files.length) return;
+
+    const availableSlots = Math.max(6 - photos.length, 0);
+    const selectedFiles = files.slice(0, availableSlots);
+    if (!selectedFiles.length) {
+      setError("You can upload up to 6 review photos.");
+      return;
+    }
+
+    setUploadingPhotos(true);
+    setError("");
+
+    const uploaded = [];
+    for (const file of selectedFiles) {
+      const result = await uploadCourtImage(file);
+      if (!result?.success || !result?.data?.url) {
+        setUploadingPhotos(false);
+        setError(result?.message || `Unable to upload ${file.name}.`);
+        return;
+      }
+
+      uploaded.push({
+        name: file.name,
+        url: result.data.url,
+      });
+    }
+
+    setPhotos((current) => [...current, ...uploaded].slice(0, 6));
+    setUploadingPhotos(false);
   };
 
   const handleSubmit = async () => {
@@ -131,6 +162,11 @@ export function BookingReviewForm({
 
     if (!rating) {
       setError("Overall rating is required.");
+      return;
+    }
+
+    if (uploadingPhotos) {
+      setError("Please wait for review photos to finish uploading.");
       return;
     }
 
@@ -148,7 +184,7 @@ export function BookingReviewForm({
       detailedRatings,
       tags,
       comment,
-      photoUrls: photoNames,
+      photoUrls: photos.map((photo) => photo.url),
     });
 
     setSubmitting(false);
@@ -315,15 +351,31 @@ export function BookingReviewForm({
           <label className={styles.uploadLabel}>
             <ImagePlus className={styles.uploadIcon} size={30} />
             <strong>Add photos of your session</strong>
-            <span className={styles.muted}>Drag and drop or click to browse</span>
+            <span className={styles.muted}>
+              {uploadingPhotos ? "Uploading photos..." : "Drag and drop or click to browse"}
+            </span>
             <input className={styles.fileInput} type="file" multiple accept="image/*" onChange={handlePhotosSelected} />
           </label>
         </div>
 
-        {photoNames.length ? (
-          <div className={styles.photoList}>
-            {photoNames.map((name) => (
-              <span className={styles.photoChip} key={name}>{name}</span>
+        {photos.length ? (
+          <div className={styles.uploadPreviewGrid}>
+            {photos.map((photo, index) => (
+              <a
+                className={styles.uploadPreviewLink}
+                key={`${photo.url}-${index}`}
+                href={photo.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open uploaded review photo ${index + 1}`}
+              >
+                <img
+                  className={styles.uploadPreviewImage}
+                  src={photo.url}
+                  alt={`Uploaded review photo ${index + 1}`}
+                />
+                <span>{photo.name}</span>
+              </a>
             ))}
           </div>
         ) : null}
@@ -336,7 +388,7 @@ export function BookingReviewForm({
           <button type="button" className={styles.ghostButton} onClick={handleSkip}>
             Skip for now
           </button>
-          <button type="button" className={styles.primaryButton} disabled={submitting} onClick={handleSubmit}>
+          <button type="button" className={styles.primaryButton} disabled={submitting || uploadingPhotos} onClick={handleSubmit}>
             {submitting ? "Submitting..." : "Submit review"}
           </button>
         </div>

@@ -455,10 +455,19 @@ public class ReviewService {
             return null;
         }
         return new OwnerReplyResponse(
+                ownerReplyAttribution(review),
                 review.getOwnerReplyMessage(),
                 review.getOwnerReplyCreatedAt(),
                 review.getOwnerReplyUpdatedAt()
         );
+    }
+
+    private String ownerReplyAttribution(CourtReview review) {
+        String courtName = review.getCourt() == null ? null : review.getCourt().getName();
+        if (courtName == null || courtName.isBlank()) {
+            return "Owner response";
+        }
+        return courtName.trim() + " Owner";
     }
 
     private String sessionMeta(BookingItemEntity item) {

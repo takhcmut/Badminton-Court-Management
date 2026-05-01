@@ -71,3 +71,22 @@ export async function saveProfilePreferences(preferences) {
     };
   }
 }
+
+export async function saveProfileSkillLevel(skillLevel) {
+  try {
+    const res = await http.put("/api/users/me/skill-level", {
+      skillLevel: String(skillLevel || "").trim(),
+    });
+
+    return {
+      success: true,
+      data: unwrapDetails(res?.data),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: extractErrorMessage(err),
+      data: null,
+    };
+  }
+}

@@ -8,13 +8,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.badmintonclub.common.request.auth.UpdateUserNotificationPreferencesRequest;
+import com.badmintonclub.common.request.auth.UpdateUserSkillLevelRequest;
 import com.badmintonclub.common.response.ApiResponse;
 import com.badmintonclub.common.response.auth.CurrentUserProfileResponse;
 import com.badmintonclub.common.response.auth.UserNotificationPreferencesResponse;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.auth.application.GetCurrentUserProfile;
 import com.badmintonclub.modules.auth.application.SearchActiveUsers;
+import com.badmintonclub.modules.auth.application.UpdateCurrentUserSkillLevel;
 import com.badmintonclub.modules.auth.application.UserNotificationPreferencesService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -24,6 +27,7 @@ public class UserSearchController {
 
     private final SearchActiveUsers searchActiveUsers;
     private final GetCurrentUserProfile currentUserProfileQuery;
+    private final UpdateCurrentUserSkillLevel updateCurrentUserSkillLevel;
     private final UserNotificationPreferencesService userNotificationPreferencesService;
     private final CurrentUserFacade currentUserFacade;
 
@@ -68,6 +72,25 @@ public class UserSearchController {
         ApiResponse<UserNotificationPreferencesResponse> response =
             ApiResponse.<UserNotificationPreferencesResponse>builder()
                 .code("CURRENT_USER_PREFERENCES_UPDATED")
+                .status(HttpStatus.OK)
+                .details(details)
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/me/skill-level")
+    public ResponseEntity<ApiResponse<CurrentUserProfileResponse>> updateCurrentUserSkillLevel(
+        @Valid @RequestBody UpdateUserSkillLevelRequest request
+    ) {
+        CurrentUserProfileResponse details = updateCurrentUserSkillLevel.execute(
+            currentUserFacade.getCurrentUserId(),
+            request.skillLevel()
+        );
+
+        ApiResponse<CurrentUserProfileResponse> response =
+            ApiResponse.<CurrentUserProfileResponse>builder()
+                .code("CURRENT_USER_SKILL_LEVEL_UPDATED")
                 .status(HttpStatus.OK)
                 .details(details)
                 .build();

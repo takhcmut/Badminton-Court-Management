@@ -1,6 +1,15 @@
 const REVIEW_TIME_ZONE = "Asia/Ho_Chi_Minh";
 const ISO_DATE_TIME_PATTERN = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
+const DETAILED_RATING_LABELS = [
+  ["courtQuality", "Court quality"],
+  ["cleanliness", "Cleanliness"],
+  ["amenities", "Amenities"],
+  ["lighting", "Lighting"],
+  ["staffService", "Staff service"],
+  ["valueForMoney", "Value for money"],
+];
+
 function toValidDate(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -75,4 +84,22 @@ export function formatReviewSessionMeta(value) {
   }
 
   return raw;
+}
+
+export function buildReviewDetailRows(detailedRatings = {}) {
+  return DETAILED_RATING_LABELS
+    .map(([key, label]) => {
+      const value = Number(detailedRatings?.[key] || 0);
+      return { key, label, value };
+    })
+    .filter((row) => row.value > 0);
+}
+
+export function buildReviewPhotoItems(photoUrls = []) {
+  if (!Array.isArray(photoUrls)) return [];
+
+  return photoUrls
+    .map((url) => String(url || "").trim())
+    .filter((url) => /^https?:\/\//i.test(url) || url.startsWith("/"))
+    .map((url) => ({ url }));
 }

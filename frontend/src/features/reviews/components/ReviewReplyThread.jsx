@@ -14,6 +14,7 @@ function formatDate(value) {
 
 export function ReviewReplyThread({ replies = [], ownerReply }) {
   if (!ownerReply && replies.length === 0) return null;
+  const ownerLabel = ownerReply?.attributionLabel || "Owner response";
 
   return (
     <>
@@ -21,7 +22,7 @@ export function ReviewReplyThread({ replies = [], ownerReply }) {
         <div className={styles.ownerReply}>
           <div className={styles.ownerReplyTitle}>
             <ShieldCheck size={16} />
-            Club Management
+            {ownerLabel}
             <span className={styles.muted}>- {formatDate(ownerReply.createdAt)}</span>
           </div>
           <div>{ownerReply.message}</div>

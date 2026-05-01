@@ -40,11 +40,13 @@ export function MembershipLoyaltySection() {
   return (
     <section className={styles.loyalty}>
       <div className={styles.header}>
-        <h2 className={styles.title}>Membership Loyalty</h2>
-        <p className={styles.subtitle}>Track your progress and unlock court perks through completed activity.</p>
+        <h2 className={styles.title}>Player Progress</h2>
+        <p className={styles.subtitle}>
+          Earn XP from bookings, reviews, event check-ins, and helpful activity. This progress is separate from paid membership packages.
+        </p>
       </div>
 
-      {loading ? <div className={styles.panel}>Loading membership progress...</div> : null}
+      {loading ? <div className={styles.panel}>Loading player progress...</div> : null}
       {error ? <div className={styles.panel}>{error}</div> : null}
 
       {!loading && snapshot ? (
@@ -55,13 +57,13 @@ export function MembershipLoyaltySection() {
             <section className={styles.panel}>
               <h3 className={styles.panelTitle}>
                 <Star size={20} />
-                Current Perks
+                Progress Perks
               </h3>
               <div className={styles.perkGrid}>
                 {(currentTier?.perks || []).map((perk) => (
                   <article key={perk} className={styles.perkCard}>
                     <h4 className={styles.perkTitle}>{perk}</h4>
-                    <p className={styles.subtitle}>Unlocked with {currentTier.tier} status.</p>
+                    <p className={styles.subtitle}>Unlocked with {currentTier.tier} progress status.</p>
                   </article>
                 ))}
               </div>

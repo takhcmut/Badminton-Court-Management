@@ -77,8 +77,6 @@ public class AutoCancelLateCheckInProcessor {
 
             paymentTransactionRepository.save(refundTxn);
             item.setPaymentStatus(PaymentStatus.PAID);
-        } else {
-            item.setPaymentStatus(PaymentStatus.UNPAID);
         }
 
         bookingItemRepository.save(item);

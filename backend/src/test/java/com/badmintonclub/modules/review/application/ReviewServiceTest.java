@@ -29,6 +29,7 @@ import com.badmintonclub.modules.court.infrastructure.persistence.entity.CourtRe
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtRepository;
 import com.badmintonclub.modules.court.infrastructure.persistence.jpa.CourtReviewRepository;
 import com.badmintonclub.modules.loyalty.application.MembershipService;
+import com.badmintonclub.modules.review.infrastructure.persistence.entity.ReviewPhotoEntity;
 import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewHelpfulRepository;
 import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewPhotoRepository;
 import com.badmintonclub.modules.review.infrastructure.persistence.jpa.ReviewReplyRepository;
@@ -147,5 +148,56 @@ class ReviewServiceTest {
         assertThat(second.helpfulByCurrentUser()).isTrue();
         verify(membershipService).recordHelpfulXpCapped(authorId, reviewId, firstHelperId);
         verify(membershipService).recordHelpfulXpCapped(authorId, reviewId, secondHelperId);
+    }
+
+    @Test
+    @DisplayName("review response includes detailed ratings, photo URLs, and clear owner attribution")
+    void markHelpful_ResponseIncludesReviewDetailsMediaAndOwnerAttribution() {
+        UUID reviewId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID currentUserId = UUID.randomUUID();
+        Court court = new Court();
+        court.setId(UUID.randomUUID());
+        court.setName("Sunrise Court");
+        CourtReview review = CourtReview.builder()
+                .id(reviewId)
+                .court(court)
+                .user(UserEntity.builder().id(authorId).fullName("Reviewer").build())
+                .rating((short) 5)
+                .courtQualityRating((short) 5)
+                .cleanlinessRating((short) 4)
+                .amenitiesRating((short) 3)
+                .lightingRating((short) 5)
+                .staffServiceRating((short) 4)
+                .valueForMoneyRating((short) 4)
+                .ownerReplyMessage("Thanks for playing here.")
+                .status("published")
+                .build();
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(currentUserId);
+        when(courtReviewRepository.findReviewDetailById(reviewId)).thenReturn(Optional.of(review));
+        when(reviewHelpfulRepository.insertIfAbsent(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(reviewId),
+                org.mockito.ArgumentMatchers.eq(currentUserId)
+        )).thenReturn(0);
+        when(reviewPhotoRepository.findByReviewIdOrderBySortOrderAsc(reviewId)).thenReturn(List.of(
+                ReviewPhotoEntity.builder().photoUrl("/uploads/review-photo.jpg").sortOrder(0).build()
+        ));
+        when(reviewReplyRepository.findByReviewIdAndStatusOrderByCreatedAtAsc(reviewId, "published")).thenReturn(List.of());
+        when(reviewReplyRepository.countByReviewIdAndStatus(reviewId, "published")).thenReturn(0L);
+        when(reviewHelpfulRepository.countByReviewId(reviewId)).thenReturn(0L);
+        when(reviewHelpfulRepository.existsByReviewIdAndUserId(reviewId, currentUserId)).thenReturn(false);
+
+        ReviewResponse response = reviewService.markHelpful(reviewId);
+
+        assertThat(response.detailedRatings().courtQuality()).isEqualTo(5);
+        assertThat(response.detailedRatings().cleanliness()).isEqualTo(4);
+        assertThat(response.detailedRatings().amenities()).isEqualTo(3);
+        assertThat(response.detailedRatings().lighting()).isEqualTo(5);
+        assertThat(response.detailedRatings().staffService()).isEqualTo(4);
+        assertThat(response.detailedRatings().valueForMoney()).isEqualTo(4);
+        assertThat(response.photoUrls()).containsExactly("/uploads/review-photo.jpg");
+        assertThat(response.ownerReply().attributionLabel()).isEqualTo("Sunrise Court Owner");
     }
 }

@@ -24,9 +24,9 @@ const JOIN_APPROVAL_OPTIONS = [
   },
   {
     value: "AUTO_APPROVE_BY_SKILL",
-    label: "Auto approve by skill level",
+    label: "Auto approve by player skill level",
     helper:
-      "Players are approved automatically when their profile skill level matches or exceeds this club's skill requirement.",
+      "Players are approved automatically when their displayed Player Skill Level matches or exceeds this club's skill requirement. This is separate from paid memberships and XP-based Player Progress.",
   },
 ];
 
@@ -293,15 +293,18 @@ export function ClubSettingsPage() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label}>Skill Level</label>
+                <label className={styles.label}>Required Player Skill Level</label>
                 <select className={styles.input} value={form.skillLevel} onChange={setField("skillLevel")}>
-                  <option value="">Select skill level</option>
+                  <option value="">Select required player skill level</option>
                   {SKILL_LEVEL_OPTIONS.map((option) => (
                     <option key={option} value={option}>
                       {option}
                     </option>
                   ))}
                 </select>
+                <div className={styles.helperText}>
+                  This is the minimum player-facing skill level used by auto-approval. It is not the club membership package.
+                </div>
                 {fieldErrors.skillLevel ? <div className={styles.error}>{fieldErrors.skillLevel}</div> : null}
               </div>
 
