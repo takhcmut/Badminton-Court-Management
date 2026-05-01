@@ -325,6 +325,65 @@
   font-size: 0.82rem;
 }
 
+.uploadPreviewGrid,
+.reviewPhotoGrid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.uploadPreviewLink,
+.reviewPhotoLink {
+  position: relative;
+  display: block;
+  min-height: 86px;
+  overflow: hidden;
+  border: 1px solid #d8e0eb;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #334155;
+  text-decoration: none;
+}
+
+.uploadPreviewImage,
+.reviewPhotoThumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #e2e8f0;
+}
+
+.uploadPreviewLink span {
+  display: block;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.reviewPhotoFallback {
+  position: absolute;
+  inset: auto 6px 6px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  opacity: 0;
+}
+
+.reviewPhotoFallbackVisible {
+  opacity: 1;
+}
+
 .formFooter {
   border-top: 1px solid #e2e8f0;
   background: #eff6ff;
@@ -612,6 +671,41 @@
   line-height: 1.65;
 }
 
+.detailSummary {
+  margin-top: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 12px;
+}
+
+.detailSummaryTitle {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 0.92rem;
+  font-weight: 850;
+}
+
+.detailSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.detailSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #475569;
+  font-size: 0.86rem;
+}
+
+.detailSummaryValue {
+  color: #0f172a;
+  font-weight: 850;
+}
+
 .pillRow,
 .reviewActions {
   display: flex;
@@ -708,6 +802,11 @@
   gap: 12px;
 }
 
+.ownerFilters label {
+  display: grid;
+  gap: 6px;
+}
+
 .managementList {
   display: grid;
   gap: 14px;
@@ -779,6 +878,10 @@
   }
 
   .detailRatingRow {
+    grid-template-columns: 1fr;
+  }
+
+  .detailSummaryGrid {
     grid-template-columns: 1fr;
   }
 

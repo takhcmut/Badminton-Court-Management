@@ -20,7 +20,7 @@ export function TierProgressCard({ totalXp, progress }) {
               You are {progress.xpToNextTier} XP away from <strong>{nextTier.tier}</strong>.
             </>
           ) : (
-            "You have reached the highest loyalty tier."
+            "You have reached the highest player progress tier."
           )}
         </p>
 
@@ -32,7 +32,7 @@ export function TierProgressCard({ totalXp, progress }) {
           <span>{progress?.progress || 0}%</span>
         </div>
 
-        <div className={styles.progressTrack} aria-label="Membership XP progress">
+        <div className={styles.progressTrack} aria-label="Player progress XP">
           <div className={styles.progressFill} style={{ width: `${progress?.progress || 0}%` }} />
         </div>
       </div>

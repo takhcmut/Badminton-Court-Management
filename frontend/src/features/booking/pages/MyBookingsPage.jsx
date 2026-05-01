@@ -340,13 +340,13 @@ function BookingCard({
             <span
               className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClass}`}
             >
-              {status.label}
+              Booking: {status.label}
             </span>
 
             <span
               className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${paymentStatus.className}`}
             >
-              {paymentStatus.label}
+              Payment: {paymentStatus.label}
             </span>
 
             {booking.isRepresentative ? (

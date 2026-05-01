@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Mail, MapPin, Phone, UserRound } from "lucide-react";
+import { CalendarDays, Mail, Phone, Trophy, UserRound } from "lucide-react";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import { getMyBookings } from "../../booking/api/bookingApi";
@@ -10,10 +10,12 @@ import {
   getDefaultProfilePreferences,
   getProfilePreferences,
   saveProfilePreferences,
+  saveProfileSkillLevel,
 } from "../api/profileApi";
 import { formatVnd } from "../../../shared/utils/formatters";
 import { getPrimaryRoleLabel } from "../../auth/utils/rolePermissions";
 import { MembershipLoyaltySection } from "../../loyalty/components/MembershipLoyaltySection";
+import { SKILL_LEVEL_OPTIONS } from "../../club/components/ClubSkillBadge";
 import styles from "./ProfilePage.module.css";
 
 function getInitials(name) {
@@ -120,6 +122,9 @@ export function ProfilePage() {
   const [error, setError] = useState("");
   const [preferenceError, setPreferenceError] = useState("");
   const [savingPreferenceKey, setSavingPreferenceKey] = useState("");
+  const [skillLevelDraft, setSkillLevelDraft] = useState("");
+  const [savingSkillLevel, setSavingSkillLevel] = useState(false);
+  const [skillLevelMessage, setSkillLevelMessage] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +152,7 @@ export function ProfilePage() {
       }
 
       setProfile(profileResult?.data || null);
+      setSkillLevelDraft(profileResult?.data?.skillLevel || "Beginner");
       setBookings(Array.isArray(bookingsResult?.data) ? bookingsResult.data : []);
       setClubs(clubsResult?.data || { managedClubs: [], joinedClubs: [] });
       setMyEvents(Array.isArray(eventsResult?.data) ? eventsResult.data : []);
@@ -208,6 +214,25 @@ export function ProfilePage() {
     setPreferences(result.data || nextPreferences);
   };
 
+  const handleSaveSkillLevel = async () => {
+    if (!profile?.id || savingSkillLevel) return;
+
+    setSavingSkillLevel(true);
+    setSkillLevelMessage("");
+
+    const result = await saveProfileSkillLevel(skillLevelDraft);
+    setSavingSkillLevel(false);
+
+    if (!result?.success) {
+      setSkillLevelMessage(result?.message || "Unable to update player skill level.");
+      return;
+    }
+
+    setProfile(result.data || { ...profile, skillLevel: skillLevelDraft });
+    setSkillLevelDraft(result.data?.skillLevel || skillLevelDraft);
+    setSkillLevelMessage("Player skill level updated.");
+  };
+
   return (
     <div className={styles.page}>
       <CourtHeader navSection="courts" />
@@ -253,10 +278,52 @@ export function ProfilePage() {
                   </div>
 
                   <div className={styles.metaItem}>
-                    <MapPin className={styles.metaIcon} />
-                    <span>Account-based profile</span>
+                    <Trophy className={styles.metaIcon} />
+                    <span>Player Skill Level: {profile.skillLevel || "Not set"}</span>
                   </div>
                 </div>
+              </div>
+            </section>
+
+            <section className={styles.sectionCard}>
+              <h2 className={styles.sectionTitle}>Player Skill Level</h2>
+              <p className={styles.profileSince}>
+                Clubs that use auto-approval by player skill compare their club requirement with this profile skill level. Player Progress below is XP-based and does not change paid membership packages.
+              </p>
+              <div className={styles.skillLevelEditor}>
+                <div className={styles.preferenceBody}>
+                  <label className={styles.preferenceTitle} htmlFor="profile-skill-level">
+                    Current skill level
+                  </label>
+                  <div className={styles.preferenceText}>
+                    Keep this accurate so club auto-approval decisions match your playing level.
+                  </div>
+                  {skillLevelMessage ? <div className={styles.preferenceStatus}>{skillLevelMessage}</div> : null}
+                </div>
+                <select
+                  id="profile-skill-level"
+                  className={styles.skillSelect}
+                  value={skillLevelDraft}
+                  onChange={(event) => {
+                    setSkillLevelDraft(event.target.value);
+                    setSkillLevelMessage("");
+                  }}
+                  disabled={savingSkillLevel}
+                >
+                  {SKILL_LEVEL_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={styles.skillSaveButton}
+                  onClick={handleSaveSkillLevel}
+                  disabled={savingSkillLevel || skillLevelDraft === profile.skillLevel}
+                >
+                  {savingSkillLevel ? "Saving..." : "Save"}
+                </button>
               </div>
             </section>
 

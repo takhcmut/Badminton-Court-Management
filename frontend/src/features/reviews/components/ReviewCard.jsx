@@ -13,7 +13,11 @@ import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "../../../shared/hooks/useAuthSession";
 import { getCurrentUserId } from "../../auth/utils/authStorage";
 import { markReviewHelpful } from "../api/reviewApi";
-import { formatReviewSessionMeta } from "../utils/reviewFormatting";
+import {
+  buildReviewDetailRows,
+  buildReviewPhotoItems,
+  formatReviewSessionMeta,
+} from "../utils/reviewFormatting";
 import { ReviewReplyComposer } from "./ReviewReplyComposer";
 import { ReviewReplyThread } from "./ReviewReplyThread";
 import { StarRating } from "./StarRating";
@@ -54,6 +58,8 @@ export function ReviewCard({
   const status = review?.status || "published";
   const helpfulCount = helpfulCountOverride ?? Number(review?.helpfulCount || 0);
   const helpfulByCurrentUser = helpfulByCurrentUserOverride ?? Boolean(review?.helpfulByCurrentUser);
+  const detailedRatingRows = buildReviewDetailRows(review?.detailedRatings);
+  const photoItems = buildReviewPhotoItems(review?.photoUrls);
 
   const handleHelpful = async () => {
     if (!loggedIn) {
@@ -145,13 +151,46 @@ export function ReviewCard({
         </div>
       ) : null}
 
-      {Array.isArray(review?.photoUrls) && review.photoUrls.length ? (
-        <div className={styles.photoList}>
-          {review.photoUrls.map((url) => (
-            <span className={styles.photoChip} key={url}>
-              <Images size={14} />
-              {url}
-            </span>
+      {detailedRatingRows.length ? (
+        <section className={styles.detailSummary} aria-label="Detailed ratings">
+          <h4 className={styles.detailSummaryTitle}>Detailed ratings</h4>
+          <div className={styles.detailSummaryGrid}>
+            {detailedRatingRows.map((row) => (
+              <div className={styles.detailSummaryRow} key={row.key}>
+                <span>{row.label}</span>
+                <span className={styles.detailSummaryValue}>{row.value}/5</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {photoItems.length ? (
+        <div className={styles.reviewPhotoGrid} aria-label="Review photos">
+          {photoItems.map((item, index) => (
+            <a
+              className={styles.reviewPhotoLink}
+              key={item.url}
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Open review photo ${index + 1}`}
+            >
+              <img
+                className={styles.reviewPhotoThumb}
+                src={item.url}
+                alt={`Review photo ${index + 1}`}
+                loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                  event.currentTarget.nextElementSibling?.classList.add(styles.reviewPhotoFallbackVisible);
+                }}
+              />
+              <span className={styles.reviewPhotoFallback}>
+                <Images size={14} />
+                Photo {index + 1}
+              </span>
+            </a>
           ))}
         </div>
       ) : null}
@@ -216,7 +255,7 @@ export function ReviewCard({
                 value={ownerReplyText}
                 onChange={(event) => setOwnerReplyText(event.target.value)}
                 rows={3}
-                placeholder="Reply as club management..."
+                placeholder="Write an owner response..."
               />
               <div className={styles.formActions}>
                 <button type="button" className={styles.secondaryButton} onClick={() => setOwnerReplyOpen(false)}>
