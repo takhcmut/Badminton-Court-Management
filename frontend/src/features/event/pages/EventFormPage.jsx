@@ -25,6 +25,12 @@ const EMPTY_FORM = {
   rulesNotes: "",
 };
 
+function dateFieldError(value, label) {
+  const iso = fromDatetimeLocal(value);
+  if (!iso) return `${label} must be a valid date between years 2000 and 2100.`;
+  return "";
+}
+
 export function EventFormPage({ mode = "create" }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -125,6 +131,20 @@ export function EventFormPage({ mode = "create" }) {
     if (isEdit && capacity < currentParticipantCount) {
       setFieldErrors({ capacity: "Capacity cannot be less than current participants." });
       setError("Capacity cannot be less than current participants.");
+      return;
+    }
+
+    const startError = dateFieldError(form.startDatetime, "Start date");
+    const endError = dateFieldError(form.endDatetime, "End date");
+    const deadlineError = dateFieldError(form.registrationDeadline, "Registration deadline");
+    const nextFieldErrors = {
+      ...(startError ? { startDatetime: startError } : {}),
+      ...(endError ? { endDatetime: endError } : {}),
+      ...(deadlineError ? { registrationDeadline: deadlineError } : {}),
+    };
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setError("Please use supported event dates.");
       return;
     }
 

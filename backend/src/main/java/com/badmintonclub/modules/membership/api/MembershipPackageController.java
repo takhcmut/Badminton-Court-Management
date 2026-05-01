@@ -19,6 +19,7 @@ import com.badmintonclub.common.response.membership.MembershipSubscriptionRespon
 import com.badmintonclub.modules.membership.application.MembershipPackageService;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -47,11 +48,14 @@ public class MembershipPackageController {
     }
 
     @PostMapping("/membership-packages/{packageId}/subscribe")
-    public ApiResponse<MembershipSubscriptionResponse> subscribe(@PathVariable UUID packageId) {
+    public ApiResponse<MembershipSubscriptionResponse> subscribe(
+            @PathVariable UUID packageId,
+            HttpServletRequest request
+    ) {
         return ApiResponse.of(
                 "MEMBERSHIP_SUBSCRIBED",
                 HttpStatus.OK,
-                membershipPackageService.subscribe(packageId)
+                membershipPackageService.subscribe(packageId, request.getRemoteAddr())
         );
     }
 

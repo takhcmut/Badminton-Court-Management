@@ -4,5 +4,6 @@ public enum PaymentTransactionType {
     DEPOSIT,
     INVITE_SHARE,
     FINAL_CHARGE,
-    REFUND
+    REFUND,
+    MEMBERSHIP
 }

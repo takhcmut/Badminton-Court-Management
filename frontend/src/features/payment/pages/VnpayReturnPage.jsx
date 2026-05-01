@@ -47,6 +47,10 @@ function getDisplayMessage(success, apiMessage) {
   return isAsciiText(normalized) ? normalized : defaultFailureMessage;
 }
 
+function isMembershipTxn(txnRef) {
+  return String(txnRef || "").startsWith("MEM-");
+}
+
 function StatusIcon({ status }) {
   if (status === "loading") {
     return (
@@ -203,6 +207,12 @@ export function VnpayReturnPage() {
       ? styles.cardSuccess
       : styles.cardError,
   ].join(" ");
+  const membershipPayment = isMembershipTxn(state.txnRef);
+  const displayedMessage = membershipPayment && state.success
+    ? "Your membership payment has been confirmed successfully."
+    : membershipPayment && !state.loading
+    ? "The membership payment was not completed successfully. Please review your membership status."
+    : state.message;
 
   return (
     <div className={styles.page}>
@@ -231,7 +241,7 @@ export function VnpayReturnPage() {
             <p className={styles.message}>
               {state.loading
                 ? "Please wait while we securely verify your payment with VNPAY. This usually takes only a few seconds."
-                : state.message}
+                : displayedMessage}
             </p>
 
             {state.loading && (
@@ -270,7 +280,11 @@ export function VnpayReturnPage() {
                 <h2 className={styles.noteTitle}>Additional information</h2>
                 <p className={styles.noteText}>
                   {state.success
-                    ? "You can visit My Bookings to review your booking status and payment details."
+                    ? membershipPayment
+                      ? "You can visit Membership Packages to review your active package and discount."
+                      : "You can visit My Bookings to review your booking status and payment details."
+                    : membershipPayment
+                    ? "If money was deducted but your membership status has not updated yet, please check Membership Packages again or contact support."
                     : "If money was deducted but your booking status has not updated yet, please check My Bookings again or contact support."}
                 </p>
               </div>
@@ -279,9 +293,9 @@ export function VnpayReturnPage() {
                 <button
                   type="button"
                   className={styles.primaryButton}
-                  onClick={() => navigate("/my-bookings", { replace: true })}
+                  onClick={() => navigate(membershipPayment ? "/membership-packages" : "/my-bookings", { replace: true })}
                 >
-                  View my bookings
+                  {membershipPayment ? "View memberships" : "View my bookings"}
                 </button>
 
                 <button

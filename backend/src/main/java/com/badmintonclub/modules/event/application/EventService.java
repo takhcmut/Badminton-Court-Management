@@ -253,6 +253,16 @@ public class EventService {
     }
 
     private void validateRequest(EventUpsertRequest request) {
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime latestSupportedStart = now.plusYears(2);
+        if (request.getStartDatetime().isBefore(now) || request.getStartDatetime().isAfter(latestSupportedStart)) {
+            String message = "Event start date must be in the future and within the next 2 years.";
+            throw new BadRequestException(
+                    "EVENT_START_DATE_UNSUPPORTED",
+                    message,
+                    Map.of("fieldErrors", List.of(Map.of("field", "startDatetime", "message", message)))
+            );
+        }
         if (!request.getStartDatetime().isBefore(request.getEndDatetime())) {
             String message = "End date must be after start date.";
             throw new BadRequestException(

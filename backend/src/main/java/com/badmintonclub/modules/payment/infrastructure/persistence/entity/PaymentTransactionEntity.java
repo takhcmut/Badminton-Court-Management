@@ -8,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingInviteEntity;
 import com.badmintonclub.modules.booking.infrastructure.persistence.entity.BookingItemEntity;
+import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipSubscriptionEntity;
 import com.badmintonclub.modules.payment.domain.model.PaymentProvider;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
@@ -38,6 +39,10 @@ public class PaymentTransactionEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_invite_id")
     private BookingInviteEntity bookingInvite;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "membership_subscription_id")
+    private MembershipSubscriptionEntity membershipSubscription;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

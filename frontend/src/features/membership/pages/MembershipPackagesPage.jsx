@@ -29,7 +29,14 @@ export function MembershipPackagesPage() {
   }, [subscriptions]);
 
   const subscriptionByPackageId = useMemo(() => {
-    return new Map(subscriptions.map((subscription) => [subscription.packageId, subscription]));
+    const byPackage = new Map();
+    subscriptions.forEach((subscription) => {
+      const existing = byPackage.get(subscription.packageId);
+      if (!existing || ["ACTIVE", "PENDING"].includes(subscription.status)) {
+        byPackage.set(subscription.packageId, subscription);
+      }
+    });
+    return byPackage;
   }, [subscriptions]);
 
   const activeSubscription = useMemo(() => {
@@ -68,6 +75,10 @@ export function MembershipPackagesPage() {
     setBusyPackageId(null);
     if (!result.success) {
       setError(result.message || "Could not subscribe to this package");
+      return;
+    }
+    if (result.data?.paymentUrl) {
+      window.location.assign(result.data.paymentUrl);
       return;
     }
     await load();

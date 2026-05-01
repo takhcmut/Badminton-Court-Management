@@ -29,6 +29,22 @@ public interface XpActivityRepository extends JpaRepository<XpActivityEntity, UU
             @Param("sourceEntityId") UUID sourceEntityId
     );
 
+    @Query("""
+        select coalesce(sum(x.xp), 0)
+        from XpActivityEntity x
+        where x.user.id = :userId
+          and x.type = 'review_helpful_like'
+          and (
+            x.sourceEntityType = :helpfulSourceEntityType
+            or (x.sourceEntityType = 'review' and x.sourceEntityId = :reviewId)
+          )
+    """)
+    int sumHelpfulLikeXpForReview(
+            @Param("userId") UUID userId,
+            @Param("reviewId") UUID reviewId,
+            @Param("helpfulSourceEntityType") String helpfulSourceEntityType
+    );
+
     boolean existsByUserIdAndTypeAndSourceEntityTypeAndSourceEntityId(
             UUID userId,
             String type,

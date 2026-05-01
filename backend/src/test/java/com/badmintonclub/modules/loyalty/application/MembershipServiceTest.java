@@ -3,6 +3,7 @@ package com.badmintonclub.modules.loyalty.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -96,5 +98,53 @@ class MembershipServiceTest {
                 "payment_transaction",
                 sourceId
         ));
+    }
+
+    @Test
+    @DisplayName("helpful XP uses the helper as source so multiple users can reward the same review")
+    void recordHelpfulXpCapped_UsesHelperSpecificSource() {
+        UUID authorId = UUID.randomUUID();
+        UUID reviewId = UUID.randomUUID();
+        UUID helperId = UUID.randomUUID();
+        String sourceType = "review:" + reviewId;
+
+        when(xpActivityRepository.sumHelpfulLikeXpForReview(authorId, reviewId, sourceType)).thenReturn(0);
+        when(xpActivityRepository.existsByUserIdAndTypeAndSourceEntityTypeAndSourceEntityId(
+                authorId,
+                "review_helpful_like",
+                sourceType,
+                helperId
+        )).thenReturn(false);
+        when(userRepository.findById(authorId)).thenReturn(Optional.of(UserEntity.builder().id(authorId).build()));
+        when(xpActivityRepository.save(any(XpActivityEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        membershipService.recordHelpfulXpCapped(authorId, reviewId, helperId);
+
+        ArgumentCaptor<XpActivityEntity> captor = ArgumentCaptor.forClass(XpActivityEntity.class);
+        org.mockito.Mockito.verify(xpActivityRepository).save(captor.capture());
+        XpActivityEntity saved = captor.getValue();
+        assertThat(saved.getUser().getId()).isEqualTo(authorId);
+        assertThat(saved.getType()).isEqualTo("review_helpful_like");
+        assertThat(saved.getXp()).isEqualTo(2);
+        assertThat(saved.getSourceEntityType()).isEqualTo(sourceType);
+        assertThat(saved.getSourceEntityId()).isEqualTo(helperId);
+    }
+
+    @Test
+    @DisplayName("helpful XP cap includes legacy review-scoped XP rows")
+    void recordHelpfulXpCapped_RespectsCap() {
+        UUID authorId = UUID.randomUUID();
+        UUID reviewId = UUID.randomUUID();
+        UUID helperId = UUID.randomUUID();
+        String sourceType = "review:" + reviewId;
+
+        when(xpActivityRepository.sumHelpfulLikeXpForReview(authorId, reviewId, sourceType)).thenReturn(20);
+
+        membershipService.recordHelpfulXpCapped(authorId, reviewId, helperId);
+
+        org.mockito.Mockito.verify(xpActivityRepository, org.mockito.Mockito.never())
+                .save(any(XpActivityEntity.class));
+        org.mockito.Mockito.verify(xpActivityRepository, org.mockito.Mockito.never())
+                .existsByUserIdAndTypeAndSourceEntityTypeAndSourceEntityId(eq(authorId), eq("review_helpful_like"), eq(sourceType), eq(helperId));
     }
 }
