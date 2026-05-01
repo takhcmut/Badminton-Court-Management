@@ -3,6 +3,7 @@ package com.badmintonclub.modules.event.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -124,13 +125,14 @@ class EventServiceTest {
     }
 
     @Test
-    @DisplayName("checking in participant for an already ended event grants event check-in XP through idempotent ledger")
+    @DisplayName("checking in participant for an already ended club event grants event check-in XP through idempotent ledger")
     void checkInParticipant_GrantsEventCheckinXp() {
         UUID eventId = UUID.randomUUID();
         UUID managerId = UUID.randomUUID();
         UUID participantId = UUID.randomUUID();
         UUID registrationId = UUID.randomUUID();
         EventEntity event = event(eventId, 4);
+        event.setOrganizerType("CLUB");
         OffsetDateTime endedStart = OffsetDateTime.now().minusHours(3);
         event.setStartDatetime(endedStart);
         event.setEndDatetime(endedStart.plusHours(2));
@@ -168,10 +170,80 @@ class EventServiceTest {
                 participantId,
                 "event_checkin",
                 35,
-                "Joined club event",
-                "event_registration",
-                registrationId
+                "Joined club event and checked in successfully",
+                "event",
+                eventId
         );
+    }
+
+    @Test
+    @DisplayName("joining a club event without check-in does not grant event check-in XP")
+    void join_DoesNotGrantEventCheckinXpBeforeCheckIn() {
+        UUID eventId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        EventEntity event = event(eventId, 4);
+        event.setOrganizerType("CLUB");
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(eventRepository.findDetailById(eventId)).thenReturn(Optional.of(event));
+        when(registrationRepository.countByEvent_IdAndStatus(eventId, EventRegistrationStatus.REGISTERED))
+                .thenReturn(0L);
+        when(registrationRepository.findByEvent_IdAndUser_IdAndStatus(
+                eventId,
+                userId,
+                EventRegistrationStatus.REGISTERED
+        )).thenReturn(Optional.empty());
+        when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(registrationRepository.countCancelledByEventId(eventId)).thenReturn(0L);
+        when(registrationRepository.findAllByEvent_IdAndStatusOrderByRegisteredAtAsc(
+                eventId,
+                EventRegistrationStatus.REGISTERED
+        )).thenReturn(List.of());
+
+        eventService.join(eventId);
+
+        verify(registrationRepository).save(any(EventRegistrationEntity.class));
+        verify(membershipService, never()).recordXpIfAbsent(any(), any(), anyInt(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("checking in participant for a non-club event does not grant club event XP")
+    void checkInParticipant_DoesNotGrantXpForNonClubEvent() {
+        UUID eventId = UUID.randomUUID();
+        UUID managerId = UUID.randomUUID();
+        UUID participantId = UUID.randomUUID();
+        UUID registrationId = UUID.randomUUID();
+        EventEntity event = event(eventId, 4);
+        event.setOrganizerType("COURT");
+        event.setOrganizer(UserEntity.builder().id(managerId).build());
+        EventRegistrationEntity registration = EventRegistrationEntity.builder()
+                .id(registrationId)
+                .event(event)
+                .user(UserEntity.builder().id(participantId).email("player@example.com").build())
+                .status(EventRegistrationStatus.REGISTERED)
+                .registeredAt(OffsetDateTime.now().minusHours(1))
+                .build();
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(managerId);
+        when(eventRepository.findDetailById(eventId)).thenReturn(Optional.of(event));
+        when(registrationRepository.findById(registrationId)).thenReturn(Optional.of(registration));
+        when(registrationRepository.countByEvent_IdAndStatus(eventId, EventRegistrationStatus.REGISTERED))
+                .thenReturn(1L);
+        when(registrationRepository.countCancelledByEventId(eventId)).thenReturn(0L);
+        when(registrationRepository.findByEvent_IdAndUser_IdAndStatus(
+                eventId,
+                managerId,
+                EventRegistrationStatus.REGISTERED
+        )).thenReturn(Optional.empty());
+        when(registrationRepository.findAllByEvent_IdAndStatusOrderByRegisteredAtAsc(
+                eventId,
+                EventRegistrationStatus.REGISTERED
+        )).thenReturn(List.of(registration));
+
+        eventService.checkInParticipant(eventId, registrationId);
+
+        assertThat(registration.getCheckedInAt()).isNotNull();
+        verify(membershipService, never()).recordXpIfAbsent(any(), any(), anyInt(), any(), any(), any());
     }
 
     @Test

@@ -53,7 +53,7 @@ public class MembershipService {
             new XpActivitySourceResponse("court_payment", "Paid for court booking", 40),
             new XpActivitySourceResponse("host_checkout_completed", "Hosted booking checkout completed", 30),
             new XpActivitySourceResponse("shared_session_checkout", "Joined shared session and checked out", 25),
-            new XpActivitySourceResponse("event_checkin", "Joined club event", 35),
+            new XpActivitySourceResponse("event_checkin", "Joined club event and checked in successfully", 35),
             new XpActivitySourceResponse("review_submitted", "Submitted review", 15),
             new XpActivitySourceResponse("review_photo_added", "Added review photos", 5),
             new XpActivitySourceResponse("review_helpful_like", "Received helpful likes on review", 2),

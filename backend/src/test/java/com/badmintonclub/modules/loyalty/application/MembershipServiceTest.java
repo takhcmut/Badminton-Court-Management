@@ -101,6 +101,32 @@ class MembershipServiceTest {
     }
 
     @Test
+    @DisplayName("event check-in XP is idempotent by user and event")
+    void recordXpIfAbsent_EventCheckinDuplicateSourceDoesNotSave() {
+        UUID userId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+
+        when(xpActivityRepository.existsByUserIdAndTypeAndSourceEntityTypeAndSourceEntityId(
+                userId,
+                "event_checkin",
+                "event",
+                eventId
+        )).thenReturn(true);
+
+        membershipService.recordXpIfAbsent(
+                userId,
+                "event_checkin",
+                35,
+                "Joined club event and checked in successfully",
+                "event",
+                eventId
+        );
+
+        org.mockito.Mockito.verify(xpActivityRepository, org.mockito.Mockito.never())
+                .save(any(XpActivityEntity.class));
+    }
+
+    @Test
     @DisplayName("helpful XP uses the helper as source so multiple users can reward the same review")
     void recordHelpfulXpCapped_UsesHelperSpecificSource() {
         UUID authorId = UUID.randomUUID();

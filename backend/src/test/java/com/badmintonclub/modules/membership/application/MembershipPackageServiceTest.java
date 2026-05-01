@@ -134,6 +134,15 @@ class MembershipPackageServiceTest {
         assertThat(response.getStatus()).isEqualTo("PENDING");
         assertThat(response.getPaymentUrl()).isEqualTo("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?mock");
         assertThat(response.getExpiresAt()).isAfter(OffsetDateTime.now().plusDays(29));
+
+        org.mockito.ArgumentCaptor<PaymentTransactionEntity> paymentCaptor =
+                org.mockito.ArgumentCaptor.forClass(PaymentTransactionEntity.class);
+        verify(paymentTransactionRepository).save(paymentCaptor.capture());
+        PaymentTransactionEntity savedPayment = paymentCaptor.getValue();
+        assertThat(savedPayment.getBookingItem()).isNull();
+        assertThat(savedPayment.getMembershipSubscription()).isNotNull();
+        assertThat(savedPayment.getMembershipSubscription().getId()).isNotNull();
+        assertThat(savedPayment.getTransactionType()).isEqualTo(PaymentTransactionType.MEMBERSHIP);
     }
 
     @Test
