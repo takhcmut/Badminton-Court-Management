@@ -26,6 +26,7 @@ export function OwnerMembershipPackagesPage() {
   const [busy, setBusy] = useState(false);
   const [busyPackageId, setBusyPackageId] = useState(null);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const load = async () => {
     const result = await getOwnerMembershipPackages();
@@ -35,13 +36,14 @@ export function OwnerMembershipPackagesPage() {
 
   const deletePackage = async (packageId) => {
     setBusyPackageId(packageId);
-    setError("");
+    setDeleteError("");
     const result = await deleteOwnerMembershipPackage(packageId);
     setBusyPackageId(null);
     if (!result.success) {
-      setError(result.message || "Could not delete package");
+      setDeleteError(result.message || "Could not delete package");
       return;
     }
+    setDeleteError("");
     await load();
   };
 
@@ -65,6 +67,7 @@ export function OwnerMembershipPackagesPage() {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setDeleteError("");
     const result = await createOwnerMembershipPackage({
       name: form.name,
       description: form.description,
@@ -119,6 +122,7 @@ export function OwnerMembershipPackagesPage() {
 
         <section className={styles.panel} style={{ marginTop: 24 }}>
           <h2 className={styles.sectionTitle}>Created Packages</h2>
+          {deleteError ? <p className={styles.error} role="alert">{deleteError}</p> : null}
           <div className={styles.participantList}>
             {packages.map((item) => (
               <div className={styles.participantRow} key={item.id}>

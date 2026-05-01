@@ -236,15 +236,31 @@ public class EventService {
             registration.setCheckedInBy(userId);
             registrationRepository.save(registration);
         }
+        grantClubEventCheckinXp(registration);
+        return toResponse(event, userId, true);
+    }
+
+    private void grantClubEventCheckinXp(EventRegistrationEntity registration) {
+        EventEntity event = registration.getEvent();
+        UserEntity participant = registration.getUser();
+        if (event == null
+                || participant == null
+                || registration.getStatus() != EventRegistrationStatus.REGISTERED
+                || registration.getCheckedInAt() == null
+                || !"CLUB".equalsIgnoreCase(event.getOrganizerType())) {
+            return;
+        }
+        if (event.getOrganizer() != null && event.getOrganizer().getId().equals(participant.getId())) {
+            return;
+        }
         membershipService.recordXpIfAbsent(
-                registration.getUser().getId(),
+                participant.getId(),
                 "event_checkin",
                 35,
-                "Joined club event",
-                "event_registration",
-                registration.getId()
+                "Joined club event and checked in successfully",
+                "event",
+                event.getId()
         );
-        return toResponse(event, userId, true);
     }
 
     private EventEntity getEvent(UUID eventId) {

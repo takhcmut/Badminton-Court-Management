@@ -97,6 +97,7 @@ public class PaymentTransactionEntity {
 
     @PrePersist
     public void prePersist() {
+        validateAssociations();
         OffsetDateTime now = OffsetDateTime.now();
         if (id == null) {
             id = UUID.randomUUID();
@@ -111,6 +112,30 @@ public class PaymentTransactionEntity {
 
     @PreUpdate
     public void preUpdate() {
+        validateAssociations();
         updatedAt = OffsetDateTime.now();
+    }
+
+    private void validateAssociations() {
+        if (transactionType == null) {
+            return;
+        }
+        switch (transactionType) {
+            case DEPOSIT, FINAL_CHARGE, REFUND -> {
+                if (bookingItem == null) {
+                    throw new IllegalStateException("Booking payment transactions require bookingItem");
+                }
+            }
+            case INVITE_SHARE -> {
+                if (bookingItem == null || bookingInvite == null) {
+                    throw new IllegalStateException("Invite share payment transactions require bookingItem and bookingInvite");
+                }
+            }
+            case MEMBERSHIP -> {
+                if (membershipSubscription == null) {
+                    throw new IllegalStateException("Membership payment transactions require membershipSubscription");
+                }
+            }
+        }
     }
 }
