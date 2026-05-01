@@ -220,12 +220,15 @@ class ClubControllerTest {
 
     @Test
     void getFilterOptions_ReturnsSkillLevelsAndDistricts() throws Exception {
+        UUID viewerId = UUID.randomUUID();
+        
         ClubFilterOptionsResponse response = ClubFilterOptionsResponse.builder()
             .skillLevels(List.of("Beginner", "Intermediate", "Advanced"))
             .districts(List.of("District 1", "District 3"))
             .build();
 
-        when(clubService.getFilterOptions()).thenReturn(response);
+        when(currentUserFacade.getCurrentUserIdOrNull()).thenReturn(viewerId);
+        when(clubService.getFilterOptions(viewerId)).thenReturn(response);
 
         mockMvc.perform(get("/api/clubs/filter-options"))
             .andExpect(status().isOk())
@@ -237,6 +240,8 @@ class ClubControllerTest {
     @Test
     void getExploreClubs_WithFilters_ReturnsPagedResult() throws Exception {
         UUID clubId = UUID.randomUUID();
+        UUID viewerId = UUID.randomUUID();
+        
         ClubSummaryResponse summary = ClubSummaryResponse.builder()
             .id(clubId)
             .name("Morning Smash")
@@ -257,7 +262,8 @@ class ClubControllerTest {
             new PageMeta(0, 12, 1, 1, false, false)
         );
 
-        when(clubService.searchExploreClubs(eq("morning"), eq("Intermediate"), eq("District 7"), any()))
+        when(currentUserFacade.getCurrentUserIdOrNull()).thenReturn(viewerId);
+        when(clubService.searchExploreClubs(eq("morning"), eq("Intermediate"), eq("District 7"), eq(viewerId), any()))
             .thenReturn(page);
 
         mockMvc.perform(get("/api/clubs")
