@@ -224,7 +224,7 @@ public class ReviewService {
         }
         if (inserted > 0) {
             if (review.getUser() != null && !review.getUser().getId().equals(userId)) {
-                membershipService.recordHelpfulXpCapped(review.getUser().getId(), review.getId());
+                membershipService.recordHelpfulXpCapped(review.getUser().getId(), review.getId(), userId);
             }
         }
         return toResponse(review, userId, true, false);

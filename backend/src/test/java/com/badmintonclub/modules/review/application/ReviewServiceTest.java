@@ -105,6 +105,47 @@ class ReviewServiceTest {
 
         assertThat(response[0].helpfulCount()).isEqualTo(1L);
         assertThat(response[0].helpfulByCurrentUser()).isTrue();
-        verify(membershipService, never()).recordHelpfulXpCapped(authorId, reviewId);
+        verify(membershipService, never()).recordHelpfulXpCapped(authorId, reviewId, currentUserId);
+    }
+
+    @Test
+    @DisplayName("mark helpful awards review author XP for each different helper without source collision")
+    void markHelpful_DifferentUsersRewardSameReview() {
+        UUID reviewId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        UUID firstHelperId = UUID.randomUUID();
+        UUID secondHelperId = UUID.randomUUID();
+        Court court = new Court();
+        court.setId(UUID.randomUUID());
+        court.setName("Court A");
+        CourtReview review = CourtReview.builder()
+                .id(reviewId)
+                .court(court)
+                .user(UserEntity.builder().id(authorId).fullName("Reviewer").build())
+                .rating((short) 5)
+                .status("published")
+                .build();
+
+        when(courtReviewRepository.findReviewDetailById(reviewId)).thenReturn(Optional.of(review));
+        when(currentUserFacade.getCurrentUserId()).thenReturn(firstHelperId, secondHelperId);
+        when(reviewHelpfulRepository.insertIfAbsent(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(reviewId),
+                org.mockito.ArgumentMatchers.any()
+        )).thenReturn(1);
+        when(reviewPhotoRepository.findByReviewIdOrderBySortOrderAsc(reviewId)).thenReturn(List.of());
+        when(reviewReplyRepository.findByReviewIdAndStatusOrderByCreatedAtAsc(reviewId, "published")).thenReturn(List.of());
+        when(reviewReplyRepository.countByReviewIdAndStatus(reviewId, "published")).thenReturn(0L);
+        when(reviewHelpfulRepository.countByReviewId(reviewId)).thenReturn(1L, 2L);
+        when(reviewHelpfulRepository.existsByReviewIdAndUserId(reviewId, firstHelperId)).thenReturn(true);
+        when(reviewHelpfulRepository.existsByReviewIdAndUserId(reviewId, secondHelperId)).thenReturn(true);
+
+        ReviewResponse first = reviewService.markHelpful(reviewId);
+        ReviewResponse second = reviewService.markHelpful(reviewId);
+
+        assertThat(first.helpfulByCurrentUser()).isTrue();
+        assertThat(second.helpfulByCurrentUser()).isTrue();
+        verify(membershipService).recordHelpfulXpCapped(authorId, reviewId, firstHelperId);
+        verify(membershipService).recordHelpfulXpCapped(authorId, reviewId, secondHelperId);
     }
 }

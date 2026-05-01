@@ -17,6 +17,9 @@ import com.badmintonclub.modules.booking.infrastructure.persistence.entity.Booki
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingInviteRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingItemRepository;
 import com.badmintonclub.modules.booking.infrastructure.persistence.jpa.BookingParticipantRepository;
+import com.badmintonclub.modules.membership.domain.MembershipSubscriptionStatus;
+import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipSubscriptionEntity;
+import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
 import com.badmintonclub.modules.payment.domain.model.PaymentStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
 import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
@@ -38,6 +41,7 @@ public class HandleVnpayReturn {
     private final DomainEventBus domainEventBus;
     private final PaymentCheckinEligibilityService paymentCheckinEligibilityService;
     private final CheckoutRewardService checkoutRewardService;
+    private final MembershipSubscriptionRepository membershipSubscriptionRepository;
 
     @Transactional
     public String execute(Map<String, String> params) {
@@ -101,6 +105,7 @@ public class HandleVnpayReturn {
             case DEPOSIT -> handleDepositSuccess(txn, now);
             case INVITE_SHARE -> handleInviteShareSuccess(txn, now);
             case FINAL_CHARGE -> handleFinalChargeSuccess(txn);
+            case MEMBERSHIP -> handleMembershipSuccess(txn, now);
             case REFUND -> {
                 // no-op for now
             }
@@ -121,6 +126,7 @@ public class HandleVnpayReturn {
             case DEPOSIT -> handleDepositFailure(txn);
             case INVITE_SHARE -> handleInviteShareFailure(txn, now);
             case FINAL_CHARGE -> handleFinalChargeFailure(txn);
+            case MEMBERSHIP -> handleMembershipFailure(txn);
             case REFUND -> {
                 // no-op for now
             }
@@ -260,6 +266,28 @@ public class HandleVnpayReturn {
         BookingItemEntity item = requireBookingItem(txn);
         item.setPaymentStatus(PaymentStatus.FAILED);
         bookingItemRepository.save(item);
+    }
+
+    private void handleMembershipSuccess(PaymentTransactionEntity txn, OffsetDateTime now) {
+        MembershipSubscriptionEntity subscription = txn.getMembershipSubscription();
+        if (subscription == null) {
+            throw new BadRequestException("MEMBERSHIP_SUBSCRIPTION_NOT_FOUND", "Membership subscription not found");
+        }
+        if (subscription.getStatus() == MembershipSubscriptionStatus.ACTIVE) {
+            return;
+        }
+        subscription.setStatus(MembershipSubscriptionStatus.ACTIVE);
+        subscription.setStartsAt(now);
+        subscription.setExpiresAt(now.plusDays(subscription.getMembershipPackage().getDurationDays()));
+        membershipSubscriptionRepository.save(subscription);
+    }
+
+    private void handleMembershipFailure(PaymentTransactionEntity txn) {
+        MembershipSubscriptionEntity subscription = txn.getMembershipSubscription();
+        if (subscription == null || subscription.getStatus() != MembershipSubscriptionStatus.PENDING) {
+            return;
+        }
+        membershipSubscriptionRepository.save(subscription);
     }
 
     private void recalculateBookingItemPaymentStatus(BookingItemEntity item) {

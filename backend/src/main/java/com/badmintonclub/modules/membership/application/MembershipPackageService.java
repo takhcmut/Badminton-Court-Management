@@ -22,6 +22,12 @@ import com.badmintonclub.modules.membership.infrastructure.persistence.entity.Me
 import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipSubscriptionEntity;
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipPackageRepository;
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
+import com.badmintonclub.modules.payment.application.VnpayService;
+import com.badmintonclub.modules.payment.domain.model.PaymentProvider;
+import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
+import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
+import com.badmintonclub.modules.payment.infrastructure.persistence.entity.PaymentTransactionEntity;
+import com.badmintonclub.modules.payment.infrastructure.persistence.jpa.PaymentTransactionRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +40,8 @@ public class MembershipPackageService {
     private final MembershipSubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
     private final CurrentUserFacade currentUserFacade;
+    private final PaymentTransactionRepository paymentTransactionRepository;
+    private final VnpayService vnpayService;
 
     @Transactional(readOnly = true)
     public List<MembershipPackageResponse> listAvailablePackages() {
@@ -71,6 +79,10 @@ public class MembershipPackageService {
     }
 
     public MembershipSubscriptionResponse subscribe(UUID packageId) {
+        return subscribe(packageId, "127.0.0.1");
+    }
+
+    public MembershipSubscriptionResponse subscribe(UUID packageId, String clientIp) {
         UUID userId = currentUserFacade.getCurrentUserId();
         MembershipPackageEntity membershipPackage = packageRepository.findById(packageId)
                 .filter(pkg -> Boolean.TRUE.equals(pkg.getActive()))
@@ -113,7 +125,7 @@ public class MembershipPackageService {
                 )
                 .orElse(null);
         if (pending != null) {
-            return toSubscriptionResponse(pending);
+            return toSubscriptionResponse(pending, createOrReuseMembershipPayment(pending, clientIp));
         }
 
         MembershipSubscriptionEntity saved = subscriptionRepository.save(MembershipSubscriptionEntity.builder()
@@ -123,7 +135,10 @@ public class MembershipPackageService {
                 .startsAt(now)
                 .expiresAt(now.plusDays(membershipPackage.getDurationDays()))
                 .build());
-        return toSubscriptionResponse(saved);
+        PaymentTransactionEntity payment = saved.getStatus() == MembershipSubscriptionStatus.PENDING
+                ? createOrReuseMembershipPayment(saved, clientIp)
+                : null;
+        return toSubscriptionResponse(saved, payment);
     }
 
     public MembershipSubscriptionResponse cancelSubscription(UUID subscriptionId) {
@@ -195,6 +210,13 @@ public class MembershipPackageService {
     }
 
     private MembershipSubscriptionResponse toSubscriptionResponse(MembershipSubscriptionEntity entity) {
+        return toSubscriptionResponse(entity, null);
+    }
+
+    private MembershipSubscriptionResponse toSubscriptionResponse(
+            MembershipSubscriptionEntity entity,
+            PaymentTransactionEntity payment
+    ) {
         MembershipPackageEntity membershipPackage = entity.getMembershipPackage();
         return MembershipSubscriptionResponse.builder()
                 .id(entity.getId())
@@ -204,6 +226,8 @@ public class MembershipPackageService {
                 .status(entity.getStatus().name())
                 .startsAt(entity.getStartsAt())
                 .expiresAt(entity.getExpiresAt())
+                .paymentUrl(payment != null ? payment.getPaymentUrl() : null)
+                .paymentAmount(payment != null ? payment.getAmount() : null)
                 .build();
     }
 
@@ -213,5 +237,43 @@ public class MembershipPackageService {
 
     private boolean isFree(MembershipPackageEntity membershipPackage) {
         return membershipPackage.getPrice() == null || membershipPackage.getPrice().signum() <= 0;
+    }
+
+    private PaymentTransactionEntity createOrReuseMembershipPayment(
+            MembershipSubscriptionEntity subscription,
+            String clientIp
+    ) {
+        long amount = subscription.getMembershipPackage().getPrice().longValue();
+        PaymentTransactionEntity existingPending = paymentTransactionRepository
+                .findFirstByMembershipSubscription_IdAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+                        subscription.getId(),
+                        PaymentTransactionType.MEMBERSHIP,
+                        PaymentTransactionStatus.PENDING
+                )
+                .filter(txn -> Long.valueOf(amount).equals(txn.getAmount()))
+                .filter(txn -> vnpayService.isPaymentUrlStillActive(txn.getCreatedAt()))
+                .orElse(null);
+        if (existingPending != null) {
+            return existingPending;
+        }
+
+        PaymentTransactionEntity txn = PaymentTransactionEntity.builder()
+                .id(UUID.randomUUID())
+                .membershipSubscription(subscription)
+                .provider(PaymentProvider.VNPAY)
+                .txnRef("MEM-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24))
+                .amount(amount)
+                .transactionType(PaymentTransactionType.MEMBERSHIP)
+                .status(PaymentTransactionStatus.PENDING)
+                .orderInfo("Membership " + subscription.getMembershipPackage().getName())
+                .build();
+        String paymentUrl = vnpayService.createPaymentUrl(
+                txn.getTxnRef(),
+                amount,
+                txn.getOrderInfo(),
+                clientIp
+        );
+        txn.setPaymentUrl(paymentUrl);
+        return paymentTransactionRepository.save(txn);
     }
 }

@@ -46,6 +46,12 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
         PaymentTransactionStatus status
     );
 
+    Optional<PaymentTransactionEntity> findFirstByMembershipSubscription_IdAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+            UUID membershipSubscriptionId,
+            PaymentTransactionType transactionType,
+            PaymentTransactionStatus status
+    );
+
     List<PaymentTransactionEntity> findByBookingInviteIdAndTransactionTypeAndStatus(
             UUID bookingInviteId,
             PaymentTransactionType transactionType,

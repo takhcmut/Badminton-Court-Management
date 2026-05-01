@@ -1,6 +1,7 @@
 package com.badmintonclub.modules.event.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.badmintonclub.common.request.event.EventUpsertRequest;
+import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
@@ -122,13 +124,17 @@ class EventServiceTest {
     }
 
     @Test
-    @DisplayName("checking in participant grants event check-in XP exactly through idempotent ledger")
+    @DisplayName("checking in participant for an already ended event grants event check-in XP through idempotent ledger")
     void checkInParticipant_GrantsEventCheckinXp() {
         UUID eventId = UUID.randomUUID();
         UUID managerId = UUID.randomUUID();
         UUID participantId = UUID.randomUUID();
         UUID registrationId = UUID.randomUUID();
         EventEntity event = event(eventId, 4);
+        OffsetDateTime endedStart = OffsetDateTime.now().minusHours(3);
+        event.setStartDatetime(endedStart);
+        event.setEndDatetime(endedStart.plusHours(2));
+        event.setStatus(EventStatus.COMPLETED);
         event.setOrganizer(UserEntity.builder().id(managerId).build());
         EventRegistrationEntity registration = EventRegistrationEntity.builder()
                 .id(registrationId)
@@ -166,6 +172,31 @@ class EventServiceTest {
                 "event_registration",
                 registrationId
         );
+    }
+
+    @Test
+    @DisplayName("create rejects unsupported event dates before persistence")
+    void create_RejectsUnsupportedPastEventDate() {
+        UUID userId = UUID.randomUUID();
+        EventUpsertRequest request = new EventUpsertRequest();
+        request.setTitle("Ancient event");
+        request.setDescription("Invalid date");
+        request.setEventType("SOCIAL");
+        request.setOrganizerType("USER");
+        request.setLocation("District 1");
+        request.setStartDatetime(OffsetDateTime.parse("0005-01-01T09:00:00+07:00"));
+        request.setEndDatetime(OffsetDateTime.parse("0005-01-01T10:00:00+07:00"));
+        request.setRegistrationDeadline(OffsetDateTime.parse("0005-01-01T08:00:00+07:00"));
+        request.setCapacity(8);
+        request.setVisibility("PUBLIC");
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(userRepository.findById(userId))
+                .thenReturn(Optional.of(UserEntity.builder().id(userId).email("player@example.com").build()));
+
+        assertThatThrownBy(() -> eventService.create(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("within the next 2 years");
     }
 
     @Test

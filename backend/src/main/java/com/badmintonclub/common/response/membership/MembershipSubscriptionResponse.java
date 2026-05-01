@@ -16,4 +16,6 @@ public class MembershipSubscriptionResponse {
     private String status;
     private OffsetDateTime startsAt;
     private OffsetDateTime expiresAt;
+    private String paymentUrl;
+    private Long paymentAmount;
 }

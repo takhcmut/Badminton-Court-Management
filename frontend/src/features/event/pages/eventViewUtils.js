@@ -11,42 +11,57 @@ export function statusLabel(status) {
 }
 
 export function formatEventDate(value) {
-  if (!value) return "";
+  const date = parseSupportedDate(value);
+  if (!date) return "Invalid date";
   return new Intl.DateTimeFormat("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function formatEventTime(value) {
-  if (!value) return "";
+  const date = parseSupportedDate(value);
+  if (!date) return "";
   return new Intl.DateTimeFormat("en-US", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function formatDateTime(value) {
-  if (!value) return "";
+  const date = parseSupportedDate(value);
+  if (!date) return "Invalid date";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function toDatetimeLocal(value) {
-  if (!value) return "";
-  const date = new Date(value);
+  const date = parseSupportedDate(value);
+  if (!date) return "";
   const offset = date.getTimezoneOffset();
   const local = new Date(date.getTime() - offset * 60 * 1000);
   return local.toISOString().slice(0, 16);
 }
 
 export function fromDatetimeLocal(value) {
-  if (!value) return "";
-  return new Date(value).toISOString();
+  const date = parseSupportedDate(value);
+  if (!date) return "";
+  return date.toISOString();
+}
+
+export function parseSupportedDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const year = date.getFullYear();
+  if (year < 2000 || year > 2100) return null;
+
+  return date;
 }

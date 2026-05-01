@@ -1,34 +1,20 @@
 import { http } from "../../../shared/api/http";
 import { extractErrorMessage, unwrapDetails } from "../../../shared/utils/courtApiHelper";
-
-export const defaultEventNotificationOptions = {
-  oneDayBefore: true,
-  oneHourBefore: true,
-  registrationOpens: false,
-  eventChanges: true,
-  slotAvailable: false,
-};
-
-function normalizeOptions(options = {}) {
-  return {
-    ...defaultEventNotificationOptions,
-    ...options,
-  };
-}
-
-function normalizeSubscription(subscription) {
-  if (!subscription) return null;
-  return {
-    ...subscription,
-    subscribed: subscription.subscribed !== false,
-    options: normalizeOptions(subscription.options),
-  };
-}
+export {
+  defaultEventNotificationOptions,
+  normalizeOptions,
+  normalizeSubscription,
+} from "./eventNotificationUtils.js";
+import { normalizeOptions, normalizeSubscription } from "./eventNotificationUtils.js";
 
 function ok(res, fallback = null) {
+  const payload = res?.data;
+  const details = payload && Object.prototype.hasOwnProperty.call(payload, "details")
+    ? payload.details
+    : unwrapDetails(payload);
   return {
     success: true,
-    data: normalizeSubscription(unwrapDetails(res?.data) ?? fallback),
+    data: normalizeSubscription(details ?? fallback),
     message: res?.data?.message || res?.data?.code || "",
   };
 }

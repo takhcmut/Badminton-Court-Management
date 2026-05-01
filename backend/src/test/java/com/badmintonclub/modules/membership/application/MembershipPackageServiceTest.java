@@ -32,6 +32,11 @@ import com.badmintonclub.modules.membership.infrastructure.persistence.entity.Me
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipPackageRepository;
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
 import com.badmintonclub.modules.membership.domain.MembershipSubscriptionStatus;
+import com.badmintonclub.modules.payment.application.VnpayService;
+import com.badmintonclub.modules.payment.domain.model.PaymentTransactionStatus;
+import com.badmintonclub.modules.payment.domain.model.PaymentTransactionType;
+import com.badmintonclub.modules.payment.infrastructure.persistence.entity.PaymentTransactionEntity;
+import com.badmintonclub.modules.payment.infrastructure.persistence.jpa.PaymentTransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class MembershipPackageServiceTest {
@@ -47,6 +52,12 @@ class MembershipPackageServiceTest {
 
     @Mock
     private CurrentUserFacade currentUserFacade;
+
+    @Mock
+    private PaymentTransactionRepository paymentTransactionRepository;
+
+    @Mock
+    private VnpayService vnpayService;
 
     @InjectMocks
     private MembershipPackageService service;
@@ -115,11 +126,13 @@ class MembershipPackageServiceTest {
                     entity.prePersist();
                     return entity;
                 });
+        stubMembershipPayment(packageId);
 
         MembershipSubscriptionResponse response = service.subscribe(packageId);
 
         assertThat(response.getPackageId()).isEqualTo(packageId);
         assertThat(response.getStatus()).isEqualTo("PENDING");
+        assertThat(response.getPaymentUrl()).isEqualTo("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?mock");
         assertThat(response.getExpiresAt()).isAfter(OffsetDateTime.now().plusDays(29));
     }
 
@@ -266,11 +279,82 @@ class MembershipPackageServiceTest {
                 .hasMessageContaining("cannot be deleted");
     }
 
+    @Test
+    @DisplayName("cancelled pending membership can start a new payment")
+    void subscribe_AfterCancelledPendingCreatesNewPendingPayment() {
+        UUID userId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
+                .id(packageId)
+                .name("Gold")
+                .price(BigDecimal.valueOf(199_000))
+                .durationDays(30)
+                .discountPercent(10)
+                .active(true)
+                .owner(UserEntity.builder().id(UUID.randomUUID()).build())
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(packageId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusOrderByCreatedAtDesc(
+                userId, packageId, MembershipSubscriptionStatus.PENDING
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.save(org.mockito.ArgumentMatchers.any(MembershipSubscriptionEntity.class)))
+                .thenAnswer(invocation -> {
+                    MembershipSubscriptionEntity entity = invocation.getArgument(0);
+                    entity.prePersist();
+                    return entity;
+                });
+        stubMembershipPayment(packageId);
+
+        MembershipSubscriptionResponse response = service.subscribe(packageId);
+
+        assertThat(response.getStatus()).isEqualTo("PENDING");
+        assertThat(response.getPaymentUrl()).contains("vnpay");
+        verify(paymentTransactionRepository).save(org.mockito.ArgumentMatchers.argThat(txn ->
+                txn.getMembershipSubscription() != null
+                        && txn.getMembershipSubscription().getMembershipPackage().getId().equals(packageId)
+                        && txn.getTransactionType() == PaymentTransactionType.MEMBERSHIP
+                        && txn.getStatus() == PaymentTransactionStatus.PENDING
+        ));
+    }
+
     private void grantRole(String role) {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user",
                 "password",
                 java.util.List.of(new SimpleGrantedAuthority(role))
         ));
+    }
+
+    private void stubMembershipPayment(UUID packageId) {
+        when(paymentTransactionRepository.findFirstByMembershipSubscription_IdAndTransactionTypeAndStatusOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(PaymentTransactionType.MEMBERSHIP),
+                org.mockito.ArgumentMatchers.eq(PaymentTransactionStatus.PENDING)
+        )).thenReturn(Optional.empty());
+        when(vnpayService.createPaymentUrl(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(199_000L),
+                org.mockito.ArgumentMatchers.contains("Gold"),
+                org.mockito.ArgumentMatchers.anyString()
+        )).thenReturn("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?mock");
+        when(paymentTransactionRepository.save(org.mockito.ArgumentMatchers.any(PaymentTransactionEntity.class)))
+                .thenAnswer(invocation -> {
+                    PaymentTransactionEntity entity = invocation.getArgument(0);
+                    entity.prePersist();
+                    return entity;
+                });
     }
 }

@@ -117,17 +117,21 @@ public class MembershipService {
     }
 
     public void recordHelpfulXpCapped(UUID reviewAuthorId, UUID reviewId) {
-        int existing = xpActivityRepository.sumXpByUserAndSource(
+        recordHelpfulXpCapped(reviewAuthorId, reviewId, reviewId);
+    }
+
+    public void recordHelpfulXpCapped(UUID reviewAuthorId, UUID reviewId, UUID helpfulUserId) {
+        String helpfulSourceEntityType = helpfulSourceEntityType(reviewId);
+        int existing = xpActivityRepository.sumHelpfulLikeXpForReview(
                 reviewAuthorId,
-                "review_helpful_like",
-                "review",
-                reviewId
+                reviewId,
+                helpfulSourceEntityType
         );
         if (existing >= 20) {
             return;
         }
-        recordXp(reviewAuthorId, "review_helpful_like", Math.min(2, 20 - existing),
-                "Received helpful likes on review", "review", reviewId);
+        recordXpIfAbsent(reviewAuthorId, "review_helpful_like", Math.min(2, 20 - existing),
+                "Received helpful likes on review", helpfulSourceEntityType, helpfulUserId);
     }
 
     @Transactional(readOnly = true)
@@ -203,5 +207,9 @@ public class MembershipService {
                 activity.getDescription(),
                 activity.getCreatedAt()
         );
+    }
+
+    private String helpfulSourceEntityType(UUID reviewId) {
+        return "review:" + reviewId;
     }
 }

@@ -44,6 +44,20 @@ class EventNotificationSubscriptionServiceTest {
     private EventNotificationSubscriptionService service;
 
     @Test
+    @DisplayName("missing subscription record is not interpreted as subscribed")
+    void getSubscription_MissingRecordReturnsNull() {
+        UUID eventId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        EventEntity event = EventEntity.builder().id(eventId).build();
+
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(subscriptionRepository.findByEventIdAndUserId(eventId, userId)).thenReturn(Optional.empty());
+
+        assertThat(service.getSubscription(eventId)).isNull();
+    }
+
+    @Test
     @DisplayName("unsubscribe persists inactive state without resetting notification options")
     void deleteSubscription_PreservesOptionsAndMarksInactive() {
         UUID eventId = UUID.randomUUID();
