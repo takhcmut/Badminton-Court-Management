@@ -3,6 +3,7 @@ import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import {
   createOwnerMembershipPackage,
+  deleteOwnerMembershipPackage,
   getOwnerMembershipPackages,
 } from "../api/membershipPackageApi";
 import styles from "../../event/pages/EventPages.module.css";
@@ -23,12 +24,25 @@ export function OwnerMembershipPackagesPage() {
   const [packages, setPackages] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
+  const [busyPackageId, setBusyPackageId] = useState(null);
   const [error, setError] = useState("");
 
   const load = async () => {
     const result = await getOwnerMembershipPackages();
     setPackages(result.data || []);
     setError(result.success ? "" : result.message || "Could not load packages");
+  };
+
+  const deletePackage = async (packageId) => {
+    setBusyPackageId(packageId);
+    setError("");
+    const result = await deleteOwnerMembershipPackage(packageId);
+    setBusyPackageId(null);
+    if (!result.success) {
+      setError(result.message || "Could not delete package");
+      return;
+    }
+    await load();
   };
 
   useEffect(() => {
@@ -114,6 +128,14 @@ export function OwnerMembershipPackagesPage() {
                     {formatPrice(item.price)} - {item.durationDays} days - {item.discountPercent}% discount
                   </span>
                 </div>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => deletePackage(item.id)}
+                  disabled={busyPackageId === item.id}
+                >
+                  {busyPackageId === item.id ? "Deleting..." : "Delete"}
+                </button>
               </div>
             ))}
           </div>

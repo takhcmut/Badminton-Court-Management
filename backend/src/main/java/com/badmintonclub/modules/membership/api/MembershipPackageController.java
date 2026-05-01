@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,6 +55,15 @@ public class MembershipPackageController {
         );
     }
 
+    @PostMapping("/membership-subscriptions/{subscriptionId}/cancel")
+    public ApiResponse<MembershipSubscriptionResponse> cancelSubscription(@PathVariable UUID subscriptionId) {
+        return ApiResponse.of(
+                "MEMBERSHIP_SUBSCRIPTION_CANCELLED",
+                HttpStatus.OK,
+                membershipPackageService.cancelSubscription(subscriptionId)
+        );
+    }
+
     @GetMapping("/owner/membership-packages")
     public ApiResponse<List<MembershipPackageResponse>> listOwnerPackages() {
         return ApiResponse.of(
@@ -71,6 +81,16 @@ public class MembershipPackageController {
                 "OWNER_MEMBERSHIP_PACKAGE_CREATED",
                 HttpStatus.CREATED,
                 membershipPackageService.createPackage(request)
+        );
+    }
+
+    @DeleteMapping("/owner/membership-packages/{packageId}")
+    public ApiResponse<Void> deleteOwnerPackage(@PathVariable UUID packageId) {
+        membershipPackageService.deletePackage(packageId);
+        return ApiResponse.of(
+                "OWNER_MEMBERSHIP_PACKAGE_DELETED",
+                HttpStatus.OK,
+                null
         );
     }
 }

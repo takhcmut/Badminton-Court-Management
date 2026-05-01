@@ -68,6 +68,37 @@ class CheckoutRewardServiceTest {
     }
 
     @Test
+    @DisplayName("invite share payment grants court payment XP to the invited payer")
+    void grantCourtPaymentReward_UsesInvitedParticipantAsPayer() {
+        UUID transactionId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID invitedUserId = UUID.randomUUID();
+        BookingItemEntity item = BookingItemEntity.builder()
+                .bookingOrder(BookingOrderEntity.builder()
+                        .bookedByUser(UserEntity.builder().id(ownerId).build())
+                        .build())
+                .build();
+        PaymentTransactionEntity transaction = PaymentTransactionEntity.builder()
+                .id(transactionId)
+                .bookingItem(item)
+                .bookingInvite(BookingInviteEntity.builder()
+                        .invitedUser(UserEntity.builder().id(invitedUserId).build())
+                        .build())
+                .build();
+
+        checkoutRewardService.grantCourtPaymentReward(transaction);
+
+        verify(membershipService).recordXpIfAbsent(
+                invitedUserId,
+                "court_payment",
+                40,
+                "Paid for court booking",
+                "payment_transaction",
+                transactionId
+        );
+    }
+
+    @Test
     @DisplayName("completed checkout grants host, shared participant, and inviter rewards")
     void grantCheckoutCompletedRewards_GrantsExpectedRewards() {
         UUID itemId = UUID.randomUUID();

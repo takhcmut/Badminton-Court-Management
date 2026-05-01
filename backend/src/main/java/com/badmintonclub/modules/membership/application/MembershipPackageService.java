@@ -8,6 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.common.exception.ForbiddenException;
 import com.badmintonclub.common.exception.NotFoundException;
 import com.badmintonclub.common.request.membership.CreateMembershipPackageRequest;
@@ -90,14 +91,71 @@ public class MembershipPackageService {
             return toSubscriptionResponse(existing);
         }
 
+        MembershipSubscriptionEntity activeSubscription = subscriptionRepository
+                .findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                        userId,
+                        MembershipSubscriptionStatus.ACTIVE,
+                        now
+                )
+                .orElse(null);
+        if (activeSubscription != null) {
+            throw new BadRequestException(
+                    "ACTIVE_MEMBERSHIP_EXISTS",
+                    "Cancel your current membership before subscribing to another package"
+            );
+        }
+
+        MembershipSubscriptionEntity pending = subscriptionRepository
+                .findFirstByUser_IdAndMembershipPackage_IdAndStatusOrderByCreatedAtDesc(
+                        userId,
+                        packageId,
+                        MembershipSubscriptionStatus.PENDING
+                )
+                .orElse(null);
+        if (pending != null) {
+            return toSubscriptionResponse(pending);
+        }
+
         MembershipSubscriptionEntity saved = subscriptionRepository.save(MembershipSubscriptionEntity.builder()
                 .membershipPackage(membershipPackage)
                 .user(user)
-                .status(MembershipSubscriptionStatus.ACTIVE)
+                .status(isFree(membershipPackage) ? MembershipSubscriptionStatus.ACTIVE : MembershipSubscriptionStatus.PENDING)
                 .startsAt(now)
                 .expiresAt(now.plusDays(membershipPackage.getDurationDays()))
                 .build());
         return toSubscriptionResponse(saved);
+    }
+
+    public MembershipSubscriptionResponse cancelSubscription(UUID subscriptionId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        MembershipSubscriptionEntity subscription = subscriptionRepository.findById(subscriptionId)
+                .orElseThrow(() -> new NotFoundException("MEMBERSHIP_SUBSCRIPTION_NOT_FOUND", "Membership subscription was not found"));
+        if (subscription.getUser() == null || !userId.equals(subscription.getUser().getId())) {
+            throw new ForbiddenException("MEMBERSHIP_SUBSCRIPTION_FORBIDDEN", "You cannot cancel this membership subscription");
+        }
+        if (subscription.getStatus() == MembershipSubscriptionStatus.CANCELLED) {
+            return toSubscriptionResponse(subscription);
+        }
+        subscription.setStatus(MembershipSubscriptionStatus.CANCELLED);
+        return toSubscriptionResponse(subscriptionRepository.save(subscription));
+    }
+
+    public void deletePackage(UUID packageId) {
+        UUID userId = currentUserFacade.getCurrentUserId();
+        MembershipPackageEntity membershipPackage = packageRepository.findById(packageId)
+                .orElseThrow(() -> new NotFoundException("MEMBERSHIP_PACKAGE_NOT_FOUND", "Membership package was not found"));
+        boolean admin = hasRole("ROLE_ADMIN");
+        boolean owner = membershipPackage.getOwner() != null && userId.equals(membershipPackage.getOwner().getId());
+        if (!admin && !owner) {
+            throw new ForbiddenException("MEMBERSHIP_OWNER_FORBIDDEN", "Only the creator or an admin can delete this membership package");
+        }
+        if (subscriptionRepository.countByMembershipPackage_Id(packageId) > 0) {
+            throw new BadRequestException(
+                    "MEMBERSHIP_PACKAGE_HAS_SUBSCRIBERS",
+                    "Membership package cannot be deleted after subscriptions exist"
+            );
+        }
+        packageRepository.delete(membershipPackage);
     }
 
     @Transactional(readOnly = true)
@@ -151,5 +209,9 @@ public class MembershipPackageService {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean isFree(MembershipPackageEntity membershipPackage) {
+        return membershipPackage.getPrice() == null || membershipPackage.getPrice().signum() <= 0;
     }
 }

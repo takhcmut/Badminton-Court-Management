@@ -25,11 +25,14 @@ public class VnpayService {
     private static final DateTimeFormatter VNPAY_DATE_FORMAT =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final long PAYMENT_URL_EXPIRY_MINUTES = 15L;
+    private static final long MIN_AMOUNT_VND = 5_000L;
+    private static final long MAX_AMOUNT_VND = 1_000_000_000L;
 
     private final VnpayProperties props;
 
     public String createPaymentUrl(String txnRef, long amountVnd, String orderInfo, String ipAddress) {
         validateConfiguration();
+        validateAmount(amountVnd);
 
         Map<String, String> params = new TreeMap<>();
         ZonedDateTime now = ZonedDateTime.now(VN_ZONE);
@@ -103,6 +106,15 @@ public class VnpayService {
             throw new BadRequestException(
                     "VNPAY_CONFIG_MISSING",
                     "VNPay configuration is missing: vnpay.return-url"
+            );
+        }
+    }
+
+    private void validateAmount(long amountVnd) {
+        if (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND) {
+            throw new BadRequestException(
+                    "VNPAY_AMOUNT_OUT_OF_RANGE",
+                    "VNPay amount must be between 5,000 VND and 1,000,000,000 VND"
             );
         }
     }

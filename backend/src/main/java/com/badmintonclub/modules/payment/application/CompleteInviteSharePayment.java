@@ -30,6 +30,7 @@ public class CompleteInviteSharePayment {
     private final BookingInviteRepository bookingInviteRepository;
     private final BookingParticipantRepository bookingParticipantRepository;
     private final DomainEventBus domainEventBus;
+    private final CheckoutRewardService checkoutRewardService;
 
     @Transactional
     public void execute(String txnRef) {
@@ -98,6 +99,7 @@ public class CompleteInviteSharePayment {
         txn.setPaidAt(now);
         txn.setUpdatedAt(now);
         paymentTransactionRepository.save(txn);
+        checkoutRewardService.grantCourtPaymentReward(txn);
 
         if (acceptedNow) {
             domainEventBus.publish(new BookingInviteAcceptedEvent(

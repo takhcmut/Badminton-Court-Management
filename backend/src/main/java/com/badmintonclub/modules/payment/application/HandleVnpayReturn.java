@@ -193,6 +193,7 @@ public class HandleVnpayReturn {
         }
 
         recalculateBookingItemPaymentStatus(invite.getBookingItem());
+        checkoutRewardService.grantCourtPaymentReward(txn);
     }
 
     private void handleInviteShareFailure(PaymentTransactionEntity txn, OffsetDateTime now) {

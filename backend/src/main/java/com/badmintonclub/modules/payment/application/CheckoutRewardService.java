@@ -29,18 +29,31 @@ public class CheckoutRewardService {
         if (transaction == null || transaction.getId() == null || transaction.getBookingItem() == null) {
             return;
         }
-        BookingItemEntity item = transaction.getBookingItem();
-        if (item.getBookingOrder() == null || item.getBookingOrder().getBookedByUser() == null) {
+        UUID payerId = resolvePayerId(transaction);
+        if (payerId == null) {
             return;
         }
         membershipService.recordXpIfAbsent(
-                item.getBookingOrder().getBookedByUser().getId(),
+                payerId,
                 "court_payment",
                 40,
                 "Paid for court booking",
                 "payment_transaction",
                 transaction.getId()
         );
+    }
+
+    private UUID resolvePayerId(PaymentTransactionEntity transaction) {
+        if (transaction.getBookingInvite() != null
+                && transaction.getBookingInvite().getInvitedUser() != null) {
+            return transaction.getBookingInvite().getInvitedUser().getId();
+        }
+
+        BookingItemEntity item = transaction.getBookingItem();
+        if (item.getBookingOrder() == null || item.getBookingOrder().getBookedByUser() == null) {
+            return null;
+        }
+        return item.getBookingOrder().getBookedByUser().getId();
     }
 
     public void grantCheckoutCompletedRewards(BookingItemEntity item) {

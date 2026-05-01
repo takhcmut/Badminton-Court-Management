@@ -38,6 +38,15 @@ export async function subscribeMembershipPackage(packageId) {
   }
 }
 
+export async function cancelMembershipSubscription(subscriptionId) {
+  try {
+    const res = await http.post(`/api/membership-subscriptions/${subscriptionId}/cancel`);
+    return ok(unwrapDetails(res?.data));
+  } catch (err) {
+    return fail(err, null);
+  }
+}
+
 export async function getOwnerMembershipPackages() {
   try {
     const res = await http.get("/api/owner/membership-packages");
@@ -51,6 +60,15 @@ export async function getOwnerMembershipPackages() {
 export async function createOwnerMembershipPackage(payload) {
   try {
     const res = await http.post("/api/owner/membership-packages", payload);
+    return ok(unwrapDetails(res?.data));
+  } catch (err) {
+    return fail(err, null);
+  }
+}
+
+export async function deleteOwnerMembershipPackage(packageId) {
+  try {
+    const res = await http.delete(`/api/owner/membership-packages/${packageId}`);
     return ok(unwrapDetails(res?.data));
   } catch (err) {
     return fail(err, null);

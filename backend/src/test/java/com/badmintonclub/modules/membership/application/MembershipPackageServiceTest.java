@@ -1,6 +1,8 @@
 package com.badmintonclub.modules.membership.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -21,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.badmintonclub.common.request.membership.CreateMembershipPackageRequest;
 import com.badmintonclub.common.response.membership.MembershipSubscriptionResponse;
+import com.badmintonclub.common.exception.BadRequestException;
 import com.badmintonclub.modules.auth.application.CurrentUserFacade;
 import com.badmintonclub.modules.auth.infrastructure.persistence.entity.UserEntity;
 import com.badmintonclub.modules.auth.infrastructure.persistence.jpa.UserRepository;
@@ -28,6 +31,7 @@ import com.badmintonclub.modules.membership.infrastructure.persistence.entity.Me
 import com.badmintonclub.modules.membership.infrastructure.persistence.entity.MembershipSubscriptionEntity;
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipPackageRepository;
 import com.badmintonclub.modules.membership.infrastructure.persistence.jpa.MembershipSubscriptionRepository;
+import com.badmintonclub.modules.membership.domain.MembershipSubscriptionStatus;
 
 @ExtendWith(MockitoExtension.class)
 class MembershipPackageServiceTest {
@@ -75,8 +79,8 @@ class MembershipPackageServiceTest {
     }
 
     @Test
-    @DisplayName("player subscription persists active membership period")
-    void subscribe_CreatesActiveSubscription() {
+    @DisplayName("paid membership subscription stays pending until payment activation")
+    void subscribe_PaidPackageCreatesPendingSubscription() {
         UUID userId = UUID.randomUUID();
         UUID packageId = UUID.randomUUID();
         MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
@@ -91,6 +95,20 @@ class MembershipPackageServiceTest {
         when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
         when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
         when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(packageId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusOrderByCreatedAtDesc(
+                userId, packageId, MembershipSubscriptionStatus.PENDING
+        )).thenReturn(Optional.empty());
         when(subscriptionRepository.save(org.mockito.ArgumentMatchers.any(MembershipSubscriptionEntity.class)))
                 .thenAnswer(invocation -> {
                     MembershipSubscriptionEntity entity = invocation.getArgument(0);
@@ -101,8 +119,151 @@ class MembershipPackageServiceTest {
         MembershipSubscriptionResponse response = service.subscribe(packageId);
 
         assertThat(response.getPackageId()).isEqualTo(packageId);
+        assertThat(response.getStatus()).isEqualTo("PENDING");
+        assertThat(response.getExpiresAt()).isAfter(OffsetDateTime.now().plusDays(29));
+    }
+
+    @Test
+    @DisplayName("free membership subscription becomes active immediately")
+    void subscribe_FreePackageCreatesActiveSubscription() {
+        UUID userId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
+                .id(packageId)
+                .name("Community")
+                .price(BigDecimal.ZERO)
+                .durationDays(30)
+                .discountPercent(5)
+                .active(true)
+                .owner(UserEntity.builder().id(UUID.randomUUID()).build())
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(packageId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusOrderByCreatedAtDesc(
+                userId, packageId, MembershipSubscriptionStatus.PENDING
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.save(org.mockito.ArgumentMatchers.any(MembershipSubscriptionEntity.class)))
+                .thenAnswer(invocation -> {
+                    MembershipSubscriptionEntity entity = invocation.getArgument(0);
+                    entity.prePersist();
+                    return entity;
+                });
+
+        MembershipSubscriptionResponse response = service.subscribe(packageId);
+
         assertThat(response.getStatus()).isEqualTo("ACTIVE");
         assertThat(response.getExpiresAt()).isAfter(OffsetDateTime.now().plusDays(29));
+    }
+
+    @Test
+    @DisplayName("user cannot create a second active membership")
+    void subscribe_RejectsWhenDifferentActiveMembershipExists() {
+        UUID userId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        UUID activePackageId = UUID.randomUUID();
+        MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
+                .id(packageId)
+                .name("Gold")
+                .price(BigDecimal.ZERO)
+                .durationDays(30)
+                .discountPercent(10)
+                .active(true)
+                .owner(UserEntity.builder().id(UUID.randomUUID()).build())
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(UserEntity.builder().id(userId).build()));
+        when(subscriptionRepository.findFirstByUser_IdAndMembershipPackage_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(packageId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.empty());
+        when(subscriptionRepository.findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+                org.mockito.ArgumentMatchers.eq(userId),
+                org.mockito.ArgumentMatchers.eq(MembershipSubscriptionStatus.ACTIVE),
+                org.mockito.ArgumentMatchers.any(OffsetDateTime.class)
+        )).thenReturn(Optional.of(MembershipSubscriptionEntity.builder()
+                .membershipPackage(MembershipPackageEntity.builder().id(activePackageId).name("Silver").build())
+                .user(UserEntity.builder().id(userId).build())
+                .status(MembershipSubscriptionStatus.ACTIVE)
+                .startsAt(OffsetDateTime.now())
+                .expiresAt(OffsetDateTime.now().plusDays(10))
+                .build()));
+
+        assertThatThrownBy(() -> service.subscribe(packageId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Cancel your current membership");
+    }
+
+    @Test
+    @DisplayName("user can cancel own active membership")
+    void cancelSubscription_CancelsOwnSubscription() {
+        UUID userId = UUID.randomUUID();
+        UUID subscriptionId = UUID.randomUUID();
+        MembershipSubscriptionEntity subscription = MembershipSubscriptionEntity.builder()
+                .id(subscriptionId)
+                .membershipPackage(MembershipPackageEntity.builder().id(UUID.randomUUID()).name("Gold").discountPercent(10).build())
+                .user(UserEntity.builder().id(userId).build())
+                .status(MembershipSubscriptionStatus.ACTIVE)
+                .startsAt(OffsetDateTime.now().minusDays(1))
+                .expiresAt(OffsetDateTime.now().plusDays(29))
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(userId);
+        when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(subscription));
+        when(subscriptionRepository.save(subscription)).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MembershipSubscriptionResponse response = service.cancelSubscription(subscriptionId);
+
+        assertThat(response.getStatus()).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    @DisplayName("creator can delete membership package when no subscriptions exist")
+    void deletePackage_AllowsCreatorWhenNoSubscriptions() {
+        UUID ownerId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
+                .id(packageId)
+                .owner(UserEntity.builder().id(ownerId).build())
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(ownerId);
+        when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
+        when(subscriptionRepository.countByMembershipPackage_Id(packageId)).thenReturn(0L);
+
+        service.deletePackage(packageId);
+
+        verify(packageRepository).delete(membershipPackage);
+    }
+
+    @Test
+    @DisplayName("membership package delete is blocked when subscriptions exist")
+    void deletePackage_BlocksWhenSubscriptionsExist() {
+        UUID ownerId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        MembershipPackageEntity membershipPackage = MembershipPackageEntity.builder()
+                .id(packageId)
+                .owner(UserEntity.builder().id(ownerId).build())
+                .build();
+        when(currentUserFacade.getCurrentUserId()).thenReturn(ownerId);
+        when(packageRepository.findById(packageId)).thenReturn(Optional.of(membershipPackage));
+        when(subscriptionRepository.countByMembershipPackage_Id(packageId)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.deletePackage(packageId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("cannot be deleted");
     }
 
     private void grantRole(String role) {

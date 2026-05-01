@@ -2,6 +2,7 @@ package com.badmintonclub.modules.event.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -196,6 +197,7 @@ class EventServiceTest {
 
         assertThat(response.getOrganizerType()).isEqualTo("USER");
         assertThat(response.getCourtId()).isNull();
+        verify(notificationSubscriptionRepository, never()).save(any(EventNotificationSubscriptionEntity.class));
     }
 
     private EventEntity event(UUID eventId, int capacity) {

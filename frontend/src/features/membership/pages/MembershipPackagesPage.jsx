@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { CourtFooter } from "../../court/components/CourtFooter";
 import { CourtHeader } from "../../court/components/CourtHeader";
 import {
+  cancelMembershipSubscription,
   getMembershipPackages,
   getMyMembershipSubscriptions,
   subscribeMembershipPackage,
@@ -25,6 +26,14 @@ export function MembershipPackagesPage() {
         .filter((subscription) => subscription.status === "ACTIVE")
         .map((subscription) => subscription.packageId)
     );
+  }, [subscriptions]);
+
+  const subscriptionByPackageId = useMemo(() => {
+    return new Map(subscriptions.map((subscription) => [subscription.packageId, subscription]));
+  }, [subscriptions]);
+
+  const activeSubscription = useMemo(() => {
+    return subscriptions.find((subscription) => subscription.status === "ACTIVE") || null;
   }, [subscriptions]);
 
   const load = async () => {
@@ -64,6 +73,17 @@ export function MembershipPackagesPage() {
     await load();
   };
 
+  const cancelSubscription = async (subscriptionId) => {
+    setBusyPackageId(subscriptionId);
+    const result = await cancelMembershipSubscription(subscriptionId);
+    setBusyPackageId(null);
+    if (!result.success) {
+      setError(result.message || "Could not cancel this membership");
+      return;
+    }
+    await load();
+  };
+
   return (
     <div className={styles.page}>
       <CourtHeader navSection="membership" />
@@ -75,6 +95,9 @@ export function MembershipPackagesPage() {
         <div className={styles.cardsGrid}>
           {packages.map((item) => {
             const active = activePackageIds.has(item.id);
+            const subscription = subscriptionByPackageId.get(item.id);
+            const pending = subscription?.status === "PENDING";
+            const blockedByOtherActive = activeSubscription && activeSubscription.packageId !== item.id;
             return (
               <section className={styles.eventCard} key={item.id}>
                 <div className={styles.eventCardBody}>
@@ -84,17 +107,30 @@ export function MembershipPackagesPage() {
                     <div className={styles.statusRow}><span>Price</span><strong>{formatPrice(item.price)}</strong></div>
                     <div className={styles.statusRow}><span>Duration</span><strong>{item.durationDays} days</strong></div>
                     <div className={styles.statusRow}><span>Discount</span><strong>{item.discountPercent}%</strong></div>
+                    {subscription ? <div className={styles.statusRow}><span>Status</span><strong>{subscription.status}</strong></div> : null}
                   </div>
-                  <button
-                    className={active ? styles.secondaryButton : styles.primaryButton}
-                    type="button"
-                    onClick={() => subscribe(item.id)}
-                    disabled={active || busyPackageId === item.id}
-                    style={{ width: "100%", marginTop: 18 }}
-                  >
-                    {active ? <CheckCircle2 size={16} /> : null}
-                    {active ? "Subscribed" : "Subscribe"}
-                  </button>
+                  {active || pending ? (
+                    <button
+                      className={styles.secondaryButton}
+                      type="button"
+                      onClick={() => cancelSubscription(subscription.id)}
+                      disabled={busyPackageId === subscription.id}
+                      style={{ width: "100%", marginTop: 18 }}
+                    >
+                      {active ? <CheckCircle2 size={16} /> : null}
+                      {busyPackageId === subscription.id ? "Cancelling..." : active ? "Unsubscribe" : "Cancel pending"}
+                    </button>
+                  ) : (
+                    <button
+                      className={styles.primaryButton}
+                      type="button"
+                      onClick={() => subscribe(item.id)}
+                      disabled={blockedByOtherActive || busyPackageId === item.id}
+                      style={{ width: "100%", marginTop: 18 }}
+                    >
+                      {busyPackageId === item.id ? "Processing..." : Number(item.price || 0) > 0 ? "Start payment" : "Subscribe"}
+                    </button>
+                  )}
                 </div>
               </section>
             );

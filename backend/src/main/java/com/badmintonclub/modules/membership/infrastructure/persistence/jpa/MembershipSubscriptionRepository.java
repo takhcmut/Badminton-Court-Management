@@ -27,6 +27,20 @@ public interface MembershipSubscriptionRepository extends JpaRepository<Membersh
             OffsetDateTime now
     );
 
+    Optional<MembershipSubscriptionEntity> findFirstByUser_IdAndMembershipPackage_IdAndStatusOrderByCreatedAtDesc(
+            UUID userId,
+            UUID packageId,
+            MembershipSubscriptionStatus status
+    );
+
+    Optional<MembershipSubscriptionEntity> findFirstByUser_IdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
+            UUID userId,
+            MembershipSubscriptionStatus status,
+            OffsetDateTime now
+    );
+
+    long countByMembershipPackage_Id(UUID packageId);
+
     @Query("""
         select coalesce(max(p.discountPercent), 0)
         from MembershipSubscriptionEntity s
